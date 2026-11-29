@@ -69,18 +69,21 @@
     },
     {
       "id": "nsh.develop",
+      "keywords": ["Native Shell", "NSH TSX", "native module"],
       "title": "NSH 官方开发 Skill",
       "phase": "prepare",
       "skill": ".agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/SKILL.md"
     },
     {
       "id": "nsh.design",
+      "keywords": ["Native Shell", "NSH 界面", "交互设计"],
       "title": "NSH 官方设计指南",
       "phase": "prepare",
       "skill": ".agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh-design-guides/SKILL.md"
     },
     {
       "id": "nsh.adapter",
+      "keywords": ["Native Shell", "NSH Mixed", "多平台", "NSH 初始化"],
       "title": "NSH Mixed 适配器生成器",
       "phase": "implement",
       "skill": ".agents/skills/desktop-add-nsh-adapter/SKILL.md",
@@ -125,6 +128,7 @@
     },
     {
       "id": "nsh.mobile",
+      "keywords": ["Android", "iOS", "移动端", "安全区"],
       "title": "NSH 移动端与安全区",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-mobile/SKILL.md",

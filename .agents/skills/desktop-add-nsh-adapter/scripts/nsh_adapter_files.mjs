@@ -13,7 +13,6 @@ const runtimeFiles = {
   'check_nsh_toolchain.mjs': '../assets/runtime/check_nsh_toolchain.mjs',
   'run_scoped_tests.mjs': '../assets/runtime/run_scoped_tests.mjs',
   'nsh_runtime_policy.mjs': './nsh_runtime_policy.mjs',
-  'cargo_device_config.mjs': '../../../../../bifang-skills-for-rust/.agents/skills/bifang-rust-core/scripts/cargo_device_config.mjs',
 };
 const FIXED_DISABLED_PROFILE_FIELDS = ['system_notification', 'autostart', 'global_shortcut'];
 export const PROFILE_FIELDS = ['system_tray', 'system_notification', 'autostart', 'about_page', 'sponsor_page', 'single_instance', 'deep_link', 'global_shortcut', 'sidebar_mode'];

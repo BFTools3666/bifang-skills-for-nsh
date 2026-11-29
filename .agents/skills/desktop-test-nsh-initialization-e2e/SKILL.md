@@ -5,7 +5,7 @@ description: 按已选平台验证 NSH Mixed 工程，执行非空 Rust 和 NSH 
 
 # NSH 目标验证
 
-从 Cargo、实际应用和 [运行时合同](../desktop-add-nsh-adapter/references/runtime-and-capabilities.md) 确认项目版本、目标和可执行入口。生成器创建的中性工程可用以下定向检查。
+从 Cargo、实际应用和 [运行时合同](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md) 确认项目版本、目标和可执行入口。生成器创建的中性工程可用以下定向检查。
 
 ```text
 npm test -- --rust-package <id>_core --rust-test tests::reports_that_product_definition_is_required

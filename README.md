@@ -1,7 +1,17 @@
 # bifang-skills-for-nsh
 
-NSH Mixed 适配器、desktop/mobile/web/tui 与桌面扩展能力。通过 [Harness 能力地图](https://github.com/BFTools3666/bifang-harness/blob/main/CAPABILITIES.md) 选择目标和附加项。[适配器 Skill](.agents/skills/desktop-add-nsh-adapter/SKILL.md) 提供接线工具、输入结构和验证入口。
+NSH Mixed 适配器、desktop/mobile/web/tui 与桌面扩展能力。通过 [Harness 能力地图](https://github.com/BFTools3666/bifang-harness/blob/main/CAPABILITIES.md) 选择目标和附加项。[适配器 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/SKILL.md) 提供接线工具、输入结构和验证入口。
 
-与 [共用 Rust 标准](https://github.com/BFTools3666/bifang-skills-for-rust) 放在同一个父目录。[NSH Rust 接线](.agents/skills/bifang-nsh-rust-core/SKILL.md) 调用共用 Core 模板，依赖审查、文件和进程接线也使用对应的 Rust 标准。NSH 的运行时、目标和 native module 由本包维护。图形目标使用 NSH 自有 TSX、官方开发与设计指南，以及 Harness 内置的共用界面规范。官方指南与 Apache 许可随适配器的 `assets/vendor/` 提供。
+自动加载 [共用 Rust 标准](https://github.com/BFTools3666/bifang-skills-for-rust)。[NSH Rust 接线](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-rust-core/SKILL.md) 调用共用 Core 模板，依赖审查、文件和进程接线也使用对应的 Rust 标准。NSH 的运行时、目标和 native module 由本包维护。图形目标使用 NSH 自有 TSX、官方开发与设计指南，以及 Harness 内置的共用界面规范。官方指南与 Apache 许可随适配器的 `assets/vendor/` 提供。
 
-适配器随附 [NSH 打包指南](.agents/skills/bifang-package-nsh/SKILL.md) 和 [目标指引表单](.agents/skills/bifang-package-nsh/references/package-form.json)，按所选目标使用原生桌面交付或项目入口。
+适配器随附 [NSH 打包指南](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/SKILL.md) 和 [目标指引表单](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/references/package-form.json)，按所选目标使用原生桌面交付或项目入口。
+
+## 在 Harness 中使用
+
+在 [bifang-harness](https://github.com/BFTools3666/bifang-harness) 检出目录执行。
+
+```sh
+node scripts/harness.mjs packs sync
+node scripts/harness.mjs discover --pack nsh
+node scripts/harness.mjs load --select nsh.adapter
+```

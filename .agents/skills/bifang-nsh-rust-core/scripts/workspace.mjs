@@ -1,1 +1,11 @@
-export { initialize, version, workspace } from '../../../../../bifang-skills-for-rust/.agents/skills/bifang-rust-core/scripts/workspace.mjs';
+export function sharedWorkspace(skillResource) {
+  return import(skillResource('rust.core', 'scripts/workspace.mjs').href);
+}
+
+export async function initialize(context) {
+  return (await sharedWorkspace(context.skillResource)).initialize(context);
+}
+
+export async function version(context) {
+  return (await sharedWorkspace(context.skillResource)).version(context);
+}

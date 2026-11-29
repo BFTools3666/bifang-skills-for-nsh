@@ -64,7 +64,7 @@ function sameInode(left, right) {
 }
 
 /** Cargo 自己解析已有工作区；只支持可安全定点合并的清单。 */
-export function addNshAdapter(root, input, { managedRuntime } = {}) {
+export function addNshAdapter(root, input, { managedRuntime, rustCore } = {}) {
   root = path.resolve(root);
   assertNshPath(root);
   const options = normalizeNshOptions(input);
@@ -115,6 +115,14 @@ export function addNshAdapter(root, input, { managedRuntime } = {}) {
   else if(declarations.length) throw new Error('ambiguous version-mirrors declaration');
   else cargo=cargo.replace(`nsh-targets = ${JSON.stringify(options.nshTargets)}`, `nsh-targets = ${JSON.stringify(options.nshTargets)}\nversion-mirrors = ${JSON.stringify(nextMirrors)}`);
   const files = renderNshAdapterFiles(options, core.version, { installRuntime: !managedRuntime, installVendor: !managedRuntime });
+  if (!managedRuntime) {
+    const skill = rustCore ?? path.join(root, '.harness/bifang/skills/bifang-rust-core/SKILL.md');
+    const helper = path.join(path.dirname(skill), 'scripts/cargo_device_config.mjs');
+    if (!fs.lstatSync(helper, { throwIfNoEntry: false })?.isFile()) {
+      throw new Error('Rust Core 工具缺失，请提供 Harness --plan 或 --rust-core <Rust SKILL.md>');
+    }
+    files.set('.agents/skills/desktop-add-nsh-adapter/scripts/cargo_device_config.mjs', fs.readFileSync(helper));
+  }
   const packagePath = path.join(root,'package.json');
   const originalPackage = readManifest(packagePath);
   const packageJson = originalPackage === null ? {private:true,type:'module',engines:{node:'>=24.0.0'}} : JSON.parse(originalPackage);
@@ -185,12 +193,14 @@ export function addNshAdapter(root, input, { managedRuntime } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
     const { values } = parseArgs({ options: {
-      root: { type: 'string' }, options: { type: 'string' }, plan: { type: 'string' },
+      root: { type: 'string' }, options: { type: 'string' }, plan: { type: 'string' }, 'rust-core': { type: 'string' },
     } });
     if (!values.root || !values.options) throw new Error('requires --root and --options');
     const input = JSON.parse(fs.readFileSync(values.options, 'utf8'));
-    const options = values.plan ? optionsFromPlan(input, JSON.parse(fs.readFileSync(values.plan, 'utf8'))) : input;
-    const report = addNshAdapter(values.root, options);
+    const plan = values.plan ? JSON.parse(fs.readFileSync(values.plan, 'utf8')) : undefined;
+    const options = plan ? optionsFromPlan(input, plan) : input;
+    const rustCore = plan?.steps.find(step => step.id === 'rust.core')?.skill ?? values['rust-core'];
+    const report = addNshAdapter(values.root, options, { rustCore });
     process.stdout.write(JSON.stringify(report) + '\n');
   } catch (error) {
     process.stderr.write(`NSH adapter: ${error.message}\n`);

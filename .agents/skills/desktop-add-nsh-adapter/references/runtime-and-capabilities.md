@@ -1,6 +1,6 @@
 # NSH 运行时、目标与生态
 
-2026-11-27 核对正式 v0.7.2。Cargo 固定提交 `0c29b5e3351128f489fe53bfb167160801707191`，CLI 的 `nsh --version` 必须返回 `nsh 0.7.2 (0c29b5e)`。采用官方安装器时，设置 `NSH_VERSION=v0.7.2` 选择该发行版，运行时组件由匹配的 CLI 安装。上游声明 Rust 1.97，Harness 新项目声明 Rust 1.100.0。[机器版本策略](../scripts/nsh_runtime_policy.mjs) · [正式发行](https://github.com/longbridge/nsh/releases/tag/v0.7.2) · [安装与组件](https://github.com/longbridge/nsh/blob/v0.7.2/website/docs/installation.md)
+2026-11-27 核对正式 v0.7.2。Cargo 固定提交 `0c29b5e3351128f489fe53bfb167160801707191`，CLI 的 `nsh --version` 必须返回 `nsh 0.7.2 (0c29b5e)`。采用官方安装器时，设置 `NSH_VERSION=v0.7.2` 选择该发行版，运行时组件由匹配的 CLI 安装。上游声明 Rust 1.97，Harness 新项目声明 Rust 1.100.0。[机器版本策略](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs) · [正式发行](https://github.com/longbridge/nsh/releases/tag/v0.7.2) · [安装与组件](https://github.com/longbridge/nsh/blob/v0.7.2/website/docs/installation.md)
 
 根 Cargo 声明 `interfaces = ["nsh"]`、`nsh-targets` 和具体 `target-platforms`。受管入口检查所有直接 NSH 依赖的版本和提交，以及本机 CLI。旧工程在自己的项目完成迁移后再运行 Harness 开发、工程升级或构建。既有项目的 Cargo、界面和应用身份由下游维护。
 
@@ -13,17 +13,17 @@
 | macOS | 修复已经到期的计时器反复占用主线程。使用计时器的应用可在空闲窗口和恢复后复核界面响应。 |
 | Windows | 修复打开 URL 或发出通知时的中止、通知唤醒可见窗口、应用窗口计数、开发窗口图标、缩放残影和多行输入的鼠标、按键及 IME 定位。使用官方目录替换更新的 Inno Setup 安装包应复核原位更新后的卸载。 |
 
-[0.7.1 到 0.7.2 的源码差异](https://github.com/longbridge/nsh/compare/v0.7.1...v0.7.2) · [桌面 API](https://github.com/longbridge/nsh/blob/v0.7.2/website/modules/nsh-desktop.md) · [TSX 文本规则](../assets/vendor/nsh/references/tsx.md#text)
+[0.7.1 到 0.7.2 的源码差异](https://github.com/longbridge/nsh/compare/v0.7.1...v0.7.2) · [桌面 API](https://github.com/longbridge/nsh/blob/v0.7.2/website/modules/nsh-desktop.md) · [TSX 文本规则](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/references/tsx.md#text)
 
 ## Mixed 与官方扩展
 
-所有模板目标共用 TSX UI、窄 Rust native module 和共享 Rust core。`<project-id>_nsh/nsh.json` 保留 `rust: "."`、不设置 `root`，这是 0.7 仍支持的官方 Mixed 入口。桥接 crate 只直接依赖共享 core 和 `nsh-core`；TSX 的 `nsh/base` 由官方 runner 提供，不重复声明未使用的 `nsh-base` 或平台宿主 crate。[官方 Mixed 指南](../assets/vendor/nsh/references/mixed.md)
+所有模板目标共用 TSX UI、窄 Rust native module 和共享 Rust core。`<project-id>_nsh/nsh.json` 保留 `rust: "."`、不设置 `root`，这是 0.7 仍支持的官方 Mixed 入口。桥接 crate 只直接依赖共享 core 和 `nsh-core`；TSX 的 `nsh/base` 由官方 runner 提供，不重复声明未使用的 `nsh-base` 或平台宿主 crate。[官方 Mixed 指南](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/references/mixed.md)
 
 官方 `nsh init --template mixed` 默认把 Rust 扩展放在 `ext/<name>-native/`，通过 `nsh.json.dependencies` 的 path 接入。Harness 的 workspace 成员布局用于共享 core。增加可复用扩展时使用官方 `nshm` 和 `#[native_module]`。`nsh add`、`nsh upgrade`、`nsh remove` 管理依赖和 `nsh.lock`。CLI 支持读取扩展从 workspace 继承的版本与 `nsh-core` 约束。外部模块按项目依赖准入选择、声明和锁定。[nshm](https://github.com/longbridge/nsh/blob/v0.7.2/website/docs/nshm.md)
 
 `nsh-extra` 的 camera、location、photos、push 和 speech 都是按需启用的官方模块。选用时核对 feature、目标系统和权限，并与 NSH 运行时保持同版。社区扩展也按实际产品需求准入。[官方扩展](https://github.com/longbridge/nsh/blob/v0.7.2/website/docs/nshm.md#nsh-extra)
 
-生成器把同版官方开发与设计 Skills 原样安装到下游 `.agents/skills/`。新建、裁剪和升级保留两套 Skills、完整引用及 Apache 许可证。[nsh Skill](../assets/vendor/nsh/SKILL.md) · [设计指南 Skill](../assets/vendor/nsh-design-guides/SKILL.md)
+Harness 按已选目标在下游 `.harness/bifang/skills/` 安装同版官方开发 Skill、所需的设计指南及其引用和 Apache 许可证。直接调用生成器时，随附的官方资料位于项目 `.agents/skills/`。[nsh Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/SKILL.md) · [设计指南 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh-design-guides/SKILL.md)
 
 ## 目标与宿主
 
@@ -85,7 +85,7 @@ npm run nsh:test:tui -- --test <project-id>_nsh/App.test.tsx
 
 在生成项目中，测试脚本与工具链入口随适配器写入。既有应用沿用其项目脚本，按实际测试文件和目标执行。
 
-既有项目直接编译生成的 runner 时，将 TSX 入口实际导入的原生模块与各目标的 Cargo feature 对照，尤其检查使用 `--no-default-features` 的路径。例如导入 `nsh/base/plot` 时确认实际 runner 含 `plot`。给编译参数加入回归，并依照 [目标验证](../../desktop-test-nsh-initialization-e2e/SKILL.md) 在适用的运行变更中正常启动最终制品，观察页面挂载及已启用的窗口或托盘行为。缺少注册模块时优先查看启动日志。若命令行诊断开关在引擎启动前退出，它只证明开关自身的执行。
+既有项目直接编译生成的 runner 时，将 TSX 入口实际导入的原生模块与各目标的 Cargo feature 对照，尤其检查使用 `--no-default-features` 的路径。例如导入 `nsh/base/plot` 时确认实际 runner 含 `plot`。给编译参数加入回归，并依照 [目标验证](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-test-nsh-initialization-e2e/SKILL.md) 在适用的运行变更中正常启动最终制品，观察页面挂载及已启用的窗口或托盘行为。缺少注册模块时优先查看启动日志。若命令行诊断开关在引擎启动前退出，它只证明开关自身的执行。
 
 已有项目启用后台登录启动和单实例时，按实际安装包验证后台重复启动保持隐藏，正常前台再次启动恢复并聚焦窗口。更换可执行文件名时固定原安装标识和数据归属，只迁移本安装拥有的快捷方式和登录项并保留原参数，在真实宿主验证新装、原位升级和卸载。项目保留原生补丁时，见 `nsh.dependency-review` 的原生依赖补丁说明。
 

@@ -7,48 +7,56 @@
       "value": "macos",
       "label": "macOS Desktop",
       "workflow": "ship",
+      "requires": ["nsh.desktop"],
       "guidance": "在已启用 macOS 的原生宿主取得 .app，按交付渠道核对签名。"
     },
     {
       "value": "windows",
       "label": "Windows Desktop",
       "workflow": "ship",
+      "requires": ["nsh.desktop"],
       "guidance": "在已启用 Windows 的原生宿主收集本次 Windows ZIP。"
     },
     {
       "value": "linux",
       "label": "Linux Desktop",
       "workflow": "ship",
+      "requires": ["nsh.desktop"],
       "guidance": "在已启用 Linux 的原生宿主收集本次 Linux tar.gz。"
     },
     {
       "value": "android",
       "label": "Android",
       "workflow": "project",
+      "requires": ["nsh.mobile"],
       "guidance": "用包内 Android 入口，先确定 ABI、试装或分发用途及该用途的签名。"
     },
     {
       "value": "ios-simulator",
       "label": "iOS 模拟器",
       "workflow": "project",
+      "requires": ["nsh.mobile"],
       "guidance": "在启用 iOS 的项目中使用包内模拟器入口，记录模拟器上的安装与运行证据。"
     },
     {
       "value": "ios",
       "label": "iOS 设备",
       "workflow": "project",
+      "requires": ["nsh.mobile"],
       "guidance": "用包内 iOS 入口，先核对用途、签名身份、描述文件与设备或分发方式。"
     },
     {
       "value": "web",
       "label": "NSH Web",
       "workflow": "project",
+      "requires": ["nsh.web"],
       "guidance": "用包内 Web 入口生成静态站点，记录输出目录与目标路由。"
     },
     {
       "value": "tui",
       "label": "NSH TUI",
       "workflow": "project",
+      "requires": ["nsh.tui"],
       "guidance": "按 TUI Skill 运行验证。需要制品时确认项目已经接入的终端交付方式。"
     }
   ],
