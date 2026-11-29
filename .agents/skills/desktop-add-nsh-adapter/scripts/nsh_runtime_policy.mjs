@@ -48,6 +48,27 @@ export function nshCargoEnvironment(targetDirectory, environment = process.env) 
   return environment.CARGO_TARGET_DIR ? environment : { ...environment, CARGO_TARGET_DIR: targetDirectory };
 }
 
+/** 为 iOS Rust runner 的 bindgen 提供与编译目标相同的 Xcode SDK。 */
+export function nshIosEnvironment(command, environment, { host = process.platform, run = spawnSync } = {}) {
+  if (host !== 'darwin' || !['run', 'package'].includes(command?.[0])) return environment;
+  const index = command.findIndex(arg => arg === '--target' || arg.startsWith('--target='));
+  if (index < 0) return environment;
+  const target = command[index] === '--target' ? command[index + 1] : command[index].slice('--target='.length);
+  if (!['ios', 'ios-simulator'].includes(target)) return environment;
+  const device = command[0] === 'package' && target === 'ios';
+  const triple = device ? 'aarch64-apple-ios' : 'aarch64-apple-ios-sim';
+  const variable = 'BINDGEN_EXTRA_CLANG_ARGS_' + triple;
+  const key = variable.replaceAll('-', '_');
+  if ([variable, key, 'BINDGEN_EXTRA_CLANG_ARGS'].some(name => environment[name] !== undefined)) return environment;
+  const sdk = device ? 'iphoneos' : 'iphonesimulator';
+  const found = run('xcrun', ['--sdk', sdk, '--show-sdk-path'], { encoding: 'utf8', timeout: 10_000 });
+  const sdkPath = found.stdout?.trim();
+  if (found.status !== 0 || !sdkPath || !path.isAbsolute(sdkPath)) {
+    throw new Error('无法定位 Xcode ' + sdk + ' SDK');
+  }
+  return { ...environment, [key]: '-isysroot ' + JSON.stringify(sdkPath) };
+}
+
 /** 按 Cargo 的旧文件名优先规则读取同一目录的配置。 */
 function cargoConfigIn(directory) {
   for (const name of ['config', 'config.toml']) {

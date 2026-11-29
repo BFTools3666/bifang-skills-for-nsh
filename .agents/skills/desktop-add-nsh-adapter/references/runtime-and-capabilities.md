@@ -1,6 +1,6 @@
 # NSH 运行时、目标与生态
 
-2026-11-27 核对正式 v0.7.2。Cargo 固定提交 `0c29b5e3351128f489fe53bfb167160801707191`，CLI 的 `nsh --version` 必须返回 `nsh 0.7.2 (0c29b5e)`。采用官方安装器时，设置 `NSH_VERSION=v0.7.2` 选择该发行版，运行时组件由匹配的 CLI 安装。上游声明 Rust 1.97，Harness 新项目声明 Rust 1.98.1。[机器版本策略](../scripts/nsh_runtime_policy.mjs) · [正式发行](https://github.com/longbridge/nsh/releases/tag/v0.7.2) · [安装与组件](https://github.com/longbridge/nsh/blob/v0.7.2/website/docs/installation.md)
+2026-11-27 核对正式 v0.7.2。Cargo 固定提交 `0c29b5e3351128f489fe53bfb167160801707191`，CLI 的 `nsh --version` 必须返回 `nsh 0.7.2 (0c29b5e)`。采用官方安装器时，设置 `NSH_VERSION=v0.7.2` 选择该发行版，运行时组件由匹配的 CLI 安装。上游声明 Rust 1.97，Harness 新项目声明 Rust 1.100.0。[机器版本策略](../scripts/nsh_runtime_policy.mjs) · [正式发行](https://github.com/longbridge/nsh/releases/tag/v0.7.2) · [安装与组件](https://github.com/longbridge/nsh/blob/v0.7.2/website/docs/installation.md)
 
 根 Cargo 声明 `interfaces = ["nsh"]`、`nsh-targets` 和具体 `target-platforms`。受管入口检查所有直接 NSH 依赖的版本和提交，以及本机 CLI。旧工程在自己的项目完成迁移后再运行 Harness 开发、工程升级或构建。既有项目的 Cargo、界面和应用身份由下游维护。
 
@@ -89,7 +89,7 @@ npm run nsh:test:tui -- --test <project-id>_nsh/App.test.tsx
 
 ## 初始化身份与 iOS 头文件
 
-若 iOS 模拟器开发首次因 QuickJS bindgen 找不到 SDK 头文件失败，用 `xcrun --sdk iphonesimulator --show-sdk-path` 查找 SDK，在当前命令环境为 `BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios_sim` 设置 `-isysroot '<SDK 路径>'` 后重试。受管 iOS 打包入口会按目标补充该参数。
+受管 iOS 开发命令通过 `xcrun --sdk iphonesimulator --show-sdk-path` 向 QuickJS bindgen 提供模拟器 SDK。通过同一工具链入口打包时按所选目标使用模拟器或设备 SDK。显式设置的 bindgen 参数优先。
 
 初始化派生的应用 ID 供工程试用。产品明确发布身份后，在 `nsh.json` 登记受控的反向域名 ID、应用图标和渠道 build 编号。项目版本门禁同步 Cargo 和 `nsh.json` 的版本。关于页通过 `appInfo().version` 读取运行时版本。
 

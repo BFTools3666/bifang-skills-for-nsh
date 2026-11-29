@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { resolveCargoDeviceTarget } from './cargo_device_config.mjs';
 import {
   assertNshCargoRuntime, assertNshCliVersion, assertNshDefaultCargoBuildTarget,
-  assertNshNativeDevelopmentTarget, assertNshWorkspacePin, nshCargoEnvironment,
+  assertNshNativeDevelopmentTarget, assertNshWorkspacePin, nshCargoEnvironment, nshIosEnvironment,
   readNshCargoMetadata, readNshMixedConfig,
 } from './nsh_runtime_policy.mjs';
 
@@ -37,7 +37,7 @@ try {
   assertNshCliVersion(result.stdout);
   if (command) {
     const cwd = command[0] === 'package' ? member : root;
-    const execution = spawnSync('nsh', command, { cwd, env, stdio: 'inherit' });
+    const execution = spawnSync('nsh', command, { cwd, env: nshIosEnvironment(command, env), stdio: 'inherit' });
     if (execution.error) throw execution.error;
     process.exitCode = execution.status ?? 1;
   }

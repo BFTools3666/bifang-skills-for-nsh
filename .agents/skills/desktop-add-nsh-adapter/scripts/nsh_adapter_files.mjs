@@ -13,7 +13,7 @@ const runtimeFiles = {
   'check_nsh_toolchain.mjs': '../assets/runtime/check_nsh_toolchain.mjs',
   'run_scoped_tests.mjs': '../assets/runtime/run_scoped_tests.mjs',
   'nsh_runtime_policy.mjs': './nsh_runtime_policy.mjs',
-  'cargo_device_config.mjs': '../assets/runtime/cargo_device_config.mjs',
+  'cargo_device_config.mjs': '../../../../../bifang-skills-for-rust/.agents/skills/bifang-rust-core/scripts/cargo_device_config.mjs',
 };
 const FIXED_DISABLED_PROFILE_FIELDS = ['system_notification', 'autostart', 'global_shortcut'];
 export const PROFILE_FIELDS = ['system_tray', 'system_notification', 'autostart', 'about_page', 'sponsor_page', 'single_instance', 'deep_link', 'global_shortcut', 'sidebar_mode'];
@@ -290,7 +290,8 @@ export function renderNshAdapterFiles(input, version = '0.1.0', { installRuntime
   }));
 
   const manifest = [
-    '[package]', 'name = "' + member + '"', 'version.workspace = true', 'edition.workspace = true', 'publish = false',
+    '[package]', 'name = "' + member + '"', 'version.workspace = true', 'edition.workspace = true',
+    'rust-version.workspace = true', 'publish = false',
     '', '[lib]', 'crate-type = ["rlib"]', '', '[dependencies]', id + '_core.workspace = true',
     'nsh-core.workspace = true',
     '',

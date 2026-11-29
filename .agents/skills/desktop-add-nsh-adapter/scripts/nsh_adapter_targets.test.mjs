@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { normalizeNshOptions, nshDependencies, nshPackageScripts, renderNshAdapterFiles } from './nsh_adapter_files.mjs';
-import { assertNshCliVersion, assertNshDefaultCargoBuildTarget, assertNshNativeDevelopmentTarget, nshCargoEnvironment } from './nsh_runtime_policy.mjs';
+import { assertNshCliVersion, assertNshDefaultCargoBuildTarget, assertNshNativeDevelopmentTarget, nshCargoEnvironment, nshIosEnvironment } from './nsh_runtime_policy.mjs';
 
 const checkNsh = "node .agents/skills/desktop-add-nsh-adapter/scripts/check_nsh_toolchain.mjs";
 const preflight = checkNsh + ' -- ';
@@ -23,6 +23,32 @@ test('official_072_cli_requires_the_exact_release_revision', () => {
   for (const version of ['nsh 0.6.1 (2f51d86)', 'nsh 0.7.0 (3f8ecd8)', 'nsh 0.7.1 (f78eace)', 'nsh 0.7.2 (f78eace)', 'nsh 0.7.1 (0c29b5e)']) {
     assert.throws(() => assertNshCliVersion(version), /do not match/u);
   }
+});
+
+test('iOS runner uses the SDK for its Rust target and keeps explicit toolchain arguments', () => {
+  const queries = [];
+  const options = {
+    host: 'darwin',
+    run(tool, args) {
+      queries.push([tool, ...args]);
+      return { status: 0, stdout: '/Xcode SDK/' + args[1] + '\n' };
+    },
+  };
+  const env = { CARGO_TARGET_DIR: '/cargo-target' };
+  const simulator = ['run', 'sample_nsh', '--target', 'ios'];
+  assert.deepEqual(nshIosEnvironment(simulator, env, options), {
+    ...env, BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios_sim: '-isysroot "/Xcode SDK/iphonesimulator"',
+  });
+  assert.deepEqual(nshIosEnvironment(['package', '--target=ios'], env, options), {
+    ...env, BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios: '-isysroot "/Xcode SDK/iphoneos"',
+  });
+  const override = { ...env, 'BINDGEN_EXTRA_CLANG_ARGS_aarch64-apple-ios-sim': '-isysroot /CustomSDK' };
+  assert.equal(nshIosEnvironment(simulator, override, options), override);
+  assert.equal(nshIosEnvironment(['run', '--target', 'android'], env, options), env);
+  assert.deepEqual(queries, [
+    ['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-path'],
+    ['xcrun', '--sdk', 'iphoneos', '--show-sdk-path'],
+  ]);
 });
 
 /** 官方退出模式覆盖 macOS 默认留在 Dock 的变化，托盘保留显式退出。 */

@@ -2,7 +2,10 @@
   "schemaVersion": 1,
   "id": "nsh",
   "title": "NSH",
-  "repository": { "url": "https://github.com/BFTools3666/bifang-skills-for-nsh", "branch": "main" },
+  "repository": {
+    "url": "https://github.com/BFTools3666/bifang-skills-for-nsh",
+    "branch": "main"
+  },
   "capabilities": [
     {
       "id": "nsh.rust-core",
@@ -17,10 +20,11 @@
         "version": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs"
       },
       "omitFromDownstream": [
-        "assets/core-workspace",
         "scripts/workspace.mjs"
       ],
-      "downstreamSkill": "references/downstream.md"
+      "requires": [
+        "rust.core"
+      ]
     },
     {
       "id": "nsh.file-operations",
@@ -28,7 +32,8 @@
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-file-operations/SKILL.md",
       "requires": [
-        "nsh.rust-core"
+        "nsh.rust-core",
+        "rust.file-operations"
       ]
     },
     {
@@ -37,7 +42,8 @@
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-external-process/SKILL.md",
       "requires": [
-        "nsh.rust-core"
+        "nsh.rust-core",
+        "rust.external-process"
       ]
     },
     {
@@ -46,7 +52,8 @@
       "phase": "prepare",
       "skill": ".agents/skills/bifang-nsh-dependency-review/SKILL.md",
       "requires": [
-        "nsh.rust-core"
+        "nsh.rust-core",
+        "rust.dependency-review"
       ]
     },
     {
@@ -56,7 +63,8 @@
       "skill": ".agents/skills/bifang-nsh-core-review/SKILL.md",
       "requires": [
         "nsh.rust-core",
-        "nsh.dependency-review"
+        "nsh.dependency-review",
+        "rust.core-review"
       ]
     },
     {
@@ -78,7 +86,8 @@
       "skill": ".agents/skills/desktop-add-nsh-adapter/SKILL.md",
       "requires": [
         "nsh.rust-core",
-        "nsh.develop"
+        "nsh.develop",
+        "nsh.dependency-review"
       ],
       "includes": [
         "nsh.package"
