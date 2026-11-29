@@ -36,6 +36,8 @@
 
 用 `platform.idiom === "terminal"` 区分终端；`platform.os` 仍是系统。TUI 使用共享 core、键盘焦点和 Cell 布局，不加载图形侧栏、Logo、托盘或移动状态栏。[TUI 指南](https://github.com/longbridge/nsh/blob/v0.7.2/website/docs/tui.md)
 
+Linux ARM64 的官方 v0.7.2 CLI 需要 glibc 2.39 或更高版本。Mixed 桌面宿主构建使用 GTK 4 和 Graphene 开发库，启用 WebView 时还需 WebKitGTK 6.0。Debian 13 的开发包为 `libgtk-4-dev` 和 `libwebkitgtk-6.0-dev`。定位构建失败时用 `pkg-config` 核对相应的 `gtk4`、`graphene-gobject-1.0` 与 `webkitgtk-6.0`。
+
 从 0.7.1 起，官方 CLI 根据 `Sound`、`AudioPlayer`、`Video` 的使用启用媒体支持。Linux 声音后端动态加载 GStreamer，编译和打包无须安装 GStreamer 开发包。媒体功能的运行时依赖按组件和目标系统核对，Windows 由官方 runner 按需启用 Media Foundation。Linux 打包前还要确认由展示名派生的可执行文件名不会与 `nsh/` 资源目录重名。[媒体变更说明](https://github.com/longbridge/nsh/releases/tag/v0.7.1) · [Linux Cargo features](https://github.com/longbridge/nsh/blob/v0.7.2/crates/nsh-platform-linux/Cargo.toml#L63-L69)
 
 ## 官方能力优先
