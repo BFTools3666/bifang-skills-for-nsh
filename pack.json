@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "id": "nsh",
+  "title": "NSH",
+  "repository": { "url": "https://github.com/BFTools3666/bifang-skills-for-nsh", "branch": "main" },
+  "capabilities": [
+    {
+      "id": "nsh.rust-core",
+      "title": "NSH Rust 工作区与核心 crate",
+      "phase": "prepare",
+      "skill": ".agents/skills/bifang-nsh-rust-core/SKILL.md",
+      "conflicts": [
+        "tauri.rust-core"
+      ],
+      "hooks": {
+        "initialize": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs",
+        "version": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs"
+      },
+      "omitFromDownstream": [
+        "assets/core-workspace",
+        "scripts/workspace.mjs"
+      ],
+      "downstreamSkill": "references/downstream.md"
+    },
+    {
+      "id": "nsh.file-operations",
+      "title": "文件读写与数据保留",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-file-operations/SKILL.md",
+      "requires": [
+        "nsh.rust-core"
+      ]
+    },
+    {
+      "id": "nsh.external-process",
+      "title": "受限外部进程",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-external-process/SKILL.md",
+      "requires": [
+        "nsh.rust-core"
+      ]
+    },
+    {
+      "id": "nsh.dependency-review",
+      "title": "Cargo 依赖与锁文件准入",
+      "phase": "prepare",
+      "skill": ".agents/skills/bifang-nsh-dependency-review/SKILL.md",
+      "requires": [
+        "nsh.rust-core"
+      ]
+    },
+    {
+      "id": "nsh.core-review",
+      "title": "Core 与适配器边界审查",
+      "phase": "verify",
+      "skill": ".agents/skills/bifang-nsh-core-review/SKILL.md",
+      "requires": [
+        "nsh.rust-core",
+        "nsh.dependency-review"
+      ]
+    },
+    {
+      "id": "nsh.develop",
+      "title": "NSH 官方开发 Skill",
+      "phase": "prepare",
+      "skill": ".agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/SKILL.md"
+    },
+    {
+      "id": "nsh.design",
+      "title": "NSH 官方设计指南",
+      "phase": "prepare",
+      "skill": ".agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh-design-guides/SKILL.md"
+    },
+    {
+      "id": "nsh.adapter",
+      "title": "NSH Mixed 适配器生成器",
+      "phase": "implement",
+      "skill": ".agents/skills/desktop-add-nsh-adapter/SKILL.md",
+      "requires": [
+        "nsh.rust-core",
+        "nsh.develop"
+      ],
+      "includes": [
+        "nsh.package"
+      ],
+      "conflicts": [
+        "tauri.adapter"
+      ],
+      "projectEntry": true,
+      "hooks": {
+        "initialize": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs",
+        "check": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs"
+      },
+      "omitFromDownstream": [
+        "assets/gui",
+        "scripts/add_nsh_adapter.mjs",
+        "scripts/nsh_adapter_files.mjs",
+        "scripts/nsh_identity.mjs",
+        "scripts/nsh_selection.mjs",
+        "scripts/nsh_support_pages.mjs",
+        "scripts/workspace.mjs"
+      ],
+      "downstreamSkill": "references/downstream.md"
+    },
+    {
+      "id": "nsh.desktop",
+      "title": "NSH 桌面与多窗口",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-desktop/SKILL.md",
+      "requires": [
+        "nsh.adapter",
+        "nsh.design",
+        "ui.foundation",
+        "ui.identity"
+      ]
+    },
+    {
+      "id": "nsh.mobile",
+      "title": "NSH 移动端与安全区",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-mobile/SKILL.md",
+      "requires": [
+        "nsh.adapter",
+        "nsh.design",
+        "ui.foundation"
+      ]
+    },
+    {
+      "id": "nsh.web",
+      "title": "NSH 浏览器目标",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-web/SKILL.md",
+      "requires": [
+        "nsh.adapter",
+        "nsh.design",
+        "ui.foundation"
+      ]
+    },
+    {
+      "id": "nsh.tui",
+      "title": "NSH 终端视图",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-tui/SKILL.md",
+      "requires": [
+        "nsh.adapter"
+      ]
+    },
+    {
+      "id": "nsh.tray",
+      "title": "NSH 托盘与关闭隐藏",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-tray/SKILL.md",
+      "requiresSelection": [
+        "nsh.desktop"
+      ]
+    },
+    {
+      "id": "nsh.single-instance",
+      "title": "NSH 单实例与打开已有窗口",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-single-instance/SKILL.md",
+      "requiresSelection": [
+        "nsh.desktop"
+      ]
+    },
+    {
+      "id": "nsh.deep-link",
+      "title": "NSH 恢复主窗口的 URL Scheme",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-deep-link/SKILL.md",
+      "requiresSelection": [
+        "nsh.single-instance"
+      ]
+    },
+    {
+      "id": "nsh.about",
+      "title": "NSH 关于页与嵌入式更新日志",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-about/SKILL.md",
+      "requires": [
+        "ui.brand-support"
+      ],
+      "requiresSelection": [
+        "nsh.desktop"
+      ]
+    },
+    {
+      "id": "nsh.sponsor",
+      "title": "NSH 本地赞助页与媒体",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-sponsor/SKILL.md",
+      "requires": [
+        "ui.brand-support"
+      ],
+      "requiresSelection": [
+        "nsh.desktop"
+      ]
+    },
+    {
+      "id": "nsh.verify",
+      "title": "NSH 按目标运行验证",
+      "phase": "verify",
+      "skill": ".agents/skills/desktop-test-nsh-initialization-e2e/SKILL.md",
+      "requires": [
+        "nsh.adapter"
+      ]
+    },
+    {
+      "id": "nsh.package",
+      "title": "NSH 针对目标打包",
+      "phase": "deliver",
+      "skill": ".agents/skills/bifang-package-nsh/SKILL.md",
+      "packageForm": "references/package-form.json",
+      "requires": [
+        "nsh.adapter"
+      ],
+      "hooks": {
+        "ship": ".agents/skills/bifang-package-nsh/release.mjs"
+      },
+      "omitFromDownstream": [
+        "release.mjs"
+      ]
+    }
+  ]
+}
