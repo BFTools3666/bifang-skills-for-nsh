@@ -127,7 +127,7 @@ export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedL
   }
   const packagePath = path.join(root,'package.json');
   const originalPackage = readManifest(packagePath);
-  const packageJson = originalPackage === null ? {private:true,type:'module',engines:{node:'>=24.0.0'}} : JSON.parse(originalPackage);
+  const packageJson = originalPackage === null ? {private:true,type:'module',engines:{node:'^24.22.3 || >=26.0.0'}} : JSON.parse(originalPackage);
   if (!packageJson || typeof packageJson !== 'object' || Array.isArray(packageJson) ||
       (Object.hasOwn(packageJson, 'scripts') && (!packageJson.scripts || typeof packageJson.scripts !== 'object' || Array.isArray(packageJson.scripts)))) {
     throw new Error('package.json and its scripts must be objects');
