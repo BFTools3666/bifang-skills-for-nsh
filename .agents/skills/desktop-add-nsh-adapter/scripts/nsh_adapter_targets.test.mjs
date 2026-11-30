@@ -21,7 +21,7 @@ const profile = Object.freeze({
 const base = { projectId: 'sample_tool', nameZh: '示例工具', nameEn: 'Sample Tool', owner: 'test-owner' };
 const goPlan = { steps: [{ id: 'go-server.adapter' }] };
 
-test('backend is opt-in and same-batch Go needs a reachable address for mobile', () => {
+test('backend is opt-in and same-batch Go defaults to 127.0.0.1:8080 across desktop and mobile', () => {
   const desktop = { ...base, targetPlatforms: ['macos'] };
   const mobile = { ...base, targetPlatforms: ['android', 'ios'] };
   assert.deepEqual(validateBackendOptions({ identity: desktop, plan: goPlan }), { serverMode: 'none' });
@@ -30,7 +30,8 @@ test('backend is opt-in and same-batch Go needs a reachable address for mobile',
   const created = validateBackendOptions({ identity: desktop, options: create, plan: goPlan });
   assert.equal(created.devBaseUrl, 'http://127.0.0.1:8080');
   assert.deepEqual(created.httpGrant, { host: '127.0.0.1', schemes: ['http'], port: 8080, pathPrefix: '/' });
-  assert.throws(() => validateBackendOptions({ identity: mobile, options: create, plan: goPlan }), /设备或模拟器/u);
+  const createdMobile = validateBackendOptions({ identity: mobile, options: create, plan: goPlan });
+  assert.equal(createdMobile.devBaseUrl, 'http://127.0.0.1:8080');
   const manual = validateBackendOptions({ identity: mobile, options: { ...create, devBaseUrl: 'http://10.0.2.2:8080' }, plan: goPlan });
   assert.equal(manual.devBaseUrl, 'http://10.0.2.2:8080');
   const existing = { serverMode: 'existing' };

@@ -2,9 +2,7 @@
   "schemaVersion": 1,
   "title": "NSH 目标与桌面功能",
   "sharedFields": {
-    "backend": {
-      "requireDevelopmentAddressFor": ["android", "ios"]
-    },
+    "backend": {},
     "sidebarMode": {
       "when": {
         "capabilities": ["nsh.desktop"]
@@ -140,7 +138,7 @@
     }
   ],
   "notes": [
-    "每个已选目标至少选择一个适用平台。关于页或赞助页需要 Harness 派发已获确认的品牌资料。",
+    "每个已选目标至少选择一个适用平台。关于页或赞助页默认直接使用 Harness 内置毕方品牌资料预设，无需单独询问。",
     "NSH 桌面开机启动需在后续开发中按目标平台接入。"
   ]
 }
