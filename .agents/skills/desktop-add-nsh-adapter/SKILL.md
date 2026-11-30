@@ -5,13 +5,13 @@ description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web
 
 # 接入 NSH Mixed 适配器
 
-Harness 入口 `load --select nsh.adapter`。
+Harness 入口 `load --select nsh.adapter`。选中 NSH 后用 `form add --select nsh.adapter` 读取本包的目标、平台与桌面功能。系统托盘可按选择接入；开机启动由本表单收集为需求，交给 Harness 角色排期和验证。
 
 先读 [受管运行时](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)。改已有 NSH 工程时从当前 Cargo metadata、`nsh.json` 和实际应用入口取事实，按 `nsh.develop` 和命中的目标维护。以下生成工具用于具有中性 core 的工作区。
 
 1. 用 [NSH Rust 工作区](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-rust-core/SKILL.md) 建立或确认目标项目根。生成器要求真实工作区根、无接口的同名 core member，以及公开异步 `scaffold_status()`。Cargo 的 `project-id` 和 `target-platforms` 必须与已确认参数一致。
-2. 从 Harness 生成含已确认 `nsh.desktop`、`nsh.mobile`、`nsh.web`、`nsh.tui` 中至少一项的完整 `plan` JSON。可选桌面能力随计划读取。另准备身份 JSON，包括 `projectId`、`nameZh`、`nameEn`、`owner`、`targetPlatforms`。桌面可用 `logo` 传入 Harness `ui.identity` 交付的已选方形 PNG 的绝对路径。侧栏可传 `sidebarMode`（`compact` 或默认 `detailed`）。关于或赞助页还须提供经确认的绝对 `brandSupportRoot`。
-3. 从本 Skill 的目录取实际脚本路径，在目标项目执行下列入口。按计划推导 `nshTargets` 和桌面九字段 profile，并读取计划中 `rust.core` 的 Cargo 工具。若独立调用，需在身份 JSON 提供 `nshTargets` 和适用的 `profile`，从 Harness 的 `load --select rust.core` 取得 `skill` 路径并通过 `--rust-core` 传入。
+2. 从 Harness 取得完整能力计划，其中至少选择一个 `nsh.desktop`、`nsh.mobile`、`nsh.web`、`nsh.tui`。NSH 按计划和 `sidebarMode` 接线。Harness 派发已选 Logo 和关于页或赞助页所需的品牌资料，NSH 将它们放入运行时资源。
+3. 在需要单独向已有 Core 增加适配器时，可直接调用下列工具。身份 JSON 包含 `projectId`、`nameZh`、`nameEn`、`owner`、`targetPlatforms` 和适用的 `sidebarMode`。资源由调用方以 `logo`（已获批准的方形 PNG 绝对路径）和 `brandSupportRoot`（已获批准的品牌资料绝对路径）传入。按计划推导 `nshTargets` 和桌面九字段 profile，并读取计划中 `rust.core` 的 Cargo 工具。省略 Plan 时，在身份 JSON 提供 `nshTargets` 和适用的 `profile`，从 `load --select rust.core` 取得 `skill` 路径并通过 `--rust-core` 传入。
 
    ```text
    node <本-Skill-目录>/scripts/add_nsh_adapter.mjs --root <项目根> --options <身份.json> --plan <能力计划.json>

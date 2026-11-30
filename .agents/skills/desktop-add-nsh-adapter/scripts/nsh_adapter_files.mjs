@@ -58,11 +58,12 @@ function fill(source, replacements) {
 }
 
 /** Conditional TSX, native-module, and host assets for one selected interface. */
-export function renderNshAdapterFiles(input, version = '0.1.0', { installRuntime = true, installVendor = true } = {}) {
+export function renderNshAdapterFiles(input, version = '0.1.0', { installRuntime = true, installVendor = true, approvedLogo } = {}) {
   const options = normalizeNshOptions(input);
   const { projectId: id, nameZh, nameEn, owner } = options;
   const profile = options.profile ?? NEUTRAL_PROFILE;
   const desktop = options.nshTargets.includes('desktop');
+  const logo = desktop && (approvedLogo ?? (options.logo && fs.readFileSync(options.logo)));
   const mobile = options.nshTargets.includes('mobile');
   const about = desktop && profile.about_page === 'enabled';
   const sponsor = desktop && profile.sponsor_page === 'enabled';
@@ -121,8 +122,8 @@ export function renderNshAdapterFiles(input, version = '0.1.0', { installRuntime
     '__SPONSOR_IMPORT__': sponsor ? 'import { SponsorPage } from ' + '"./sponsor";' : '',
     '__SPONSOR_NAV__': sponsor ? '{nativeDesktop && <NavAction label={tr(language(), "sponsor")} selected={page() === "sponsor"} rail={rail} onPress={() => page.set("sponsor")} />}' : '',
     '__SPONSOR_PAGE__': sponsor ? '{nativeDesktop && page() === "sponsor" && <SponsorPage language={language()} availableWidth={Math.max(0, windowSize().width - (narrow() ? 0 : Number(sidebarWidth())) - (narrow() ? tokens.contentGap : tokens.contentPadding) * 2)} />}' : '',
-    '__LOGO_IMPORT__': options.logo ? 'import { Image } from "nsh";\nimport logo from ' + '"./assets/logo.png";' : '',
-    '__LOGO_NODE__': options.logo ? '{nativeDesktop && <Image src={logo} accessibilityLabel={title() + " Logo"} style={{ width: tokens.sidebarBrandMark, height: tokens.sidebarBrandMark, borderRadius: tokens.sidebarBrandRadius }} />}' : '',
+    '__LOGO_IMPORT__': logo ? 'import { Image } from "nsh";\nimport logo from ' + '"./assets/logo.png";' : '',
+    '__LOGO_NODE__': logo ? '{nativeDesktop && <Image src={logo} accessibilityLabel={title() + " Logo"} style={{ width: tokens.sidebarBrandMark, height: tokens.sidebarBrandMark, borderRadius: tokens.sidebarBrandRadius }} />}' : '',
   };
   files.set(member + '/App.tsx', fill(readAsset('App.tsx'), app));
 
@@ -280,7 +281,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', { installRuntime
     }
     files.set(member + '/assets/sponsor-media-manifest.json', fs.readFileSync(path.join(shared,'media-manifest.json')));
   }
-  if (options.logo) files.set(member + '/assets/logo.png', fs.readFileSync(options.logo));
+  if (logo) files.set(member + '/assets/logo.png', logo);
   for (const [language, messages] of Object.entries(locales)) {
     files.set(member + '/locales/' + language + '.json', JSON.stringify(messages, null, 2) + '\n');
   }
@@ -300,7 +301,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', { installRuntime
   files.set(member + '/nsh.json', JSON.stringify({
     name: nameZh, id: applicationId, version, build: 1, rust: '.', appearance: 'system',
     ...(mobile ? { statusBar: { foreground: 'auto' } } : {}),
-    ...(options.logo ? { icon: 'assets/logo.png' } : {}),
+    ...(logo ? { icon: 'assets/logo.png' } : {}),
     ...(desktop ? { window: { title: nameZh, defaultSize: { width: 1024, height: 700 }, ...(tray ? { closeOnPress: false } : {}) } } : {}),
     ...(desktop ? { application: { quitMode: tray ? 'explicit' : 'lastWindowClosed' } } : {}),
     ...(desktop && profile.single_instance === 'enabled' ? { singleInstance: true } : {}),
@@ -310,7 +311,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', { installRuntime
       ...(desktop ? { application: true, windows: { kinds: ['normal'], levels: ['normal'] } } : {}),
     },
   }, null, 2) + '\n');
-  if (desktop) files.set('docs/GUI_APP_PROFILE.md', '# NSH 桌面能力配置\n\n接口事实：根 Cargo metadata 的 nsh；桌面目标由 nsh-targets 声明。身份：' + nameZh + ' / ' + nameEn + '；负责人：' + owner + '。\n\n```gui-initialization-config\n' + PROFILE_FIELDS.map(key => key + ': ' + profile[key]).join('\n') + '\n```\n\n' + (options.logo ? '使用已选择 Logo。' : '中性工程验证夹具，无正式品牌确认。') + ' 多窗口由 NSH 官方运行时提供；托盘、单实例、深链接仅按已选字段接线。自启、系统通知与系统全局快捷键未接入中性模板。未验证平台不得报通过。\n');
+  if (desktop) files.set('docs/GUI_APP_PROFILE.md', '# NSH 桌面能力配置\n\n桌面目标由根 Cargo metadata 的 nsh-targets 声明。\n\n```gui-initialization-config\n' + PROFILE_FIELDS.map(key => key + ': ' + profile[key]).join('\n') + '\n```\n');
 
   // Format all rendered Rust before the caller can write the workspace.
   for (const [filename, source] of files) {

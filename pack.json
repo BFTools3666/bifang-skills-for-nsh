@@ -87,6 +87,7 @@
       "title": "NSH Mixed 适配器生成器",
       "phase": "implement",
       "skill": ".agents/skills/desktop-add-nsh-adapter/SKILL.md",
+      "creationForm": "references/creation-form.json",
       "requires": [
         "nsh.rust-core",
         "nsh.develop",
@@ -101,11 +102,13 @@
       "projectEntry": true,
       "hooks": {
         "initialize": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs",
-        "check": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs"
+        "check": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs",
+        "detect": ".agents/skills/desktop-add-nsh-adapter/scripts/detect-adoption.mjs"
       },
       "omitFromDownstream": [
         "assets/gui",
         "scripts/add_nsh_adapter.mjs",
+        "scripts/detect-adoption.mjs",
         "scripts/nsh_adapter_files.mjs",
         "scripts/nsh_identity.mjs",
         "scripts/nsh_selection.mjs",

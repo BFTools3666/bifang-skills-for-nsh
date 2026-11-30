@@ -6,12 +6,20 @@ import { NSH_TARGETS, assertNshCargoRuntime, readNshCargoMetadata, readNshMixedC
 
 const managedRuntime = '.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime';
 
-export function initialize({ root, identity, options, plan }) {
-  const { adapterOptions, ...facts } = identity;
+export function initialize({ root, identity, options, plan, identityResources = {} }) {
+  const { projectId, nameZh, nameEn, owner, targetPlatforms } = identity;
   for (const key of Object.keys(options)) {
     if (!['sidebarMode', 'logo', 'brandSupportRoot'].includes(key)) throw new Error('未知 NSH 初始化参数：' + key);
   }
-  const result = addNshAdapter(root, optionsFromPlan({ ...facts, ...options }, plan), { managedRuntime });
+  const input = optionsFromPlan({ projectId, nameZh, nameEn, owner, targetPlatforms, ...options }, plan);
+  if (input.logo && identityResources.logo) throw new Error('NSH Logo 同时来自旧适配器选项和 Harness');
+  if (input.brandSupportRoot && identityResources.brandSupportRoot) {
+    throw new Error('NSH 品牌资料同时来自旧适配器选项和 Harness');
+  }
+  if (input.profile?.about_page === 'enabled' || input.profile?.sponsor_page === 'enabled') {
+    input.brandSupportRoot ??= identityResources.brandSupportRoot;
+  }
+  const result = addNshAdapter(root, input, { managedRuntime, approvedLogo: identityResources.logo });
   return { targets: result.nshTargets, corePreserved: result.corePreserved };
 }
 
@@ -40,5 +48,17 @@ export function check({ root, plan }) {
   if (!desktop && (config.window || config.application || config.singleInstance || config.schemes?.length)) {
     throw new Error('NSH 非桌面项目有桌面生命周期配置');
   }
-  return { status: 'structure-verified', member: member.name, targets: selected, platforms: facts['target-platforms'] };
+  const manifest = path.join(root, 'package.json');
+  const scripts = fs.lstatSync(manifest, { throwIfNoEntry: false })?.isFile()
+    ? JSON.parse(fs.readFileSync(manifest, 'utf8')).scripts : undefined;
+  const entries = Object.entries(scripts ?? {}).filter(([name, value]) =>
+    /^dev:[a-z][a-z0-9-]*$/u.test(name) && typeof value === 'string' && value.trim());
+  const development = entries.map(([name]) => ({ id: 'nsh-' + name.slice(4), cwd: '.', command: 'pnpm', args: ['run', name] }));
+  if (!development.length && typeof scripts?.dev === 'string' && scripts.dev.trim()) {
+    development.push({ id: 'nsh', cwd: '.', command: 'pnpm', args: ['run', 'dev'] });
+  }
+  return { status: 'structure-verified', member: member.name, targets: selected, platforms: facts['target-platforms'],
+    ...(development.length ? { workspace: { technologies: ['NSH', 'Rust', 'TSX'], development } } : {}),
+    unit: { cwd: '.', command: 'cargo', args: ['test', '-p', facts['project-id'] + '_core', '--lib'], reporter: 'cargo' },
+  };
 }

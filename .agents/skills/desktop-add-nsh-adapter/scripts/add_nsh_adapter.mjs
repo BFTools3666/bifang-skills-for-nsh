@@ -64,7 +64,7 @@ function sameInode(left, right) {
 }
 
 /** Cargo 自己解析已有工作区；只支持可安全定点合并的清单。 */
-export function addNshAdapter(root, input, { managedRuntime, rustCore } = {}) {
+export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedLogo } = {}) {
   root = path.resolve(root);
   assertNshPath(root);
   const options = normalizeNshOptions(input);
@@ -114,7 +114,9 @@ export function addNshAdapter(root, input, { managedRuntime, rustCore } = {}) {
   }
   else if(declarations.length) throw new Error('ambiguous version-mirrors declaration');
   else cargo=cargo.replace(`nsh-targets = ${JSON.stringify(options.nshTargets)}`, `nsh-targets = ${JSON.stringify(options.nshTargets)}\nversion-mirrors = ${JSON.stringify(nextMirrors)}`);
-  const files = renderNshAdapterFiles(options, core.version, { installRuntime: !managedRuntime, installVendor: !managedRuntime });
+  const files = renderNshAdapterFiles(options, core.version, {
+    installRuntime: !managedRuntime, installVendor: !managedRuntime, approvedLogo,
+  });
   if (!managedRuntime) {
     const skill = rustCore ?? path.join(root, '.harness/bifang/skills/bifang-rust-core/SKILL.md');
     const helper = path.join(path.dirname(skill), 'scripts/cargo_device_config.mjs');
