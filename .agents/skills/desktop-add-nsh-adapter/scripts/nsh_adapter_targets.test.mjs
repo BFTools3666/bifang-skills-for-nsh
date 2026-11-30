@@ -68,12 +68,51 @@ test('connected scaffold scopes NSH permissions and requests to the configured A
   t.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
   const source = path.join(temporary, 'backend.ts');
   fs.writeFileSync(source, files.get('sample_tool_nsh/backend.ts'));
-  const { backendBaseUrl, requestBackend } = await import(pathToFileURL(source));
+  const { backendBaseUrl, backendBaseUrls, resolveBackendBaseUrl, requestBackend } = await import(pathToFileURL(source));
   assert.equal(backendBaseUrl, `http://127.0.0.1:${port}/v1`);
+  assert.deepEqual(backendBaseUrls, { dev: `http://127.0.0.1:${port}/v1` });
+  assert.equal(resolveBackendBaseUrl('dev'), `http://127.0.0.1:${port}/v1`);
+  assert.throws(() => resolveBackendBaseUrl('release'), /尚未配置后端地址/u);
+  assert.deepEqual(JSON.parse(files.get('sample_tool_nsh/backend.config.json')), { dev: `http://127.0.0.1:${port}/v1` });
   assert.equal(await (await requestBackend('/items?q=example')).text(), 'test response');
   await assert.rejects(requestBackend('../missing'), /API 基址/u);
   await assert.rejects(requestBackend('https://example.org/v1/items'), /API 基址/u);
   assert.deepEqual(requests, ['/v1/items?q=example']);
+});
+
+test('NSH validates and renders four-stage backend URLs with HTTPS enforcement and deduplicated grants', () => {
+  const target = { ...base, nshTargets: ['desktop'], targetPlatforms: ['macos'], profile };
+  assert.throws(() => validateBackendOptions({
+    identity: target,
+    plan: goPlan,
+    options: { serverMode: 'create', releaseBaseUrl: 'http://api.example.org' },
+  }), /releaseBaseUrl.*HTTPS/u);
+  assert.throws(() => validateBackendOptions({
+    identity: target,
+    plan: goPlan,
+    options: { serverMode: 'none', betaBaseUrl: 'https://beta.example.org' },
+  }), /暂不接入/u);
+
+  const backend = validateBackendOptions({
+    identity: target,
+    plan: goPlan,
+    options: {
+      serverMode: 'create',
+      testBaseUrl: 'http://127.0.0.1:8080/',
+      betaBaseUrl: 'https://beta.example.org/api/',
+      releaseBaseUrl: 'https://api.example.org/api',
+    },
+  });
+  assert.deepEqual(backend.baseUrls, {
+    dev: 'http://127.0.0.1:8080',
+    test: 'http://127.0.0.1:8080',
+    beta: 'https://beta.example.org/api',
+    release: 'https://api.example.org/api',
+  });
+  assert.equal(backend.httpGrants.length, 3);
+  const files = renderNshAdapterFiles(target, undefined, { backend });
+  assert.deepEqual(JSON.parse(files.get('sample_tool_nsh/backend.config.json')), backend.baseUrls);
+  assert.deepEqual(JSON.parse(files.get('sample_tool_nsh/nsh.json')).capabilities.network.http, backend.httpGrants);
 });
 
 /** 版本相同而提交不同的 CLI 也不能启动运行器。 */

@@ -111,9 +111,14 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   files.set(member + '/tokens.ts', readAsset('tokens.ts'));
   files.set(member + '/App.shared.tsx', fill(readAsset('App.shared.tsx'), { '__PROJECT_ID__': id }));
   files.set(member + '/tsconfig.json', readAsset('tsconfig.json'));
-  if (backend?.httpGrant) {
+  const backendBaseUrls = backend?.baseUrls ?? (backend?.devBaseUrl ? { dev: backend.devBaseUrl } : null);
+  const backendHttpGrants = backend?.httpGrants?.length
+    ? backend.httpGrants
+    : (backend?.httpGrant ? [backend.httpGrant] : []);
+  if (backendHttpGrants.length && backendBaseUrls) {
+    files.set(member + '/backend.config.json', JSON.stringify(backendBaseUrls, null, 2) + '\n');
     files.set(member + '/backend.ts', fill(readAsset('backend.ts'), {
-      '__BACKEND_BASE_URL__': JSON.stringify(backend.devBaseUrl),
+      '__BACKEND_BASE_URLS__': JSON.stringify(backendBaseUrls, null, 2),
     }));
   }
 
@@ -314,7 +319,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     ...(desktop && profile.single_instance === 'enabled' ? { singleInstance: true } : {}),
     ...(deepLink ? { schemes: ['app-' + id.replaceAll('_', '-')] } : {}),
     capabilities: {
-      ...(backend?.httpGrant ? { network: { http: [backend.httpGrant] } } : {}),
+      ...(backendHttpGrants.length ? { network: { http: backendHttpGrants } } : {}),
       ...(mobile ? { statusBar: true } : {}),
       ...(desktop ? { application: true, windows: { kinds: ['normal'], levels: ['normal'] } } : {}),
     },

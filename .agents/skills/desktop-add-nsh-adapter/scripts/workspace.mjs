@@ -7,33 +7,77 @@ import { NSH_TARGETS, assertNshCargoRuntime, readNshCargoMetadata, readNshMixedC
 
 const managedRuntime = '.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime';
 const serverModes = new Set(['none', 'existing', 'create']);
+const stageOptions = {
+  dev: 'devBaseUrl',
+  test: 'testBaseUrl',
+  beta: 'betaBaseUrl',
+  release: 'releaseBaseUrl',
+};
+const backendOptionKeys = new Set(['serverMode', ...Object.values(stageOptions)]);
+const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-export function validateBackendOptions({ options = {}, plan }) {
-  const { serverMode = 'none', devBaseUrl } = options;
-  if (!serverModes.has(serverMode)) throw new Error('NSH serverMode 请选择 none、existing 或 create');
-  if (serverMode === 'none') {
-    if (devBaseUrl !== undefined && devBaseUrl !== '') throw new Error('NSH 暂不接入时无需填写 devBaseUrl');
-    return { serverMode };
-  }
-  if (serverMode === 'create' && !plan.steps.some(step => step.workspaceRole === 'backend' || step.id === 'go-server.adapter')) {
-    throw new Error('NSH 接入本次创建的 Go 后端时需要同时选择 go-server.adapter');
-  }
-  const input = devBaseUrl === undefined && serverMode === 'create' ? 'http://127.0.0.1:8080' : devBaseUrl;
-  if (input === undefined || input === '') {
-    throw new Error('NSH 接入后端需要填写 devBaseUrl');
-  }
+function parseBackendUrl(input, key, requireHttps) {
+  if (input === undefined || input === '') return null;
   const url = typeof input === 'string' && !/[\s\u0000-\u001f\u007f"'?#*\\]/u.test(input) && /^https?:\/\//iu.test(input)
     ? URL.parse(input) : null;
   const host = url?.hostname.replace(/\.+$/u, '');
   if (!url || url.username || url.password || !/^(?:[a-z0-9.-]+|\[[a-f0-9:]+\])$/u.test(host) || url.port === '0') {
-    throw new Error('NSH devBaseUrl 应为无凭据和查询参数的 HTTP(S) 地址');
+    throw new Error('NSH ' + key + ' 应为无凭据和查询参数的 HTTP(S) 地址');
+  }
+  if (requireHttps && url.protocol !== 'https:' && !loopbackHosts.has(host)) {
+    throw new Error('NSH ' + key + ' 的远端地址须使用 HTTPS');
   }
   const scheme = url.protocol.slice(0, -1);
   return {
+    href: url.href.replace(/\/+$/u, ''),
+    grant: {
+      host,
+      schemes: [scheme],
+      port: Number(url.port || (scheme === 'https' ? 443 : 80)),
+      pathPrefix: url.pathname.replace(/\/+$/u, '') || '/',
+    },
+  };
+}
+
+export function validateBackendOptions({ options = {}, plan }) {
+  const { serverMode = 'none' } = options;
+  if (!serverModes.has(serverMode)) throw new Error('NSH serverMode 请选择 none、existing 或 create');
+  if (serverMode === 'none') {
+    for (const key of Object.values(stageOptions)) {
+      if (options[key] !== undefined && options[key] !== '') {
+        throw new Error('NSH 暂不接入时无需填写 ' + key);
+      }
+    }
+    return { serverMode };
+  }
+  if (serverMode === 'create' && !plan?.steps.some(step => step.workspaceRole === 'backend' || step.id === 'go-server.adapter')) {
+    throw new Error('NSH 接入本次创建的 Go 后端时需要同时选择 go-server.adapter');
+  }
+  const baseUrls = {};
+  const httpGrants = [];
+  const seenGrants = new Set();
+  for (const [stage, key] of Object.entries(stageOptions)) {
+    const raw = options[key] === undefined && stage === 'dev' && serverMode === 'create'
+      ? 'http://127.0.0.1:8080'
+      : options[key];
+    const parsed = parseBackendUrl(raw, key, stage === 'beta' || stage === 'release');
+    if (!parsed) continue;
+    baseUrls[stage] = parsed.href;
+    const grantKey = JSON.stringify(parsed.grant);
+    if (!seenGrants.has(grantKey)) {
+      seenGrants.add(grantKey);
+      httpGrants.push(parsed.grant);
+    }
+  }
+  if (!baseUrls.dev) {
+    throw new Error('NSH 接入后端需要填写 devBaseUrl');
+  }
+  return {
     serverMode,
-    devBaseUrl: url.href.replace(/\/+$/u, ''),
-    httpGrant: { host, schemes: [scheme], port: Number(url.port || (scheme === 'https' ? 443 : 80)),
-      pathPrefix: url.pathname.replace(/\/+$/u, '') || '/' },
+    baseUrls,
+    devBaseUrl: baseUrls.dev,
+    httpGrant: httpGrants[0],
+    httpGrants,
   };
 }
 
@@ -43,7 +87,7 @@ export function validateOptions({ options = {}, plan, identity }) {
     if (!validNshIdentity(field, value)) throw new Error('NSH 身份字段无效：' + field);
   }
   const backend = validateBackendOptions({ options, plan, identity });
-  const { serverMode: _serverMode, devBaseUrl: _devBaseUrl, ...adapterOptions } = options;
+  const adapterOptions = Object.fromEntries(Object.entries(options).filter(([key]) => !backendOptionKeys.has(key)));
   for (const key of Object.keys(adapterOptions)) {
     if (!['sidebarMode', 'logo', 'brandSupportRoot'].includes(key)) throw new Error('未知 NSH 初始化参数：' + key);
   }
