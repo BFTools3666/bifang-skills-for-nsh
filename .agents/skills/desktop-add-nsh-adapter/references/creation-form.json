@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "NSH 目标与桌面功能",
+  "requirePlatformsFor": ["nsh.desktop", "nsh.mobile", "nsh.web", "nsh.tui"],
   "sharedFields": {
     "backend": {},
     "sidebarMode": {

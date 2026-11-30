@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { normalizeNshOptions, nshDependencies, nshPackageScripts, renderNshAdapterFiles } from './nsh_adapter_files.mjs';
 import { assertNshCliVersion, assertNshDefaultCargoBuildTarget, assertNshNativeDevelopmentTarget, nshCargoEnvironment, nshIosEnvironment } from './nsh_runtime_policy.mjs';
-import { validateBackendOptions } from './workspace.mjs';
+import { backendHttpGrants, validateOptions } from './workspace.mjs';
 
 const checkNsh = "node .agents/skills/desktop-add-nsh-adapter/scripts/check_nsh_toolchain.mjs";
 const preflight = checkNsh + ' -- ';
@@ -19,29 +19,15 @@ const profile = Object.freeze({
   deep_link: 'disabled', global_shortcut: 'disabled', sidebar_mode: 'detailed',
 });
 const base = { projectId: 'sample_tool', nameZh: '示例工具', nameEn: 'Sample Tool', owner: 'test-owner' };
-const goPlan = { steps: [{ id: 'go-server.adapter' }] };
 
-test('backend is opt-in and same-batch Go defaults to 127.0.0.1:8080 across desktop and mobile', () => {
-  const desktop = { ...base, targetPlatforms: ['macos'] };
-  const mobile = { ...base, targetPlatforms: ['android', 'ios'] };
-  assert.deepEqual(validateBackendOptions({ identity: desktop, plan: goPlan }), { serverMode: 'none' });
-  const create = { serverMode: 'create' };
-  assert.throws(() => validateBackendOptions({ identity: desktop, options: create, plan: { steps: [] } }), /go-server\.adapter/u);
-  const created = validateBackendOptions({ identity: desktop, options: create, plan: goPlan });
-  assert.equal(created.devBaseUrl, 'http://127.0.0.1:8080');
-  assert.deepEqual(created.httpGrant, { host: '127.0.0.1', schemes: ['http'], port: 8080, pathPrefix: '/' });
-  const createdMobile = validateBackendOptions({ identity: mobile, options: create, plan: goPlan });
-  assert.equal(createdMobile.devBaseUrl, 'http://127.0.0.1:8080');
-  const manual = validateBackendOptions({ identity: mobile, options: { ...create, devBaseUrl: 'http://10.0.2.2:8080' }, plan: goPlan });
-  assert.equal(manual.devBaseUrl, 'http://10.0.2.2:8080');
-  const existing = { serverMode: 'existing' };
-  assert.throws(() => validateBackendOptions({ identity: desktop, options: existing }), /devBaseUrl/u);
-  assert.throws(() => validateBackendOptions({ identity: desktop, options: { devBaseUrl: 'http://localhost:8080' } }), /暂不接入/u);
-  for (const input of ['https://name:secret@example.org', 'ftp://example.org', 'http://*.example.org',
-    'https://service.example.org?token=example', 'https://service.example.org#fragment']) {
-    assert.throws(() => validateBackendOptions({ identity: desktop, options: { ...existing, devBaseUrl: input } }), /HTTP\(S\)/u);
-  }
-  assert.match(nshPackageScripts('sample_tool', ['web'], ['web'], undefined, create.serverMode)['dev:web'], /--port 8790$/u);
+test('NSH consumes the Harness-normalized backend and derives network grants per stage', () => {
+  const plan = { steps: [{ id: 'nsh.desktop' }] };
+  const identity = { ...base, targetPlatforms: ['macos'] };
+  assert.deepEqual(backendHttpGrants({ dev: 'http://127.0.0.1:8080' }),
+    [{ host: '127.0.0.1', schemes: ['http'], port: 8080, pathPrefix: '/' }]);
+  assert.throws(() => validateOptions({ identity, plan, options: { devBaseUrl: 'http://localhost:8080' },
+    backend: { serverMode: 'none', baseUrls: {} } }), /未知 NSH 初始化参数/u);
+  assert.match(nshPackageScripts('sample_tool', ['web'], ['web'], undefined, 'create')['dev:web'], /--port 8790$/u);
 });
 
 test('connected scaffold scopes NSH permissions and requests to the configured API base', async t => {
@@ -54,8 +40,8 @@ test('connected scaffold scopes NSH permissions and requests to the configured A
   t.after(() => new Promise(resolve => server.close(resolve)));
   const { port } = server.address();
   const target = { ...base, nshTargets: ['desktop'], targetPlatforms: ['macos'], profile };
-  const backend = validateBackendOptions({ identity: target,
-    options: { serverMode: 'existing', devBaseUrl: `http://127.0.0.1:${port}/v1/` } });
+  const baseUrls = { dev: `http://127.0.0.1:${port}/v1` };
+  const backend = { serverMode: 'existing', baseUrls, httpGrants: backendHttpGrants(baseUrls) };
   const files = renderNshAdapterFiles(target, undefined, { backend });
   const config = JSON.parse(files.get('sample_tool_nsh/nsh.json'));
   assert.deepEqual(config.capabilities.network, {
@@ -80,35 +66,15 @@ test('connected scaffold scopes NSH permissions and requests to the configured A
   assert.deepEqual(requests, ['/v1/items?q=example']);
 });
 
-test('NSH validates and renders four-stage backend URLs with HTTPS enforcement and deduplicated grants', () => {
+test('NSH renders four-stage backend URLs with deduplicated grants', () => {
   const target = { ...base, nshTargets: ['desktop'], targetPlatforms: ['macos'], profile };
-  assert.throws(() => validateBackendOptions({
-    identity: target,
-    plan: goPlan,
-    options: { serverMode: 'create', releaseBaseUrl: 'http://api.example.org' },
-  }), /releaseBaseUrl.*HTTPS/u);
-  assert.throws(() => validateBackendOptions({
-    identity: target,
-    plan: goPlan,
-    options: { serverMode: 'none', betaBaseUrl: 'https://beta.example.org' },
-  }), /暂不接入/u);
-
-  const backend = validateBackendOptions({
-    identity: target,
-    plan: goPlan,
-    options: {
-      serverMode: 'create',
-      testBaseUrl: 'http://127.0.0.1:8080/',
-      betaBaseUrl: 'https://beta.example.org/api/',
-      releaseBaseUrl: 'https://api.example.org/api',
-    },
-  });
-  assert.deepEqual(backend.baseUrls, {
+  const baseUrls = {
     dev: 'http://127.0.0.1:8080',
     test: 'http://127.0.0.1:8080',
     beta: 'https://beta.example.org/api',
     release: 'https://api.example.org/api',
-  });
+  };
+  const backend = { serverMode: 'create', baseUrls, httpGrants: backendHttpGrants(baseUrls) };
   assert.equal(backend.httpGrants.length, 3);
   const files = renderNshAdapterFiles(target, undefined, { backend });
   assert.deepEqual(JSON.parse(files.get('sample_tool_nsh/backend.config.json')), backend.baseUrls);

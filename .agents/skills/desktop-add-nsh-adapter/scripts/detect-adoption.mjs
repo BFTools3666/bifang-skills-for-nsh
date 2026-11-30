@@ -1,7 +1,11 @@
 import path from 'node:path';
 import { NSH_TARGETS } from './nsh_runtime_policy.mjs';
 
-export function detect({ directory, configPath, cargoFacts, files }) {
+export function detect({ directory, technologies, configPaths, cargoFacts, files }) {
+  if (!technologies.has('NSH')) return null;
+  const configPath = configPaths.nsh;
+  files.mark('Cargo.toml');
+  files.mark(path.posix.join(directory, 'App.tsx'));
   const config = configPath ? files.readJson(configPath) : null;
   const configuredTargets = cargoFacts.list('nsh-targets');
   const selection = NSH_TARGETS.filter(target => configuredTargets.includes(target)).map(target => 'nsh.' + target);

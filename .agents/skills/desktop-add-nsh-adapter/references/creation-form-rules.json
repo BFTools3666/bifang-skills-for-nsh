@@ -1,5 +1,0 @@
-{
-  "schemaVersion": 1,
-  "requirePlatformsFor": ["nsh.desktop", "nsh.mobile", "nsh.web", "nsh.tui"],
-  "requireBrandSupportFor": ["nsh.about", "nsh.sponsor"]
-}

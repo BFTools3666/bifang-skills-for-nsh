@@ -111,10 +111,8 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   files.set(member + '/tokens.ts', readAsset('tokens.ts'));
   files.set(member + '/App.shared.tsx', fill(readAsset('App.shared.tsx'), { '__PROJECT_ID__': id }));
   files.set(member + '/tsconfig.json', readAsset('tsconfig.json'));
-  const backendBaseUrls = backend?.baseUrls ?? (backend?.devBaseUrl ? { dev: backend.devBaseUrl } : null);
-  const backendHttpGrants = backend?.httpGrants?.length
-    ? backend.httpGrants
-    : (backend?.httpGrant ? [backend.httpGrant] : []);
+  const backendBaseUrls = backend?.baseUrls;
+  const backendHttpGrants = backend?.httpGrants ?? [];
   if (backendHttpGrants.length && backendBaseUrls) {
     files.set(member + '/backend.config.json', JSON.stringify(backendBaseUrls, null, 2) + '\n');
     files.set(member + '/backend.ts', fill(readAsset('backend.ts'), {

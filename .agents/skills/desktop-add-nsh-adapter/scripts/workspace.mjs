@@ -6,107 +6,97 @@ import { optionsFromPlan } from './nsh_selection.mjs';
 import { NSH_TARGETS, assertNshCargoRuntime, readNshCargoMetadata, readNshMixedConfig } from './nsh_runtime_policy.mjs';
 
 const managedRuntime = '.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime';
-const serverModes = new Set(['none', 'existing', 'create']);
-const stageOptions = {
-  dev: 'devBaseUrl',
-  test: 'testBaseUrl',
-  beta: 'betaBaseUrl',
-  release: 'releaseBaseUrl',
-};
-const backendOptionKeys = new Set(['serverMode', ...Object.values(stageOptions)]);
-const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+const stages = ['dev', 'test', 'beta', 'release'];
+const appMarker = 'nsh.json';
+const backendConfig = 'backend.config.json';
+const backendModule = 'backend.ts';
 
-function parseBackendUrl(input, key, requireHttps) {
-  if (input === undefined || input === '') return null;
-  const url = typeof input === 'string' && !/[\s\u0000-\u001f\u007f"'?#*\\]/u.test(input) && /^https?:\/\//iu.test(input)
-    ? URL.parse(input) : null;
-  const host = url?.hostname.replace(/\.+$/u, '');
-  if (!url || url.username || url.password || !/^(?:[a-z0-9.-]+|\[[a-f0-9:]+\])$/u.test(host) || url.port === '0') {
-    throw new Error('NSH ' + key + ' 应为无凭据和查询参数的 HTTP(S) 地址');
+/** NSH 网络权限按各阶段地址的 host、scheme、端口与路径前缀去重生成。 */
+export function backendHttpGrants(baseUrls) {
+  const grants = new Map();
+  for (const stage of stages) {
+    if (!baseUrls[stage]) continue;
+    const url = new URL(baseUrls[stage]);
+    const scheme = url.protocol.slice(0, -1);
+    const grant = { host: url.hostname.replace(/\.+$/u, ''), schemes: [scheme],
+      port: Number(url.port || (scheme === 'https' ? 443 : 80)), pathPrefix: url.pathname.replace(/\/+$/u, '') || '/' };
+    grants.set(JSON.stringify(grant), grant);
   }
-  if (requireHttps && url.protocol !== 'https:' && !loopbackHosts.has(host)) {
-    throw new Error('NSH ' + key + ' 的远端地址须使用 HTTPS');
-  }
-  const scheme = url.protocol.slice(0, -1);
-  return {
-    href: url.href.replace(/\/+$/u, ''),
-    grant: {
-      host,
-      schemes: [scheme],
-      port: Number(url.port || (scheme === 'https' ? 443 : 80)),
-      pathPrefix: url.pathname.replace(/\/+$/u, '') || '/',
-    },
-  };
+  return [...grants.values()];
 }
 
-export function validateBackendOptions({ options = {}, plan }) {
-  const { serverMode = 'none' } = options;
-  if (!serverModes.has(serverMode)) throw new Error('NSH serverMode 请选择 none、existing 或 create');
-  if (serverMode === 'none') {
-    for (const key of Object.values(stageOptions)) {
-      if (options[key] !== undefined && options[key] !== '') {
-        throw new Error('NSH 暂不接入时无需填写 ' + key);
-      }
-    }
-    return { serverMode };
-  }
-  if (serverMode === 'create' && !plan?.steps.some(step => step.workspaceRole === 'backend' || step.id === 'go-server.adapter')) {
-    throw new Error('NSH 接入本次创建的 Go 后端时需要同时选择 go-server.adapter');
-  }
-  const baseUrls = {};
-  const httpGrants = [];
-  const seenGrants = new Set();
-  for (const [stage, key] of Object.entries(stageOptions)) {
-    const raw = options[key] === undefined && stage === 'dev' && serverMode === 'create'
-      ? 'http://127.0.0.1:8080'
-      : options[key];
-    const parsed = parseBackendUrl(raw, key, stage === 'beta' || stage === 'release');
-    if (!parsed) continue;
-    baseUrls[stage] = parsed.href;
-    const grantKey = JSON.stringify(parsed.grant);
-    if (!seenGrants.has(grantKey)) {
-      seenGrants.add(grantKey);
-      httpGrants.push(parsed.grant);
-    }
-  }
-  if (!baseUrls.dev) {
-    throw new Error('NSH 接入后端需要填写 devBaseUrl');
-  }
-  return {
-    serverMode,
-    baseUrls,
-    devBaseUrl: baseUrls.dev,
-    httpGrant: httpGrants[0],
-    httpGrants,
-  };
-}
-
-export function validateOptions({ options = {}, plan, identity }) {
+export function validateOptions({ options = {}, backend, plan, identity }) {
   const { projectId, nameZh, nameEn, owner, targetPlatforms } = identity;
   for (const [field, value] of [['projectId', projectId], ['nameZh', nameZh], ['nameEn', nameEn], ['owner', owner]]) {
     if (!validNshIdentity(field, value)) throw new Error('NSH 身份字段无效：' + field);
   }
-  const backend = validateBackendOptions({ options, plan, identity });
-  const adapterOptions = Object.fromEntries(Object.entries(options).filter(([key]) => !backendOptionKeys.has(key)));
-  for (const key of Object.keys(adapterOptions)) {
-    if (!['sidebarMode', 'logo', 'brandSupportRoot'].includes(key)) throw new Error('未知 NSH 初始化参数：' + key);
+  for (const key of Object.keys(options)) {
+    if (key !== 'sidebarMode') throw new Error('未知 NSH 初始化参数：' + key);
   }
-  const input = optionsFromPlan({ projectId, nameZh, nameEn, owner, targetPlatforms, ...adapterOptions }, plan);
-  return { backend, input };
+  const input = optionsFromPlan({ projectId, nameZh, nameEn, owner, targetPlatforms, ...options }, plan);
+  const wiring = backend.serverMode === 'none' ? { serverMode: 'none' }
+    : { ...backend, httpGrants: backendHttpGrants(backend.baseUrls) };
+  return { backend: wiring, input };
 }
 
-export function initialize({ root, identity, options, plan, identityResources = {} }) {
-  const { backend, input } = validateOptions({ options, plan, identity });
-  const { serverMode } = backend;
-  if (input.logo && identityResources.logo) throw new Error('NSH Logo 同时来自旧适配器选项和 Harness');
-  if (input.brandSupportRoot && identityResources.brandSupportRoot) {
-    throw new Error('NSH 品牌资料同时来自旧适配器选项和 Harness');
-  }
+export function initialize({ root, identity, options, backend, plan, identityResources = {} }) {
+  const { backend: wiring, input } = validateOptions({ options, backend, plan, identity });
   if (input.profile?.about_page === 'enabled' || input.profile?.sponsor_page === 'enabled') {
-    input.brandSupportRoot ??= identityResources.brandSupportRoot;
+    input.brandSupportRoot = identityResources.brandSupportRoot;
   }
-  const result = addNshAdapter(root, input, { managedRuntime, approvedLogo: identityResources.logo, backend });
-  return { member: identity.projectId + '_nsh', targets: result.nshTargets, corePreserved: result.corePreserved, serverMode };
+  const result = addNshAdapter(root, input, { managedRuntime, approvedLogo: identityResources.logo, backend: wiring });
+  return { member: identity.projectId + '_nsh', targets: result.nshTargets, corePreserved: result.corePreserved,
+    serverMode: wiring.serverMode };
+}
+
+function nshApp(root) {
+  return fs.readdirSync(root, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && !entry.name.startsWith('.')).map(entry => entry.name).sort()
+    .find(name => fs.lstatSync(path.join(root, name, appMarker), { throwIfNoEntry: false })?.isFile());
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/** 读取成员已配置的各阶段服务地址，校验由 Harness 统一完成。 */
+export function inspectBackend({ root }) {
+  const app = nshApp(root);
+  if (!app) return null;
+  const config = path.join(root, app, backendConfig);
+  const exists = fs.lstatSync(config, { throwIfNoEntry: false })?.isFile();
+  const data = exists ? readJson(config) : null;
+  const baseUrls = {};
+  const sources = {};
+  for (const stage of stages) {
+    if (typeof data?.[stage] !== 'string' || !data[stage]) continue;
+    baseUrls[stage] = data[stage];
+    sources[stage] = app + '/' + backendConfig;
+  }
+  return { connected: Boolean(exists), baseUrls, sources };
+}
+
+/** 按完整地址表生成 backend.config.json、backend.ts 与 nsh.json 网络权限。 */
+export function renderBackend({ root, baseUrls }) {
+  const app = nshApp(root);
+  if (!app) throw new Error('NSH 成员缺少 ' + appMarker);
+  const files = [{ path: app + '/' + backendConfig, content: JSON.stringify(baseUrls, null, 2) + '\n' }];
+  const moduleFile = path.join(root, app, backendModule);
+  if (fs.lstatSync(moduleFile, { throwIfNoEntry: false })?.isFile()) {
+    const pattern = /(export\s+const\s+backendBaseUrls\b[^=]*=\s*Object\.freeze\()([\s\S]*?)(\);)/u;
+    const source = fs.readFileSync(moduleFile, 'utf8');
+    if (!pattern.test(source)) throw new Error('NSH backend.ts 缺少 backendBaseUrls 接线点');
+    files.push({ path: app + '/' + backendModule,
+      content: source.replace(pattern, (_, head, _body, tail) => head + JSON.stringify(baseUrls, null, 2) + tail) });
+  }
+  const config = JSON.parse(fs.readFileSync(path.join(root, app, appMarker), 'utf8'));
+  config.capabilities = { ...config.capabilities, network: { ...config.capabilities?.network, http: backendHttpGrants(baseUrls) } };
+  files.push({ path: app + '/' + appMarker, content: JSON.stringify(config, null, 2) + '\n' });
+  return files;
 }
 
 export function check({ root, plan }) {
@@ -144,6 +134,7 @@ export function check({ root, plan }) {
     development.push({ id: 'nsh', cwd: '.', command: 'pnpm', args: ['run', 'dev'] });
   }
   return { status: 'structure-verified', member: member.name, targets: selected, platforms: facts['target-platforms'],
+    rustCore: facts['project-id'] + '_core',
     ...(development.length ? { workspace: { technologies: ['NSH', 'Rust', 'TSX'], development } } : {}),
     unit: { cwd: '.', command: 'cargo', args: ['test', '-p', facts['project-id'] + '_core', '--lib'], reporter: 'cargo' },
   };
