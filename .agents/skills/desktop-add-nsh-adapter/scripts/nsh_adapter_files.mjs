@@ -58,7 +58,9 @@ function fill(source, replacements) {
 }
 
 /** Conditional TSX, native-module, and host assets for one selected interface. */
-export function renderNshAdapterFiles(input, version = '0.1.0', { installRuntime = true, installVendor = true, approvedLogo } = {}) {
+export function renderNshAdapterFiles(input, version = '0.1.0', {
+  installRuntime = true, installVendor = true, approvedLogo, backend,
+} = {}) {
   const options = normalizeNshOptions(input);
   const { projectId: id, nameZh, nameEn, owner } = options;
   const profile = options.profile ?? NEUTRAL_PROFILE;
@@ -109,6 +111,11 @@ export function renderNshAdapterFiles(input, version = '0.1.0', { installRuntime
   files.set(member + '/tokens.ts', readAsset('tokens.ts'));
   files.set(member + '/App.shared.tsx', fill(readAsset('App.shared.tsx'), { '__PROJECT_ID__': id }));
   files.set(member + '/tsconfig.json', readAsset('tsconfig.json'));
+  if (backend?.httpGrant) {
+    files.set(member + '/backend.ts', fill(readAsset('backend.ts'), {
+      '__BACKEND_BASE_URL__': JSON.stringify(backend.devBaseUrl),
+    }));
+  }
 
   const app = {
     '__PROJECT_ID__': id,
@@ -307,6 +314,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', { installRuntime
     ...(desktop && profile.single_instance === 'enabled' ? { singleInstance: true } : {}),
     ...(deepLink ? { schemes: ['app-' + id.replaceAll('_', '-')] } : {}),
     capabilities: {
+      ...(backend?.httpGrant ? { network: { http: [backend.httpGrant] } } : {}),
       ...(mobile ? { statusBar: true } : {}),
       ...(desktop ? { application: true, windows: { kinds: ['normal'], levels: ['normal'] } } : {}),
     },
@@ -333,7 +341,7 @@ export function nshDependencies(input) {
 
 /** Root scripts call only helpers retained by the selected downstream. */
 export function nshPackageScripts(id, targets = ['desktop'], platforms = ['macos'],
-  runtime = '.agents/skills/desktop-add-nsh-adapter/scripts') {
+  runtime = '.agents/skills/desktop-add-nsh-adapter/scripts', serverMode) {
   validateNshPlatforms(targets, platforms);
   const member = id + '_nsh';
   const nshCommand = 'node ' + runtime + '/check_nsh_toolchain.mjs';
@@ -352,7 +360,8 @@ export function nshPackageScripts(id, targets = ['desktop'], platforms = ['macos
   ]) {
     if (!enabled) continue;
     const executable = target === 'tui' ? nativeNsh(target) : nsh;
-    targetScripts['dev:' + target] = executable + ' run ' + member + ' --target ' + target;
+    const port = target === 'web' && serverMode === 'create' ? ' --port 8790' : '';
+    targetScripts['dev:' + target] = executable + ' run ' + member + ' --target ' + target + port;
     if (target === 'tui') targetScripts['nsh:test:tui'] = nshTests + ' --target tui';
   }
   if (targets.includes('desktop')) {

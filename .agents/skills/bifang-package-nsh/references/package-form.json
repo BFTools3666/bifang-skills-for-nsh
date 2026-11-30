@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "NSH Mixed 目标打包",
-  "targetPrompt": "选择本次交付目标及可用的构建宿主",
+  "targetPrompt": "选择项目已启用的 NSH 打包目标",
   "targets": [
     {
       "value": "macos",
@@ -29,7 +29,7 @@
       "label": "Android",
       "workflow": "project",
       "requires": ["nsh.mobile"],
-      "guidance": "用包内 Android 入口，先确定 ABI、试装或分发用途及该用途的签名。"
+      "guidance": "用包内 Android 入口，核对目标 ABI、Android SDK 和适用的签名配置。"
     },
     {
       "value": "ios-simulator",
@@ -43,14 +43,14 @@
       "label": "iOS 设备",
       "workflow": "project",
       "requires": ["nsh.mobile"],
-      "guidance": "用包内 iOS 入口，先核对用途、签名身份、描述文件与设备或分发方式。"
+      "guidance": "用包内 iOS 入口，核对 Xcode SDK、签名身份和与目标设备或分发方式匹配的描述文件。"
     },
     {
       "value": "web",
       "label": "NSH Web",
       "workflow": "project",
       "requires": ["nsh.web"],
-      "guidance": "用包内 Web 入口生成静态站点，记录输出目录与目标路由。"
+      "guidance": "用包内 Web 入口生成静态站点，核对目标路由和静态资源加载。"
     },
     {
       "value": "tui",
@@ -61,7 +61,6 @@
     }
   ],
   "confirmations": [
-    "核对项目已选目标、目标系统与架构，以及匹配项目 Cargo pin 的 NSH CLI。",
-    "确认本轮版本、输出目录、安装或分发用途及适用的签名配置。"
+    "核对 NSH CLI 与项目 Cargo pin 匹配，并确认所选目标的 SDK 和签名配置。"
   ]
 }

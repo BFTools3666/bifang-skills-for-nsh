@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { normalizeNshOptions, nshDependencies, nshPackageScripts, renderNshAdapterFiles } from './nsh_adapter_files.mjs';
 import { assertNshCliVersion, assertNshDefaultCargoBuildTarget, assertNshNativeDevelopmentTarget, nshCargoEnvironment, nshIosEnvironment } from './nsh_runtime_policy.mjs';
+import { validateBackendOptions } from './workspace.mjs';
 
 const checkNsh = "node .agents/skills/desktop-add-nsh-adapter/scripts/check_nsh_toolchain.mjs";
 const preflight = checkNsh + ' -- ';
@@ -16,6 +19,61 @@ const profile = Object.freeze({
   deep_link: 'disabled', global_shortcut: 'disabled', sidebar_mode: 'detailed',
 });
 const base = { projectId: 'sample_tool', nameZh: '示例工具', nameEn: 'Sample Tool', owner: 'test-owner' };
+const goPlan = { steps: [{ id: 'go-server.adapter' }] };
+
+test('backend is opt-in and same-batch Go needs a reachable address for mobile', () => {
+  const desktop = { ...base, targetPlatforms: ['macos'] };
+  const mobile = { ...base, targetPlatforms: ['android', 'ios'] };
+  assert.deepEqual(validateBackendOptions({ identity: desktop, plan: goPlan }), { serverMode: 'none' });
+  const create = { serverMode: 'create' };
+  assert.throws(() => validateBackendOptions({ identity: desktop, options: create, plan: { steps: [] } }), /go-server\.adapter/u);
+  const created = validateBackendOptions({ identity: desktop, options: create, plan: goPlan });
+  assert.equal(created.devBaseUrl, 'http://127.0.0.1:8080');
+  assert.deepEqual(created.httpGrant, { host: '127.0.0.1', schemes: ['http'], port: 8080, pathPrefix: '/' });
+  assert.throws(() => validateBackendOptions({ identity: mobile, options: create, plan: goPlan }), /设备或模拟器/u);
+  const manual = validateBackendOptions({ identity: mobile, options: { ...create, devBaseUrl: 'http://10.0.2.2:8080' }, plan: goPlan });
+  assert.equal(manual.devBaseUrl, 'http://10.0.2.2:8080');
+  const existing = { serverMode: 'existing' };
+  assert.throws(() => validateBackendOptions({ identity: desktop, options: existing }), /devBaseUrl/u);
+  assert.throws(() => validateBackendOptions({ identity: desktop, options: { devBaseUrl: 'http://localhost:8080' } }), /暂不接入/u);
+  for (const input of ['https://name:secret@example.org', 'ftp://example.org', 'http://*.example.org',
+    'https://service.example.org?token=example', 'https://service.example.org#fragment']) {
+    assert.throws(() => validateBackendOptions({ identity: desktop, options: { ...existing, devBaseUrl: input } }), /HTTP\(S\)/u);
+  }
+  assert.match(nshPackageScripts('sample_tool', ['web'], ['web'], undefined, create.serverMode)['dev:web'], /--port 8790$/u);
+});
+
+test('connected scaffold scopes NSH permissions and requests to the configured API base', async t => {
+  const requests = [];
+  const server = http.createServer((request, response) => {
+    requests.push(request.url);
+    response.end('test response');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const { port } = server.address();
+  const target = { ...base, nshTargets: ['desktop'], targetPlatforms: ['macos'], profile };
+  const backend = validateBackendOptions({ identity: target,
+    options: { serverMode: 'existing', devBaseUrl: `http://127.0.0.1:${port}/v1/` } });
+  const files = renderNshAdapterFiles(target, undefined, { backend });
+  const config = JSON.parse(files.get('sample_tool_nsh/nsh.json'));
+  assert.deepEqual(config.capabilities.network, {
+    http: [{ host: '127.0.0.1', schemes: ['http'], port, pathPrefix: '/v1' }],
+  });
+  const disconnected = renderNshAdapterFiles(target);
+  assert.ok(!disconnected.has('sample_tool_nsh/backend.ts'));
+  assert.equal(JSON.parse(disconnected.get('sample_tool_nsh/nsh.json')).capabilities.network, undefined);
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'nsh-backend-'));
+  t.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
+  const source = path.join(temporary, 'backend.ts');
+  fs.writeFileSync(source, files.get('sample_tool_nsh/backend.ts'));
+  const { backendBaseUrl, requestBackend } = await import(pathToFileURL(source));
+  assert.equal(backendBaseUrl, `http://127.0.0.1:${port}/v1`);
+  assert.equal(await (await requestBackend('/items?q=example')).text(), 'test response');
+  await assert.rejects(requestBackend('../missing'), /API 基址/u);
+  await assert.rejects(requestBackend('https://example.org/v1/items'), /API 基址/u);
+  assert.deepEqual(requests, ['/v1/items?q=example']);
+});
 
 /** 版本相同而提交不同的 CLI 也不能启动运行器。 */
 test('official_072_cli_requires_the_exact_release_revision', () => {

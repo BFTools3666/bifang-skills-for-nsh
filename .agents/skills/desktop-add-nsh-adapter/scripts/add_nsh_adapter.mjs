@@ -64,7 +64,7 @@ function sameInode(left, right) {
 }
 
 /** Cargo 自己解析已有工作区；只支持可安全定点合并的清单。 */
-export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedLogo } = {}) {
+export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedLogo, backend } = {}) {
   root = path.resolve(root);
   assertNshPath(root);
   const options = normalizeNshOptions(input);
@@ -115,7 +115,7 @@ export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedL
   else if(declarations.length) throw new Error('ambiguous version-mirrors declaration');
   else cargo=cargo.replace(`nsh-targets = ${JSON.stringify(options.nshTargets)}`, `nsh-targets = ${JSON.stringify(options.nshTargets)}\nversion-mirrors = ${JSON.stringify(nextMirrors)}`);
   const files = renderNshAdapterFiles(options, core.version, {
-    installRuntime: !managedRuntime, installVendor: !managedRuntime, approvedLogo,
+    installRuntime: !managedRuntime, installVendor: !managedRuntime, approvedLogo, backend,
   });
   if (!managedRuntime) {
     const skill = rustCore ?? path.join(root, '.harness/bifang/skills/bifang-rust-core/SKILL.md');
@@ -132,7 +132,7 @@ export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedL
       (Object.hasOwn(packageJson, 'scripts') && (!packageJson.scripts || typeof packageJson.scripts !== 'object' || Array.isArray(packageJson.scripts)))) {
     throw new Error('package.json and its scripts must be objects');
   }
-  const scripts = nshPackageScripts(options.projectId, options.nshTargets, options.targetPlatforms, managedRuntime);
+  const scripts = nshPackageScripts(options.projectId, options.nshTargets, options.targetPlatforms, managedRuntime, backend?.serverMode);
   for (const key of Object.keys(scripts)) if (Object.hasOwn(packageJson.scripts ?? {}, key) && packageJson.scripts[key] !== scripts[key]) throw new Error(`package script conflict: ${key}`);
   for (const relative of files.keys()) { assertNshPath(path.join(root,relative)); if (fs.existsSync(path.join(root,relative))) throw new Error(`refusing existing file: ${relative}`); }
   const written = [];

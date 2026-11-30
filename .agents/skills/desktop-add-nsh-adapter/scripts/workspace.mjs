@@ -5,13 +5,47 @@ import { optionsFromPlan } from './nsh_selection.mjs';
 import { NSH_TARGETS, assertNshCargoRuntime, readNshCargoMetadata, readNshMixedConfig } from './nsh_runtime_policy.mjs';
 
 const managedRuntime = '.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime';
+const serverModes = new Set(['none', 'existing', 'create']);
+
+export function validateBackendOptions({ options = {}, plan, identity }) {
+  const { serverMode = 'none', devBaseUrl } = options;
+  if (!serverModes.has(serverMode)) throw new Error('NSH serverMode 请选择 none、existing 或 create');
+  if (serverMode === 'none') {
+    if (devBaseUrl !== undefined) throw new Error('NSH 暂不接入时无需填写 devBaseUrl');
+    return { serverMode };
+  }
+  if (serverMode === 'create' && !plan.steps.some(step => step.id === 'go-server.adapter')) {
+    throw new Error('NSH 接入本次创建的 Go 后端时需要同时选择 go-server.adapter');
+  }
+  const mobile = identity.targetPlatforms.some(platform => ['android', 'ios'].includes(platform));
+  const input = devBaseUrl === undefined && serverMode === 'create' && !mobile ? 'http://127.0.0.1:8080' : devBaseUrl;
+  if (input === undefined || input === '') {
+    throw new Error(mobile ? 'NSH 移动端需要填写设备或模拟器可访问的开发地址 devBaseUrl' : 'NSH 接入后端需要填写 devBaseUrl');
+  }
+  const url = typeof input === 'string' && !/[\s\u0000-\u001f\u007f"'?#*\\]/u.test(input) && /^https?:\/\//iu.test(input)
+    ? URL.parse(input) : null;
+  const host = url?.hostname.replace(/\.+$/u, '');
+  if (!url || url.username || url.password || !/^(?:[a-z0-9.-]+|\[[a-f0-9:]+\])$/u.test(host) || url.port === '0') {
+    throw new Error('NSH devBaseUrl 应为无凭据和查询参数的 HTTP(S) 地址');
+  }
+  const scheme = url.protocol.slice(0, -1);
+  return {
+    serverMode,
+    devBaseUrl: url.href.replace(/\/+$/u, ''),
+    httpGrant: { host, schemes: [scheme], port: Number(url.port || (scheme === 'https' ? 443 : 80)),
+      pathPrefix: url.pathname.replace(/\/+$/u, '') || '/' },
+  };
+}
 
 export function initialize({ root, identity, options, plan, identityResources = {} }) {
   const { projectId, nameZh, nameEn, owner, targetPlatforms } = identity;
-  for (const key of Object.keys(options)) {
+  const backend = validateBackendOptions({ options, plan, identity });
+  const { serverMode, devBaseUrl } = backend;
+  const { serverMode: _serverMode, devBaseUrl: _devBaseUrl, ...adapterOptions } = options;
+  for (const key of Object.keys(adapterOptions)) {
     if (!['sidebarMode', 'logo', 'brandSupportRoot'].includes(key)) throw new Error('未知 NSH 初始化参数：' + key);
   }
-  const input = optionsFromPlan({ projectId, nameZh, nameEn, owner, targetPlatforms, ...options }, plan);
+  const input = optionsFromPlan({ projectId, nameZh, nameEn, owner, targetPlatforms, ...adapterOptions }, plan);
   if (input.logo && identityResources.logo) throw new Error('NSH Logo 同时来自旧适配器选项和 Harness');
   if (input.brandSupportRoot && identityResources.brandSupportRoot) {
     throw new Error('NSH 品牌资料同时来自旧适配器选项和 Harness');
@@ -19,8 +53,9 @@ export function initialize({ root, identity, options, plan, identityResources = 
   if (input.profile?.about_page === 'enabled' || input.profile?.sponsor_page === 'enabled') {
     input.brandSupportRoot ??= identityResources.brandSupportRoot;
   }
-  const result = addNshAdapter(root, input, { managedRuntime, approvedLogo: identityResources.logo });
-  return { targets: result.nshTargets, corePreserved: result.corePreserved };
+  const result = addNshAdapter(root, input, { managedRuntime, approvedLogo: identityResources.logo, backend });
+  return { targets: result.nshTargets, corePreserved: result.corePreserved, serverMode,
+    ...(devBaseUrl ? { devBaseUrl } : {}) };
 }
 
 export function check({ root, plan }) {

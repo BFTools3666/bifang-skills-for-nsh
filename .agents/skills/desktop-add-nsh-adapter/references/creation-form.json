@@ -1,6 +1,16 @@
 {
   "schemaVersion": 1,
   "title": "NSH 目标与桌面功能",
+  "sharedFields": {
+    "backend": {
+      "requireDevelopmentAddressFor": ["android", "ios"]
+    },
+    "sidebarMode": {
+      "when": {
+        "capabilities": ["nsh.desktop"]
+      }
+    }
+  },
   "targetPlatforms": {
     "label": "目标平台",
     "options": [
@@ -124,41 +134,10 @@
           "label": "本地赞助页"
         }
       ]
-    },
-    {
-      "id": "sidebarMode",
-      "label": "桌面侧栏模式",
-      "type": "choice",
-      "options": [
-        {
-          "value": "compact",
-          "label": "精简"
-        },
-        {
-          "value": "detailed",
-          "label": "详细"
-        }
-      ],
-      "default": "detailed",
-      "when": {
-        "capabilities": [
-          "nsh.desktop"
-        ]
-      }
-    }
-  ],
-  "questions": [
-    {
-      "id": "autostart",
-      "label": "是否需要开机启动？当前 NSH 初始化入口不自动接入，选定需求后由开发人员核对平台支持并规划实施。",
-      "when": {
-        "capabilities": [
-          "nsh.desktop"
-        ]
-      }
     }
   ],
   "notes": [
-    "每个已选目标至少选择一个适用平台。关于页或赞助页需要 Harness 派发已获确认的品牌资料。"
+    "每个已选目标至少选择一个适用平台。关于页或赞助页需要 Harness 派发已获确认的品牌资料。",
+    "NSH 桌面开机启动需在后续开发中按目标平台接入。"
   ]
 }
