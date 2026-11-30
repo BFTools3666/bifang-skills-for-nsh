@@ -9,6 +9,7 @@
   "capabilities": [
     {
       "id": "nsh.rust-core",
+      "keywords": ["NSH Rust", "Cargo 工作区", "Core crate"],
       "title": "NSH Rust 工作区与核心 crate",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-nsh-rust-core/SKILL.md",
@@ -28,6 +29,7 @@
     },
     {
       "id": "nsh.file-operations",
+      "keywords": ["NSH 文件读写", "原子写", "本地文件"],
       "title": "文件读写与数据保留",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-file-operations/SKILL.md",
@@ -38,6 +40,7 @@
     },
     {
       "id": "nsh.external-process",
+      "keywords": ["NSH 外部进程", "子进程", "命令执行"],
       "title": "受限外部进程",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-external-process/SKILL.md",
@@ -48,6 +51,7 @@
     },
     {
       "id": "nsh.dependency-review",
+      "keywords": ["NSH 依赖", "Cargo.lock", "宿主管控"],
       "title": "Cargo 依赖与锁文件准入",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-nsh-dependency-review/SKILL.md",
@@ -58,6 +62,7 @@
     },
     {
       "id": "nsh.core-review",
+      "keywords": ["NSH 架构审查", "Core 边界"],
       "title": "Core 与适配器边界审查",
       "phase": "verify",
       "skill": ".agents/skills/bifang-nsh-core-review/SKILL.md",
@@ -83,7 +88,7 @@
     },
     {
       "id": "nsh.adapter",
-      "keywords": ["Native Shell", "NSH Mixed", "多平台", "NSH 初始化"],
+      "keywords": ["Native Shell", "NSH Mixed", "多平台", "全端应用", "NSH 初始化"],
       "title": "NSH Mixed 适配器生成器",
       "phase": "implement",
       "skill": ".agents/skills/desktop-add-nsh-adapter/SKILL.md",
@@ -100,6 +105,8 @@
         "tauri.adapter"
       ],
       "projectEntry": true,
+      "memberSuffix": "nsh",
+      "workspaceLayout": "nested",
       "hooks": {
         "initialize": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs",
         "check": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs",
@@ -107,6 +114,7 @@
       },
       "omitFromDownstream": [
         "assets/gui",
+        "references/downstream.md",
         "scripts/add_nsh_adapter.mjs",
         "scripts/detect-adoption.mjs",
         "scripts/nsh_adapter_files.mjs",
@@ -119,6 +127,7 @@
     },
     {
       "id": "nsh.desktop",
+      "keywords": ["NSH 桌面", "多窗口", "菜单栏", "macOS", "Windows", "Linux"],
       "title": "NSH 桌面与多窗口",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-desktop/SKILL.md",
@@ -143,6 +152,7 @@
     },
     {
       "id": "nsh.web",
+      "keywords": ["NSH Web", "浏览器目标", "静态站点"],
       "title": "NSH 浏览器目标",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-web/SKILL.md",
@@ -154,6 +164,7 @@
     },
     {
       "id": "nsh.tui",
+      "keywords": ["NSH TUI", "终端界面", "终端应用", "Cell 布局"],
       "title": "NSH 终端视图",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-tui/SKILL.md",
@@ -163,6 +174,7 @@
     },
     {
       "id": "nsh.tray",
+      "keywords": ["NSH 托盘", "系统托盘", "关窗隐藏"],
       "title": "NSH 托盘与关闭隐藏",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-tray/SKILL.md",
@@ -172,6 +184,7 @@
     },
     {
       "id": "nsh.single-instance",
+      "keywords": ["NSH 单实例", "singleInstance", "唤醒已有窗口"],
       "title": "NSH 单实例与打开已有窗口",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-single-instance/SKILL.md",
@@ -181,6 +194,7 @@
     },
     {
       "id": "nsh.deep-link",
+      "keywords": ["NSH 深链接", "URL Scheme", "自定义协议"],
       "title": "NSH 恢复主窗口的 URL Scheme",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-deep-link/SKILL.md",
@@ -190,6 +204,7 @@
     },
     {
       "id": "nsh.about",
+      "keywords": ["NSH 关于页", "版本信息", "更新日志"],
       "title": "NSH 关于页与嵌入式更新日志",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-about/SKILL.md",
@@ -202,6 +217,7 @@
     },
     {
       "id": "nsh.sponsor",
+      "keywords": ["NSH 赞助页", "本地赞助", "支持作者"],
       "title": "NSH 本地赞助页与媒体",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-sponsor/SKILL.md",
@@ -214,6 +230,7 @@
     },
     {
       "id": "nsh.verify",
+      "keywords": ["NSH 验收", "目标验证", "运行测试"],
       "title": "NSH 按目标运行验证",
       "phase": "verify",
       "skill": ".agents/skills/desktop-test-nsh-initialization-e2e/SKILL.md",
@@ -223,6 +240,7 @@
     },
     {
       "id": "nsh.package",
+      "keywords": ["NSH 打包", "应用包", "DMG", "APK", "IPA"],
       "title": "NSH 针对目标打包",
       "phase": "deliver",
       "skill": ".agents/skills/bifang-package-nsh/SKILL.md",

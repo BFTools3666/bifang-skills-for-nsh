@@ -11,7 +11,8 @@ NSH Mixed 适配器、desktop/mobile/web/tui 与桌面扩展能力。通过 [Har
 在 [bifang-harness](https://github.com/BFTools3666/bifang-harness) 检出目录执行。
 
 ```sh
-node scripts/harness.mjs packs sync
-node scripts/harness.mjs discover --pack nsh
-node scripts/harness.mjs load --select nsh.adapter
+node scripts/harness.mjs packs sync --pack nsh
+# 使用返回的 cache 路径作为 --cache-dir（查看全量地图时运行 packs sync）
+node scripts/harness.mjs discover --pack nsh --cache-dir "$pack_cache"
+node scripts/harness.mjs load --select nsh.adapter --cache-dir "$pack_cache"
 ```

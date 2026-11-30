@@ -102,6 +102,9 @@
       "id": "desktopFeatures",
       "label": "需要哪些桌面功能？",
       "type": "capabilities",
+      "required": false,
+      "default": [],
+      "help": "可多选；其中 nsh.deep-link 需同时选择 nsh.single-instance。",
       "when": {
         "capabilities": [
           "nsh.desktop"
