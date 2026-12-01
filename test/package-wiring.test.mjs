@@ -24,7 +24,7 @@ name = "demo_nsh"
 version = "0.1.0"
 [workspace]
 members = [".", "../framework/demo_core"]
-[workspace.metadata.agent-first-harness]
+[workspace.metadata.bifang-harness]
 project-id = "demo"
 interfaces = ["nsh"]
 nsh-targets = ["desktop"]
@@ -100,7 +100,7 @@ test('maps NSH package targets from configured mobile, desktop, Web and TUI plat
   const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'bifang-nsh-package-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const configure = (targets, platforms) => fs.writeFileSync(path.join(root, 'Cargo.toml'),
-    '[workspace]\nhello = "world"\n[workspace.metadata.agent-first-harness] # project selection\n' +
+    '[workspace]\nhello = "world"\n[workspace.metadata.bifang-harness] # project selection\n' +
     `nsh-targets = ${targets}\n` +
     `target-platforms = ${platforms}\n[workspace.dependencies]\n`);
 

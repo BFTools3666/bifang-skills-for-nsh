@@ -103,7 +103,7 @@ export function renderBackend({ root, baseUrls }) {
 export function check({ root, plan }) {
   const metadata = readNshCargoMetadata(root);
   const member = assertNshCargoRuntime(root, metadata);
-  const facts = metadata.metadata['agent-first-harness'];
+  const facts = metadata.metadata['bifang-harness'];
   const active = new Set(plan.steps.map(step => step.id));
   const selected = NSH_TARGETS.filter(target => active.has('nsh.' + target));
   if (selected.join() !== NSH_TARGETS.filter(target => facts['nsh-targets'].includes(target)).join()) {

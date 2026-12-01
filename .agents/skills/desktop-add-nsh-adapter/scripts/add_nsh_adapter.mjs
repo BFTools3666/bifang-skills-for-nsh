@@ -71,7 +71,7 @@ export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedL
   const command = spawnSync('cargo',['metadata','--format-version','1','--no-deps'],{cwd:root,encoding:'utf8'});
   if (command.status !== 0) throw new Error('cargo metadata failed for existing workspace');
   const metadata = JSON.parse(command.stdout);
-  const facts = metadata.metadata?.['agent-first-harness'];
+  const facts = metadata.metadata?.['bifang-harness'];
   if (path.resolve(metadata.workspace_root) !== root || facts?.['project-id'] !== options.projectId || !Array.isArray(facts.interfaces) || facts.interfaces.length) throw new Error('requires matching core-only workspace without an interface');
   if (JSON.stringify([...facts['target-platforms']].sort()) !== JSON.stringify([...options.targetPlatforms].sort())) throw new Error('target-platforms mismatch');
   if (Object.hasOwn(facts,'nsh-targets')) throw new Error('existing NSH targets conflict');

@@ -24,7 +24,7 @@ try {
   assertNshDefaultCargoBuildTarget(member);
   readNshMixedConfig(member);
   const [nativeTarget] = selectors;
-  if (nativeTarget) assertNshNativeDevelopmentTarget(metadata.metadata['agent-first-harness'], nativeTarget);
+  if (nativeTarget) assertNshNativeDevelopmentTarget(metadata.metadata['bifang-harness'], nativeTarget);
   const targetDirectory = resolveCargoDeviceTarget({ projectRoot: root, metadata });
   if (!command && !process.env.CARGO_TARGET_DIR) {
     throw new Error('use this helper followed by -- and the NSH command to forward the configured system Cargo directory');

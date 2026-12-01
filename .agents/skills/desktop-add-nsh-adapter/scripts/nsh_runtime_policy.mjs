@@ -148,7 +148,7 @@ export function assertNshNativeDevelopmentTarget(selection, target, host = proce
 
 /** 检查 Cargo 实际报告的成员和直接依赖，包括改名、开发和目标特定依赖。 */
 export function assertNshCargoRuntime(root, metadata) {
-  const facts = metadata.metadata?.['agent-first-harness'];
+  const facts = metadata.metadata?.['bifang-harness'];
   if (path.resolve(metadata.workspace_root) !== root ||
       !Array.isArray(facts?.interfaces) || facts.interfaces.length !== 1 ||
       facts.interfaces[0] !== 'nsh' || Object.hasOwn(facts, 'gui-framework')) {

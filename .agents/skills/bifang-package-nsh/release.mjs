@@ -15,7 +15,7 @@ export function packageTargets({ root }) {
       section = keyPath(statement.slice(1, -1));
       continue;
     }
-    if (!equalPath(section, ['workspace', 'metadata', 'agent-first-harness'])) continue;
+    if (!equalPath(section, ['workspace', 'metadata', 'bifang-harness'])) continue;
     const equals = statement.indexOf('=');
     if (equals < 0) continue;
     const key = keyPath(statement.slice(0, equals));
@@ -68,7 +68,7 @@ export function ship({ root, target, version, plan, stage }) {
       throw new Error('现有 NSH backend.ts 依赖 Node 进程环境，请将其接入使用 BIFANG_STAGE 编译的原生模块后再构建 test');
     }
   }
-  const selection = meta.metadata['agent-first-harness'];
+  const selection = meta.metadata['bifang-harness'];
   const targets = selectedPackageTargets(selection['nsh-targets'], selection['target-platforms']);
   if (!targets.includes(target) || target === 'tui') throw new Error('未启用或不支持的 NSH 打包目标：' + target);
   const desktop = NSH_TARGET_PLATFORMS.desktop.includes(target);
