@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { collectArtifacts, packageTargets, ship } from '../.agents/skills/bifang-package-nsh/release.mjs';
 import { assertNshCargoRuntime, readNshCargoMetadata, NSH_OFFICIAL_GIT, NSH_STABLE_REVISION, NSH_STABLE_VERSION,
-  NSH_HOST_DESKTOP_PLATFORMS } from '../.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs';
+  NSH_HOST_DESKTOP_PLATFORMS, projectCargoView } from '../.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs';
 import { inspectBackend, renderBackend } from '../.agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs';
 
 test('flat NSH app uses its external workspace core, root backend files and centralized ship entry', t => {
@@ -115,4 +115,25 @@ test('maps NSH package targets from configured mobile, desktop, Web and TUI plat
 
   configure('["desktop", "mobile"]', '["macos"]');
   assert.throws(() => packageTargets({ root }), /target-platforms mismatch/u);
+});
+
+test('a member of the Workspace root Cargo workspace reads its own metadata table and members', t => {
+  const workspace = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'bifang-nsh-unified-'));
+  t.after(() => fs.rmSync(workspace, { recursive: true, force: true }));
+  const root = path.join(workspace, 'ops_nsh');
+  fs.mkdirSync(root);
+  fs.writeFileSync(path.join(workspace, 'Cargo.toml'), '[workspace]\nmembers = []\n' +
+    '[workspace.metadata.bifang-harness.projects.other_nsh]\nnsh-targets = ["tui"]\ntarget-platforms = ["linux"]\n' +
+    '[workspace.metadata.bifang-harness.projects.ops_nsh]\nnsh-targets = ["desktop"]\ntarget-platforms = ["macos"]\n');
+  assert.deepEqual(packageTargets({ root }), ['macos']);
+
+  const packages = [['ops', root], ['other', path.join(workspace, 'other_nsh')]].map(([id, directory]) =>
+    ({ id: id + '#0.1.0', name: id + '_nsh', manifest_path: path.join(directory, id + '_nsh', 'Cargo.toml') }));
+  const facts = { 'project-id': 'ops', interfaces: ['nsh'] };
+  const view = projectCargoView(root, { workspace_root: workspace, packages, workspace_members: packages.map(pkg => pkg.id),
+    metadata: { 'bifang-harness': { projects: { ops_nsh: facts } } } });
+  assert.equal(view.workspace_root, root);
+  assert.equal(view.cargo_workspace_root, workspace);
+  assert.deepEqual(view.workspace_members, ['ops#0.1.0']);
+  assert.equal(view.metadata['bifang-harness'], facts);
 });

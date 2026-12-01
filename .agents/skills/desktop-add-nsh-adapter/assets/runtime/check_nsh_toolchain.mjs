@@ -6,7 +6,7 @@ import { resolveCargoDeviceTarget } from './cargo_device_config.mjs';
 import {
   assertNshCargoRuntime, assertNshCliVersion, assertNshDefaultCargoBuildTarget,
   assertNshNativeDevelopmentTarget, assertNshWorkspacePin, nshCargoEnvironment, nshIosEnvironment,
-  readNshCargoMetadata, readNshMixedConfig,
+  nshCargoManifest, readNshCargoMetadata, readNshMixedConfig,
 } from './nsh_runtime_policy.mjs';
 
 try {
@@ -18,14 +18,15 @@ try {
     throw new Error('use [native target] -- <build|check|run|test|package> to run NSH');
   }
   const root = fs.realpathSync(process.cwd());
-  assertNshWorkspacePin(fs.readFileSync(path.join(root, 'Cargo.toml'), 'utf8'));
+  assertNshWorkspacePin(fs.readFileSync(nshCargoManifest(root).file, 'utf8'));
   const metadata = readNshCargoMetadata(root);
-  const member = path.dirname(assertNshCargoRuntime(root, metadata).manifest_path);
+  const app = assertNshCargoRuntime(root, metadata);
+  const member = path.dirname(app.manifest_path);
   assertNshDefaultCargoBuildTarget(member);
   readNshMixedConfig(member);
   const [nativeTarget] = selectors;
   if (nativeTarget) assertNshNativeDevelopmentTarget(metadata.metadata['bifang-harness'], nativeTarget);
-  const targetDirectory = resolveCargoDeviceTarget({ projectRoot: root, metadata });
+  const targetDirectory = resolveCargoDeviceTarget({ projectRoot: root, manifestPath: app.manifest_path, metadata });
   if (!command && !process.env.CARGO_TARGET_DIR) {
     throw new Error('use this helper followed by -- and the NSH command to forward the configured system Cargo directory');
   }

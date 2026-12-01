@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { resolveCargoDeviceTarget } from './cargo_device_config.mjs';
+import { projectCargoView } from './nsh_runtime_policy.mjs';
 
 const NSH_CHECKER = fileURLToPath(new URL('./check_nsh_toolchain.mjs', import.meta.url));
 const NATIVE_HOSTS = { macos: 'darwin', linux: 'linux', windows: 'win32' };
@@ -93,16 +94,20 @@ function runRust(scope, root, run) {
   const output = runChecked(run, 'cargo', ['metadata', '--offline', '--no-deps', '--format-version', '1'], {
     cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 16 * 1024 * 1024,
   });
-  const metadata = JSON.parse(output);
+  const metadata = projectCargoView(root, JSON.parse(output));
   if (path.resolve(metadata.workspace_root) !== root) throw new Error('Cargo 所在目录须为工作区根');
-  if (!scope.full && !metadata.packages.some(pkg => pkg.name === scope.rustPackage && metadata.workspace_members.includes(pkg.id))) {
+  const members = metadata.packages.filter(pkg => metadata.workspace_members.includes(pkg.id));
+  if (!scope.full && !members.some(pkg => pkg.name === scope.rustPackage)) {
     throw new Error(`Cargo 工作区没有所选包：${scope.rustPackage}`);
   }
-  resolveCargoDeviceTarget({ projectRoot: root, metadata, run });
+  if (!members.length) throw new Error('Cargo 工作区没有本项目成员');
+  resolveCargoDeviceTarget({ projectRoot: root, manifestPath: members[0].manifest_path, metadata, run });
 
   const targetFlags = ['--all-features', '--target', 'host-tuple'];
   if (scope.full) {
-    runChecked(run, 'cargo', ['test', '--workspace', '--all-targets', ...targetFlags], { cwd: root, stdio: 'inherit' });
+    // Monorepo 根工作区只测试本项目目录内的成员。
+    const selection = metadata.cargo_workspace_root ? members.flatMap(pkg => ['--package', pkg.name]) : ['--workspace'];
+    runChecked(run, 'cargo', ['test', ...selection, '--all-targets', ...targetFlags], { cwd: root, stdio: 'inherit' });
     return;
   }
   const command = ['test', ...targetFlags, '--package', scope.rustPackage, scope.test, '--', '--exact'];

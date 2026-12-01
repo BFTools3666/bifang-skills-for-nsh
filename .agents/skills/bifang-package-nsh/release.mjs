@@ -2,12 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   readNshCargoMetadata, assertNshCargoRuntime, NSH_HOST_DESKTOP_PLATFORMS, NSH_TARGET_PLATFORMS,
-  equalPath, keyPath, statements, stringValue, validateNshPlatforms,
+  equalPath, keyPath, nshCargoManifest, statements, stringValue, validateNshPlatforms,
 } from '../desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs';
 
 export function packageTargets({ root }) {
-  const file = path.join(root, 'Cargo.toml');
-  if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) throw new Error('NSH 项目缺少普通 Cargo.toml');
+  const { file, metadata } = nshCargoManifest(root);
   const values = new Map();
   let section;
   for (const statement of statements(fs.readFileSync(file, 'utf8'))) {
@@ -15,7 +14,7 @@ export function packageTargets({ root }) {
       section = keyPath(statement.slice(1, -1));
       continue;
     }
-    if (!equalPath(section, ['workspace', 'metadata', 'bifang-harness'])) continue;
+    if (!equalPath(section, metadata)) continue;
     const equals = statement.indexOf('=');
     if (equals < 0) continue;
     const key = keyPath(statement.slice(0, equals));

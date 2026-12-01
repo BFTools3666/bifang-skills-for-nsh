@@ -100,7 +100,9 @@ export function renderBackend({ root, baseUrls }) {
   return files;
 }
 
-export function check({ root, plan }) {
+export async function check({ root, plan, skillResource }) {
+  // 共用 Rust 能力核对 core 与成员依赖：成员只能引用 Workspace 登记的 crate。
+  if (skillResource) (await import(skillResource('rust.core', 'scripts/workspace.mjs').href)).workspace(root);
   const metadata = readNshCargoMetadata(root);
   const member = assertNshCargoRuntime(root, metadata);
   const facts = metadata.metadata['bifang-harness'];

@@ -172,13 +172,45 @@ export function assertNshCargoRuntime(root, metadata) {
   return app;
 }
 
+/**
+ * Monorepo Workspace 的成员没有自己的 Cargo 工作区，由根工作区统一登记。
+ * 按项目目录取出 [workspace.metadata.bifang-harness.projects.<目录>] 与目录内成员，
+ * 使调用方得到与独立工作区相同的视图；原工作区根保留在 cargo_workspace_root。
+ */
+export function projectCargoView(root, metadata) {
+  const workspaceRoot = path.resolve(metadata.workspace_root);
+  if (workspaceRoot === root) return metadata;
+  const directory = path.relative(workspaceRoot, root);
+  const facts = metadata.metadata?.['bifang-harness']?.projects?.[directory];
+  if (!directory || directory.startsWith('..') || path.isAbsolute(directory) || directory.includes(path.sep) || !facts) {
+    return metadata;
+  }
+  const inside = id => path.resolve(metadata.packages.find(pkg => pkg.id === id)?.manifest_path ?? '/').startsWith(root + path.sep);
+  return { ...metadata, workspace_root: root, cargo_workspace_root: workspaceRoot,
+    workspace_members: metadata.workspace_members.filter(inside),
+    metadata: { ...metadata.metadata, 'bifang-harness': facts } };
+}
+
+/** 项目自己的 Cargo.toml，或 Monorepo Workspace 根 Cargo.toml 中本项目的元数据表。 */
+export function nshCargoManifest(root) {
+  const own = path.join(root, 'Cargo.toml');
+  if (fs.lstatSync(own, { throwIfNoEntry: false })?.isFile()) {
+    return { file: own, metadata: ['workspace', 'metadata', 'bifang-harness'] };
+  }
+  const shared = path.join(path.dirname(root), 'Cargo.toml');
+  if (fs.lstatSync(shared, { throwIfNoEntry: false })?.isFile()) {
+    return { file: shared, metadata: ['workspace', 'metadata', 'bifang-harness', 'projects', path.basename(root)] };
+  }
+  throw new Error('NSH 项目缺少普通 Cargo.toml');
+}
+
 /** 只读查询 Cargo 实际使用的工作区。 */
 export function readNshCargoMetadata(root) {
   const result = spawnSync('cargo', ['metadata', '--offline', '--no-deps', '--format-version', '1'], {
     cwd: root, encoding: 'utf8', timeout: 30_000, maxBuffer: 16 * 1024 * 1024, windowsHide: true,
   });
   if (result.status !== 0) throw new Error(`Cargo metadata failed: ${result.error?.message ?? result.stderr.trim()}`);
-  return JSON.parse(result.stdout);
+  return projectCargoView(root, JSON.parse(result.stdout));
 }
 
 /** 只读确认本地 Cargo 元数据并定位 Mixed 成员。 */
