@@ -1,12 +1,14 @@
+import { Scaffold } from "__PROJECT_ID__/native";
+
 export type BackendStage = 'dev' | 'test' | 'beta' | 'release';
 
 /** 各阶段的公开后端地址，与同目录 backend.config.json 及 nsh.json 网络权限保持一致。 */
 export const backendBaseUrls: Readonly<Partial<Record<BackendStage, string>>> = Object.freeze(__BACKEND_BASE_URLS__);
 
 function currentStage(): BackendStage {
-  const stage = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.BIFANG_STAGE;
+  const stage = Scaffold.backendStage();
   if (stage === 'dev' || stage === 'test' || stage === 'beta' || stage === 'release') return stage;
-  return 'dev';
+  throw new Error('未知的后端阶段：' + stage);
 }
 
 /** 按指定阶段（默认跟随 BIFANG_STAGE，缺省为 dev）解析后端基址。 */
@@ -17,7 +19,7 @@ export function resolveBackendBaseUrl(stage: BackendStage = currentStage()): str
 }
 
 /** 当前阶段默认公开后端地址。 */
-export const backendBaseUrl: string = backendBaseUrls[currentStage()] ?? backendBaseUrls.dev ?? '';
+export const backendBaseUrl: string = backendBaseUrls[currentStage()] ?? '';
 
 /** 向当前后端发送相对于 API 基址的请求。调用方负责处理业务响应和取消。 */
 export async function requestBackend(path: string, options?: RequestInit, stage?: BackendStage): Promise<Response> {

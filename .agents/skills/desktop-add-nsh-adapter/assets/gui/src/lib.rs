@@ -14,6 +14,8 @@ impl Scaffold {
             .initialized
     }
 
+    __BACKEND_STAGE_METHOD__
+
     __RELEASE_NOTES_METHOD__
 }
 

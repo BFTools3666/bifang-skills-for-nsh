@@ -96,6 +96,12 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   ].join('\n') : '';
   files.set(member + '/src/lib.rs', fill(readAsset('src/lib.rs'), {
     '__PROJECT_ID__': id, '__RELEASE_NOTES_METHOD__': releaseMethod,
+    '__BACKEND_STAGE_METHOD__': backend?.httpGrants?.length ? [
+      '/// Bind the configured backend to the stage used to compile this application.',
+      'pub fn backend_stage() -> String {',
+      '    option_env!("BIFANG_STAGE").unwrap_or("dev").to_owned()',
+      '}',
+    ].join('\n') : '',
   }));
   const omittedLabels = new Set([
     ...(!about ? ['about'] : []),
@@ -116,7 +122,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   if (backendHttpGrants.length && backendBaseUrls) {
     files.set(member + '/backend.config.json', JSON.stringify(backendBaseUrls, null, 2) + '\n');
     files.set(member + '/backend.ts', fill(readAsset('backend.ts'), {
-      '__BACKEND_BASE_URLS__': JSON.stringify(backendBaseUrls, null, 2),
+      '__PROJECT_ID__': id, '__BACKEND_BASE_URLS__': JSON.stringify(backendBaseUrls, null, 2),
     }));
   }
 

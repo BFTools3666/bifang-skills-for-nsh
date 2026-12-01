@@ -53,7 +53,12 @@ test('connected scaffold scopes NSH permissions and requests to the configured A
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'nsh-backend-'));
   t.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
   const source = path.join(temporary, 'backend.ts');
-  fs.writeFileSync(source, files.get('sample_tool_nsh/backend.ts'));
+  const generated = files.get('sample_tool_nsh/backend.ts');
+  assert.ok(generated.includes('import { Scaffold } from "sample_tool/native"'));
+  assert.ok(files.get('sample_tool_nsh/src/lib.rs').includes('option_env!("BIFANG_STAGE")'));
+  fs.writeFileSync(source, generated.replace('"sample_tool/native"', '"./native.mjs"'));
+  const shim = path.join(temporary, 'native.mjs');
+  fs.writeFileSync(shim, 'export const Scaffold = { backendStage: () => "dev" };');
   const { backendBaseUrl, backendBaseUrls, resolveBackendBaseUrl, requestBackend } = await import(pathToFileURL(source));
   assert.equal(backendBaseUrl, `http://127.0.0.1:${port}/v1`);
   assert.deepEqual(backendBaseUrls, { dev: `http://127.0.0.1:${port}/v1` });
@@ -64,6 +69,9 @@ test('connected scaffold scopes NSH permissions and requests to the configured A
   await assert.rejects(requestBackend('../missing'), /API 基址/u);
   await assert.rejects(requestBackend('https://example.org/v1/items'), /API 基址/u);
   assert.deepEqual(requests, ['/v1/items?q=example']);
+  const { Scaffold } = await import(pathToFileURL(shim));
+  Scaffold.backendStage = () => 'test';
+  assert.throws(() => resolveBackendBaseUrl(), /test.*尚未配置/u);
 });
 
 test('NSH renders four-stage backend URLs with deduplicated grants', () => {

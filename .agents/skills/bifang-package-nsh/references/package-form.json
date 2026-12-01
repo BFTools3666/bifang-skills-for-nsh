@@ -27,37 +27,37 @@
     {
       "value": "android",
       "label": "Android",
-      "workflow": "project",
+      "workflow": "ship",
       "requires": ["nsh.mobile"],
-      "guidance": "运行成员的 Android 打包入口。在最终 APK 中核对应用 ID、版本码、原生库 ABI 和签名证书，记录文件 SHA-256；按本次 E2E 选择记录对应设备的验收状态。"
+      "guidance": "通过 Harness 构建 APK 或 AAB，按渠道确认 ABI 和签名身份。NSH 默认使用调试签名，分发构建使用项目签名入口。核对成品的应用 ID、版本码、ABI 和签名证书。"
     },
     {
       "value": "ios-simulator",
       "label": "iOS 模拟器",
-      "workflow": "project",
+      "workflow": "ship",
       "requires": ["nsh.mobile"],
-      "guidance": "在启用 iOS 的项目中使用包内模拟器入口，记录模拟器上的安装与运行证据。"
+      "guidance": "由 Harness 在 macOS 构建模拟器 .app，按本次 E2E 选择记录实际安装与运行证据。"
     },
     {
       "value": "ios",
       "label": "iOS 设备",
-      "workflow": "project",
+      "workflow": "ship",
       "requires": ["nsh.mobile"],
-      "guidance": "用包内 iOS 入口，核对 Xcode SDK、签名身份和与目标设备或分发方式匹配的描述文件。"
+      "guidance": "在 macOS 选择设备目标，核对 Xcode SDK。需要 IPA 时由项目签名入口提供签名身份和描述文件，再由 Harness 收集最终文件。默认命令产出未签名的设备 .app。"
     },
     {
       "value": "web",
       "label": "NSH Web",
-      "workflow": "project",
+      "workflow": "ship",
       "requires": ["nsh.web"],
-      "guidance": "用包内 Web 入口生成静态站点，核对目标路由和静态资源加载。"
+      "guidance": "Harness 收集含 index.html 的完整站点目录，交付前核对目标路由和静态资源加载。"
     },
     {
       "value": "tui",
-      "label": "NSH TUI",
+      "label": "NSH TUI 运行验证",
       "workflow": "project",
       "requires": ["nsh.tui"],
-      "guidance": "按 TUI Skill 运行验证。需要制品时确认项目已经接入的终端交付方式。"
+      "guidance": "NSH CLI 目前提供 TUI 运行和测试。该项提供终端交互验收，没有标准打包产物。"
     }
   ],
   "confirmations": [
