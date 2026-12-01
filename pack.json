@@ -18,7 +18,8 @@
       ],
       "hooks": {
         "initialize": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs",
-        "version": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs"
+        "version": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs",
+        "renderVersion": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs"
       },
       "omitFromDownstream": [
         "scripts/workspace.mjs"
