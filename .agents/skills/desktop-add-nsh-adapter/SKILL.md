@@ -22,4 +22,6 @@ Harness 入口 `load --select nsh.adapter`。从 Harness 的创建详情表单�
 
 接入后端时，NSH 应用目录会生成 `backend.ts`，并在 `nsh.json` 声明对应的 HTTP 协议、主机、端口和 API 路径。业务可通过 `requestBackend` 调用相对 API 路径。NSH Web 仍需由服务端允许浏览器来源，接入同次创建的 Go 服务时使用 `http://127.0.0.1:8790` 开发来源。发布前按部署环境一起调整应用地址和网络权限。
 
+维护既有 Mixed 应用时，在成员根运行 `cargo metadata --no-deps --format-version 1`，从 `<project-id>_nsh` 的 `manifest_path` 定位应用。`Cargo.toml`、`nsh.json` 和 `App.tsx` 可以同在成员根，也可以在其 `<project-id>_nsh/` 子目录。定向 NSH 测试传入相对于成员根的实际文件，根布局使用 `--nsh-app .`。业务 core 位于 Workspace 的共享目录时，保持 Cargo 声明的成员关系和相对路径。发布候选的暂存范围及交付证据见 [NSH 目标打包](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/SKILL.md)。
+
 交回具体目标、实际写入文件、启用能力及已执行的目标验证。

@@ -29,7 +29,7 @@
       "label": "Android",
       "workflow": "project",
       "requires": ["nsh.mobile"],
-      "guidance": "用包内 Android 入口，核对目标 ABI、Android SDK 和适用的签名配置。"
+      "guidance": "运行成员的 Android 打包入口。在最终 APK 中核对应用 ID、版本码、原生库 ABI 和签名证书，记录文件 SHA-256；按本次 E2E 选择记录对应设备的验收状态。"
     },
     {
       "value": "ios-simulator",
