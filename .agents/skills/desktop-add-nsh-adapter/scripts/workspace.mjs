@@ -50,6 +50,7 @@ export function initialize({ root, identity, options, backend, plan, identityRes
 }
 
 function nshApp(root) {
+  if (fs.lstatSync(path.join(root, appMarker), { throwIfNoEntry: false })?.isFile()) return '.';
   return fs.readdirSync(root, { withFileTypes: true })
     .filter(entry => entry.isDirectory() && !entry.name.startsWith('.')).map(entry => entry.name).sort()
     .find(name => fs.lstatSync(path.join(root, name, appMarker), { throwIfNoEntry: false })?.isFile());
@@ -75,7 +76,7 @@ export function inspectBackend({ root }) {
   for (const stage of stages) {
     if (typeof data?.[stage] !== 'string' || !data[stage]) continue;
     baseUrls[stage] = data[stage];
-    sources[stage] = app + '/' + backendConfig;
+    sources[stage] = path.posix.join(app, backendConfig);
   }
   return { connected: Boolean(exists), baseUrls, sources };
 }
@@ -84,18 +85,18 @@ export function inspectBackend({ root }) {
 export function renderBackend({ root, baseUrls }) {
   const app = nshApp(root);
   if (!app) throw new Error('NSH 成员缺少 ' + appMarker);
-  const files = [{ path: app + '/' + backendConfig, content: JSON.stringify(baseUrls, null, 2) + '\n' }];
+  const files = [{ path: path.posix.join(app, backendConfig), content: JSON.stringify(baseUrls, null, 2) + '\n' }];
   const moduleFile = path.join(root, app, backendModule);
   if (fs.lstatSync(moduleFile, { throwIfNoEntry: false })?.isFile()) {
     const pattern = /(export\s+const\s+backendBaseUrls\b[^=]*=\s*Object\.freeze\()([\s\S]*?)(\);)/u;
     const source = fs.readFileSync(moduleFile, 'utf8');
     if (!pattern.test(source)) throw new Error('NSH backend.ts 缺少 backendBaseUrls 接线点');
-    files.push({ path: app + '/' + backendModule,
+    files.push({ path: path.posix.join(app, backendModule),
       content: source.replace(pattern, (_, head, _body, tail) => head + JSON.stringify(baseUrls, null, 2) + tail) });
   }
   const config = JSON.parse(fs.readFileSync(path.join(root, app, appMarker), 'utf8'));
   config.capabilities = { ...config.capabilities, network: { ...config.capabilities?.network, http: backendHttpGrants(baseUrls) } };
-  files.push({ path: app + '/' + appMarker, content: JSON.stringify(config, null, 2) + '\n' });
+  files.push({ path: path.posix.join(app, appMarker), content: JSON.stringify(config, null, 2) + '\n' });
   return files;
 }
 

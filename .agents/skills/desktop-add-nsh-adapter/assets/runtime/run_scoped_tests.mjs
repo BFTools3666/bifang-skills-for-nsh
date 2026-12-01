@@ -16,7 +16,7 @@ const FULL_SCOPE = '全量测试要求 --scope full --human-authorization <本�
 
 /** 只接受仓库内实际存在的路径，避免目录误发现、glob、参数注入或链接跳转。 */
 function exactPath(root, relative, directory = false) {
-  const segments = relative.split('/');
+  const segments = directory && relative === '.' ? [] : relative.split('/');
   if (relative.startsWith('-') || /[*?\[\]{}:\\\u0000-\u001f]|[!+@]\(/u.test(relative) ||
       segments.some(segment => !segment || segment === '.' || segment === '..') ||
       (!directory && !TEST_FILE.test(relative))) {
@@ -75,7 +75,7 @@ function selectScope(args, root, host) {
   if (!full && !file) throw new Error(`NSH 定向测试要求 --test <精确测试文件>。${FULL_SCOPE}`);
   if (app) exactPath(root, app, true);
   if (file) exactPath(root, file);
-  if (app && file && !file.startsWith(`${app}/`)) throw new Error('所选 NSH 测试文件须位于指定应用目录内');
+  if (app && app !== '.' && file && !file.startsWith(`${app}/`)) throw new Error('所选 NSH 测试文件须位于指定应用目录内');
   return { runner, full, target, file: full ? app : file, filter: option('nsh-filter') };
 }
 

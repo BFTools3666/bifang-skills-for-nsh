@@ -159,7 +159,8 @@ export function assertNshCargoRuntime(root, metadata) {
   if (typeof id !== 'string' || !/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u.test(id)) throw new Error('invalid project-id');
   const name = id + '_nsh';
   const workspace = metadata.packages.filter(pkg => metadata.workspace_members.includes(pkg.id));
-  const app = workspace.find(pkg => pkg.name === name && path.dirname(pkg.manifest_path) === path.join(root, name));
+  const app = workspace.find(pkg => pkg.name === name &&
+    [root, path.join(root, name)].includes(path.dirname(pkg.manifest_path)));
   if (!app) throw new Error('NSH member missing');
   const dependencies = workspace.flatMap(pkg => pkg.dependencies).filter(dep => dep.name.startsWith('nsh-'));
   const source = 'git+' + NSH_OFFICIAL_GIT + '?rev=' + NSH_STABLE_REVISION;

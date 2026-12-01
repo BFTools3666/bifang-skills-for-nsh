@@ -44,13 +44,23 @@ export function ship({ root, target, version, plan, stage = 'release' }) {
   if (!selection['nsh-targets'].includes('desktop') || target !== host || !selection['target-platforms'].includes(target)) {
     throw new Error('NSH 发布入口当前接入已选的原生 desktop 目标');
   }
+  const checker = 'bifang/skills/desktop-add-nsh-adapter/assets/runtime/check_nsh_toolchain.mjs';
+  const workspaceFile = path.join(root, '..', 'workspace.json');
+  const workspace = fs.lstatSync(path.join(root, '..', '.harness', 'projects'), { throwIfNoEntry: false })?.isDirectory() &&
+    fs.lstatSync(workspaceFile, { throwIfNoEntry: false })?.isFile()
+    ? JSON.parse(fs.readFileSync(workspaceFile, 'utf8')) : null;
+  const member = workspace?.repository === 'monorepo' && workspace.projects?.find(item => item.directory === path.basename(root));
+  const central = member && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u.test(member.id) &&
+    path.posix.join('..', '.harness', 'projects', member.id, checker);
   const installed = [
-    '.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime/check_nsh_toolchain.mjs',
+    ...(central ? [central] : []),
+    '.harness/' + checker,
     '.agents/skills/desktop-add-nsh-adapter/scripts/check_nsh_toolchain.mjs',
   ].find(file => fs.lstatSync(path.join(root, file), { throwIfNoEntry: false })?.isFile());
   if (!installed) throw new Error('项目缺少 NSH 受管运行入口');
   const prefix = stage === 'beta' ? 'nsh-beta-' : 'nsh-';
-  const output = path.join(root, 'release', prefix + version + '-' + target);
+  const release = installed === central ? path.join(path.dirname(root), 'release', member.id) : path.join(root, 'release');
+  const output = path.join(release, prefix + version + '-' + target);
   const about = plan.steps.some(step => step.id === 'nsh.about');
   return { command: process.execPath, args: [installed, target, '--', 'package', '--target', target,
     '--app-version', version, '--out', output], cwd: root, target, output, artifact: output,
