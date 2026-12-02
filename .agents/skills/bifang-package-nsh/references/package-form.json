@@ -8,7 +8,7 @@
       "label": "macOS Desktop",
       "workflow": "ship",
       "requires": ["nsh.desktop"],
-      "guidance": "在已启用 macOS 的原生宿主取得 .app，按交付渠道核对签名。"
+      "guidance": "在已启用 macOS 的原生宿主取得 .app。Mac App Store 的 .pkg 由项目打包脚本提供应用签名、描述文件与安装包签名。"
     },
     {
       "value": "windows",
@@ -22,7 +22,7 @@
       "label": "Linux Desktop",
       "workflow": "ship",
       "requires": ["nsh.desktop"],
-      "guidance": "在已启用 Linux 的原生宿主收集本次 Linux tar.gz。"
+      "guidance": "在已启用 Linux 的原生宿主收集本次 tar.gz。项目打包脚本可选用官方 --format deb 或 --format rpm。"
     },
     {
       "value": "android",

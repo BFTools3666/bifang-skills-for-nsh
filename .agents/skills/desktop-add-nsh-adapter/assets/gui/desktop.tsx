@@ -1,14 +1,14 @@
 import { colorScheme, effect, Text, View, type JSX } from "nsh";
 import { Application, currentWindow, Menu, Window, windows } from "nsh/desktop";
+import { t, type LocaleTag } from "nsh/i18n";
 import { Action } from "./App.shared";
-import { tr, type Language } from "./translations";
 import { palette, tokens } from "./tokens";
 __DESKTOP_OPTIONAL_IMPORTS__
 
 let sequence = 0;
 
 export function DesktopPanel(props: {
-  language: Language;
+  language: LocaleTag;
   title: string;
   showControls: boolean;
   onSettings: () => void;
@@ -31,12 +31,10 @@ export function DesktopPanel(props: {
   if (win.main) {
     Application.on("reopen", () => win.focus());
     effect(() => Menu.setApplicationMenu([
-      { label: props.title, submenu: [
-        { label: tr(props.language, "new_window"), onSelect: openWindow },
-        { label: tr(props.language, "show_all"), onSelect: showAll },
-        { label: tr(props.language, "settings"), onSelect: () => { win.focus(); props.onSettings(); } },
-        { type: "separator" },
-        { label: tr(props.language, "quit"), onSelect: quit },
+      { label: t("desktop_actions", { locale: props.language }), submenu: [
+        { label: t("new_window", { locale: props.language }), onSelect: openWindow },
+        { label: t("show_all", { locale: props.language }), onSelect: showAll },
+        { label: t("settings", { locale: props.language }), onSelect: () => { win.focus(); props.onSettings(); } },
       ] },
     ]));
     __TRAY_SETUP__
@@ -46,12 +44,12 @@ export function DesktopPanel(props: {
   return (
     <>
       {props.showControls && <View style={{ gap: tokens.settingsGap }}>
-        <Text style={{ color: palette(colorScheme()).foreground, fontSize: tokens.body }}>{tr(props.language, "windows")}</Text>
+        <Text style={{ color: palette(colorScheme()).foreground, fontSize: tokens.body }}>{t("windows", { locale: props.language })}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: tokens.optionGap }}>
-          <Action label={tr(props.language, "new_window")} onPress={openWindow} />
-          <Action label={tr(props.language, "show_all")} onPress={showAll} />
-          <Action label={tr(props.language, "close_window")} onPress={close} />
-          <Action label={tr(props.language, "quit")} onPress={quit} />
+          <Action label={t("new_window", { locale: props.language })} onPress={openWindow} />
+          <Action label={t("show_all", { locale: props.language })} onPress={showAll} />
+          <Action label={t("close_window", { locale: props.language })} onPress={close} />
+          <Action label={t("quit", { locale: props.language })} onPress={quit} />
         </View>
         __DEEP_LINK_NODE__
       </View>}

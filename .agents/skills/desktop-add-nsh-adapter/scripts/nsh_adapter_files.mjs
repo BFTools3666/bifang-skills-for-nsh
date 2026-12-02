@@ -104,6 +104,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     ].join('\n') : '',
   }));
   const omittedLabels = new Set([
+    ...(!desktop ? ['desktop_actions', 'windows', 'new_window', 'show_all', 'close_window', 'quit'] : []),
     ...(!about ? ['about'] : []),
     ...(!sponsor ? ['sponsor'] : []),
     ...(!deepLink ? ['deep_link_received'] : []),
@@ -133,10 +134,10 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     '__DESKTOP_IMPORT__': desktop ? 'import { DesktopPanel } from ' + '"./desktop";' : '',
     '__DESKTOP_PANEL__': desktop ? '{nativeDesktop && <DesktopPanel language={language()} title={title()} showControls={page() === "home"} onSettings={() => page.set("settings")} renderWindow={() => <App secondary />} />}' : '',
     '__ABOUT_IMPORT__': about ? 'import { AboutPage } from ' + '"./about";' : '',
-    '__ABOUT_NAV__': about ? '{nativeDesktop && <NavAction label={tr(language(), "about")} selected={page() === "about"} rail={rail} onPress={() => page.set("about")} />}' : '',
+    '__ABOUT_NAV__': about ? '{nativeDesktop && <NavAction label={t("about", { locale: language() })} selected={page() === "about"} rail={rail} onPress={() => page.set("about")} />}' : '',
     '__ABOUT_PAGE__': about ? '{nativeDesktop && page() === "about" && <AboutPage language={language()} />}' : '',
     '__SPONSOR_IMPORT__': sponsor ? 'import { SponsorPage } from ' + '"./sponsor";' : '',
-    '__SPONSOR_NAV__': sponsor ? '{nativeDesktop && <NavAction label={tr(language(), "sponsor")} selected={page() === "sponsor"} rail={rail} onPress={() => page.set("sponsor")} />}' : '',
+    '__SPONSOR_NAV__': sponsor ? '{nativeDesktop && <NavAction label={t("sponsor", { locale: language() })} selected={page() === "sponsor"} rail={rail} onPress={() => page.set("sponsor")} />}' : '',
     '__SPONSOR_PAGE__': sponsor ? '{nativeDesktop && page() === "sponsor" && <SponsorPage language={language()} availableWidth={Math.max(0, windowSize().width - (narrow() ? 0 : Number(sidebarWidth())) - (narrow() ? tokens.contentGap : tokens.contentPadding) * 2)} />}' : '',
     '__LOGO_IMPORT__': logo ? 'import { Image } from "nsh";\nimport logo from ' + '"./assets/logo.png";' : '',
     '__LOGO_NODE__': logo ? '{nativeDesktop && <Image src={logo} accessibilityLabel={title() + " Logo"} style={{ width: tokens.sidebarBrandMark, height: tokens.sidebarBrandMark, borderRadius: tokens.sidebarBrandRadius }} />}' : '',
@@ -155,16 +156,16 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
       '__TRAY_SETUP__': tray ? [
         'win.on("closePress", () => win.hide());',
         'effect(() => Tray.set({ icon: trayIcon, tooltip: props.title, onClick: () => win.focus(), menu: [',
-        '  { label: tr(props.language, "new_window"), onSelect: openWindow },',
-        '  { label: tr(props.language, "show_all"), onSelect: showAll },',
-        '  { label: tr(props.language, "quit"), onSelect: quit },',
+        '  { label: t("new_window", { locale: props.language }), onSelect: openWindow },',
+        '  { label: t("show_all", { locale: props.language }), onSelect: showAll },',
+        '  { label: t("quit", { locale: props.language }), onSelect: quit },',
         '] }));',
       ].join('\n') : '',
       '__DEEP_LINK_SETUP__': deepLink ? [
         'const deepLinkCount = signal(0);',
         'if (win.main) UrlScheme.on("open", ({ url }) => { if (url === ' + JSON.stringify(scheme + '://restore') + ') { win.focus(); deepLinkCount.update(count => count + 1); } });',
       ].join('\n') : '',
-      '__DEEP_LINK_NODE__': deepLink ? '{deepLinkCount() > 0 && <Text style={{ color: palette(colorScheme()).muted }}>{tr(props.language, "deep_link_received")}: {deepLinkCount()}</Text>}' : '',
+      '__DEEP_LINK_NODE__': deepLink ? '{deepLinkCount() > 0 && <Text style={{ color: palette(colorScheme()).muted }}>{t("deep_link_received", { locale: props.language })}: {deepLinkCount()}</Text>}' : '',
     }));
     if (tray) files.set(member + '/assets/tray.svg', readAsset('tray.svg'));
     // The official headless API injects startup and runtime URLs without registering an OS handler.
@@ -263,7 +264,6 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   if (about) {
     const content = locale => ({
       contact: translations[locale].about.contact_author_title,
-      owner,
       contactDetail: translations[locale].about.contact_label.replaceAll('{{contact}}', brand.contacts.support.value),
       thanks: translations[locale].about.support_thanks,
       disclaimer: translations[locale].about.disclaimer_title,
@@ -278,11 +278,11 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     }
     const aboutCopy = Object.entries(content('en-US')).map(([key, value]) => {
       const keys = Array.isArray(value) ? value.map((_, index) => 'about.' + key + '.' + index) : ['about.' + key];
-      const values = keys.map(key => `tr(props.language, ${JSON.stringify(key)})`);
+      const values = keys.map(key => `t(${JSON.stringify(key)}, { locale: props.language })`);
       return `${key}: ${Array.isArray(value) ? '[' + values.join(', ') + ']' : values[0]}`;
     }).join(', ');
     files.set(member + '/about.tsx', fill(readAsset('about.tsx'), {
-      '__PROJECT_ID__': id, '__ABOUT_COPY__': '{ ' + aboutCopy + ' }',
+      '__PROJECT_ID__': id, '__OWNER__': JSON.stringify(owner), '__ABOUT_COPY__': '{ ' + aboutCopy + ' }',
     }));
     files.set(member + '/build.rs', readAsset('build.rs'));
   }
@@ -301,9 +301,6 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   for (const [language, messages] of Object.entries(locales)) {
     files.set(member + '/locales/' + language + '.json', JSON.stringify(messages, null, 2) + '\n');
   }
-  files.set(member + '/translations.ts', fill(readAsset('translations.ts'), {
-    '__MESSAGE_KEYS__': Object.keys(locales.en).map(key => JSON.stringify(key)).join(' | '),
-  }));
 
   const manifest = [
     '[package]', 'name = "' + member + '"', 'version.workspace = true', 'edition.workspace = true',

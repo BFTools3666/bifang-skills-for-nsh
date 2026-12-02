@@ -78,7 +78,7 @@ test('selects target deliverables from only the supplied build output', t => {
   fs.writeFileSync(path.join(parent, 'prior.apk'), 'old');
   assert.throws(() => collect('android'), /未生成/u);
   for (const name of ['release.apk', 'release.aab', 'release.ipa', 'release.zip', 'release-setup.exe', 'release.tar.gz',
-    'release.AppImage', 'release.dmg', 'temporary.entitlements']) {
+    'release.AppImage', 'release.deb', 'release.rpm', 'release.dmg', 'release.pkg', 'temporary.entitlements']) {
     fs.writeFileSync(path.join(buildOutput, name), 'build');
   }
   fs.mkdirSync(path.join(buildOutput, 'Demo.app'));
@@ -87,7 +87,8 @@ test('selects target deliverables from only the supplied build output', t => {
   fs.writeFileSync(path.join(buildOutput, 'site/index.html'), '<main>app</main>');
   for (const [target, files] of Object.entries({
     android: ['release.aab', 'release.apk'], ios: ['Demo.app', 'release.ipa'], 'ios-simulator': ['Demo.app'],
-    macos: ['Demo.app', 'release.dmg', 'release.tar.gz', 'release.zip'], linux: ['release.AppImage', 'release.tar.gz'],
+    macos: ['Demo.app', 'release.dmg', 'release.pkg', 'release.tar.gz', 'release.zip'],
+    linux: ['release.AppImage', 'release.deb', 'release.rpm', 'release.tar.gz'],
     windows: ['release-setup.exe', 'release.zip'], web: ['site'],
   })) {
     assert.deepEqual(collect(target), files.map(file => path.join(buildOutput, file)));

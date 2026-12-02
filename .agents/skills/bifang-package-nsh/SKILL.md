@@ -23,6 +23,8 @@ Harness 为本次调用分配空输出目录，执行构建，收集符合目标
 
 已有资源准备、签名或公证步骤的成员，在成员根 `package.json` 用 `package:<目标>` 指向项目打包脚本。例如 `package:android` 存在时，Harness 在成员根执行 `pnpm run package:android`。脚本从 `BIFANG_BUILD_OUTPUT` 读取本次输出目录，把最终交付件放在其顶层。可将这个路径传给包装器的 `--out`，也可将已签名的成品从原生工具目录复制过来。项目签名材料和口令使用项目原有凭据入口。
 
+需要 Linux 安装包时，项目脚本可传 `--format deb` 或 `--format rpm` 给 NSH 0.8.0 的打包入口。Mac App Store 交付用 `--format pkg`，同时提供 `--sign`、`--profile` 和 `--installer-sign`，并在应用配置中声明沙箱、App Store 类别与图标。[官方打包指南](https://github.com/longbridge/nsh/blob/v0.8.0/skills/nsh/references/tooling.md#packaging)
+
 | 目标 | Harness 收集内容 | 端侧核对 |
 | --- | --- | --- |
 | macOS | .app、DMG、PKG 和更新归档 | 在 macOS 构建，核对架构、签名和渠道要求的公证。 |

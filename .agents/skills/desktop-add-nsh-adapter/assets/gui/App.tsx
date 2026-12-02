@@ -1,8 +1,7 @@
 import { appInfo, colorScheme, effect, locale, mount, platform, safeArea, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type JSX } from "nsh";
 import { Button as BaseButton, Radio, RadioGroup } from "nsh/base";
-import { setLocale } from "nsh/i18n";
+import { setLocale, t } from "nsh/i18n";
 import { Action, HomeContent, nativeDesktop } from "./App.shared";
-import { tr, type Language } from "./translations";
 import { palette, tokens } from "./tokens";
 __DESKTOP_IMPORT__
 __ABOUT_IMPORT__
@@ -166,6 +165,8 @@ function SidebarToggle(props: { label: string; onPress: () => void }) {
   );
 }
 
+type Language = "zh" | "en";
+
 const language = signal<Language>("en");
 const appearance = signal<"system" | "light" | "dark">("system");
 const collapsed = signal(false);
@@ -192,7 +193,7 @@ function App(props: { secondary?: boolean } = {}) {
       let live = true;
       void Storage.getItem("interface-language").then(
         (saved) => { if (live && (saved === "zh" || saved === "en")) language.set(saved); },
-        () => { if (live) error.set(tr(language(), "storage_error")); },
+        () => { if (live) error.set(t("storage_error", { locale: language() })); },
       );
       void Storage.getItem("appearance").then(
         (saved) => {
@@ -201,12 +202,12 @@ function App(props: { secondary?: boolean } = {}) {
             setColorScheme(saved);
           }
         },
-        () => { if (live) error.set(tr(language(), "storage_error")); },
+        () => { if (live) error.set(t("storage_error", { locale: language() })); },
       );
       if (nativeDesktop && !COMPACT_SIDEBAR) {
         void Storage.getItem("sidebar-collapsed").then(
           (saved) => { if (live) collapsed.set(saved === "true"); },
-          () => { if (live) error.set(tr(language(), "storage_error")); },
+          () => { if (live) error.set(t("storage_error", { locale: language() })); },
         );
       }
       return () => { live = false; };
@@ -221,7 +222,7 @@ function App(props: { secondary?: boolean } = {}) {
       language.set(next);
       error.set("");
     } catch {
-      error.set(tr(language(), "storage_error"));
+      error.set(t("storage_error", { locale: language() }));
     }
   }
 
@@ -232,7 +233,7 @@ function App(props: { secondary?: boolean } = {}) {
       setColorScheme(next);
       error.set("");
     } catch {
-      error.set(tr(language(), "storage_error"));
+      error.set(t("storage_error", { locale: language() }));
     }
   }
 
@@ -243,18 +244,18 @@ function App(props: { secondary?: boolean } = {}) {
       collapsed.set(next);
       error.set("");
     } catch {
-      error.set(tr(language(), "storage_error"));
+      error.set(t("storage_error", { locale: language() }));
     }
   }
 
   const primaryNavigation = (rail: boolean) => (
-    <NavAction label={tr(language(), "home")} selected={page() === "home"} rail={rail} onPress={() => page.set("home")} />
+    <NavAction label={t("home", { locale: language() })} selected={page() === "home"} rail={rail} onPress={() => page.set("home")} />
   );
 
   const secondaryNavigation = (rail: boolean) => (
     <>
       __SPONSOR_NAV__
-      <NavAction label={tr(language(), "settings")} selected={page() === "settings"} rail={rail} onPress={() => page.set("settings")} />
+      <NavAction label={t("settings", { locale: language() })} selected={page() === "settings"} rail={rail} onPress={() => page.set("settings")} />
       __ABOUT_NAV__
     </>
   );
@@ -297,7 +298,7 @@ function App(props: { secondary?: boolean } = {}) {
           </View>
           <View style={{ borderTopWidth: tokens.borderWidth, borderTopColor: colors().sidebarBorder, paddingTop: tokens.sidebarFooterTop, gap: tokens.sidebarItemSpacing }}>
             {secondaryNavigation(true)}
-            {!COMPACT_SIDEBAR && <SidebarToggle label={tr(language(), collapsed() ? "expand" : "collapse")} onPress={() => void toggleSidebar()} />}
+            {!COMPACT_SIDEBAR && <SidebarToggle label={t(collapsed() ? "expand" : "collapse", { locale: language() })} onPress={() => void toggleSidebar()} />}
           </View>
         </> :
           <View style={{ flexDirection: narrow() ? "row" : "column", flexWrap: "wrap", gap: tokens.optionGap }}>
@@ -317,21 +318,25 @@ function App(props: { secondary?: boolean } = {}) {
         {page() === "settings" &&
           <View style={{ width: "100%", maxWidth: tokens.settingsMaxWidth, alignSelf: "center", gap: tokens.sectionGap }}>
             <View style={{ gap: tokens.optionGap }}>
-              <Text style={{ color: colors().foreground, fontSize: tokens.title, fontWeight: "600" }}>{tr(language(), "settings")}</Text>
-              <Text style={{ color: colors().muted, fontSize: tokens.body, lineHeight: tokens.bodyLineHeight }}>{tr(language(), "settings_description")}</Text>
+              <Text style={{ color: colors().foreground, fontSize: tokens.title, fontWeight: "600" }}>{t("settings", { locale: language() })}</Text>
+              <Text style={{ color: colors().muted, fontSize: tokens.body, lineHeight: tokens.bodyLineHeight }}>{t("settings_description", { locale: language() })}</Text>
             </View>
-            <SettingsSection title={tr(language(), "language")} description={tr(language(), "language_description")}>
+            <SettingsSection title={t("language", { locale: language() })} description={t("language_description", { locale: language() })}>
               <SettingsChoices
-                groupLabel={tr(language(), "language")}
+                groupLabel={t("language", { locale: language() })}
                 options={[{ value: "zh", label: "中文" }, { value: "en", label: "English" }]}
                 value={language()}
                 onChange={(next) => { void saveLanguage(next); }}
               />
             </SettingsSection>
-            <SettingsSection title={tr(language(), "appearance")} description={tr(language(), "appearance_description")}>
+            <SettingsSection title={t("appearance", { locale: language() })} description={t("appearance_description", { locale: language() })}>
               <SettingsChoices
-                groupLabel={tr(language(), "appearance")}
-                options={[{ value: "system", label: tr(language(), "system") }, { value: "light", label: tr(language(), "light") }, { value: "dark", label: tr(language(), "dark") }]}
+                groupLabel={t("appearance", { locale: language() })}
+                options={[
+                  { value: "system", label: t("system", { locale: language() }) },
+                  { value: "light", label: t("light", { locale: language() }) },
+                  { value: "dark", label: t("dark", { locale: language() }) },
+                ]}
                 value={appearance()}
                 onChange={(next) => { void saveAppearance(next); }}
               />
@@ -352,8 +357,8 @@ function App(props: { secondary?: boolean } = {}) {
         borderTopColor: colors().sidebarBorder,
         backgroundColor: colors().surface,
       }}>
-        <MobileTabAction label={tr(language(), "home")} selected={page() === "home"} onPress={() => page.set("home")} />
-        <MobileTabAction label={tr(language(), "settings")} selected={page() === "settings"} onPress={() => page.set("settings")} />
+        <MobileTabAction label={t("home", { locale: language() })} selected={page() === "home"} onPress={() => page.set("home")} />
+        <MobileTabAction label={t("settings", { locale: language() })} selected={page() === "settings"} onPress={() => page.set("settings")} />
       </View>}
     </View>
   );

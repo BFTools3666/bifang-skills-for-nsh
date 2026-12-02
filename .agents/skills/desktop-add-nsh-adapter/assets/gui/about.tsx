@@ -1,11 +1,13 @@
 import { appInfo, colorScheme, signal, Text, View } from "nsh";
-import { Collapsible } from "nsh/base";
+import { Button, Collapsible } from "nsh/base";
+import { t, type LocaleTag } from "nsh/i18n";
 import { Scaffold } from "__PROJECT_ID__/native";
-import { tr, type Language } from "./translations";
 import { palette, tokens } from "./tokens";
 
+const owner = __OWNER__;
+
 /** Bundled support copy is selected by language; release notes come from the paired Rust build. */
-export function AboutPage(props: { language: Language }) {
+export function AboutPage(props: { language: LocaleTag }) {
   const notesOpen = signal(false);
   const colors = () => palette(colorScheme());
   const labels = () => (__ABOUT_COPY__);
@@ -22,14 +24,14 @@ export function AboutPage(props: { language: Language }) {
   return (
     <View style={{ width: "100%", maxWidth: tokens.aboutMaxWidth, alignSelf: "center", gap: tokens.sectionGap }}>
       <View style={{ gap: tokens.optionGap }}>
-        <Text style={{ color: colors().foreground, fontSize: tokens.title, fontWeight: "600" }}>{tr(props.language, "about")}</Text>
+        <Text style={{ color: colors().foreground, fontSize: tokens.title, fontWeight: "600" }}>{t("about", { locale: props.language })}</Text>
         <Text style={{ color: colors().muted, fontSize: tokens.body }}>v{appInfo().version}</Text>
       </View>
 
       <View style={cardStyle()}>
         <Text style={{ color: colors().foreground, fontSize: tokens.sectionTitle, fontWeight: "600" }}>{labels().contact}</Text>
         <View style={{ gap: tokens.optionGap }}>
-          <Text style={{ color: colors().foreground, fontSize: tokens.body, fontWeight: "600", lineHeight: tokens.bodyLineHeight }}>{labels().owner}</Text>
+          <Text style={{ color: colors().foreground, fontSize: tokens.body, fontWeight: "600", lineHeight: tokens.bodyLineHeight }}>{owner}</Text>
           <Text style={{ color: colors().muted, fontSize: tokens.body, lineHeight: tokens.bodyLineHeight }}>{labels().contactDetail}</Text>
         </View>
         <Text style={{ color: colors().muted, fontSize: tokens.body, lineHeight: tokens.bodyLineHeight }}>{labels().thanks}</Text>
@@ -46,12 +48,10 @@ export function AboutPage(props: { language: Language }) {
       >
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: tokens.settingsGap }}>
           <Text style={{ flex: 1, minWidth: 0, color: colors().foreground, fontSize: tokens.sectionTitle, fontWeight: "600" }}>{labels().releaseNotes}</Text>
-          <View
-            role="button"
-            focusable
-            onPress={() => notesOpen.set(!notesOpen())}
+          <Button
+            onPress={() => notesOpen.update(open => !open)}
             accessibilityLabel={labels().releaseNotes}
-            accessibilityState={{ expanded: notesOpen() }}
+            expanded={notesOpen()}
             focusStyle={{ borderColor: colors().focus }}
             style={{
               minHeight: tokens.controlHeight,
@@ -64,7 +64,7 @@ export function AboutPage(props: { language: Language }) {
             }}
           >
             <Text style={{ color: colors().foreground, fontSize: tokens.body }}>{labels().releaseNotes}</Text>
-          </View>
+          </Button>
         </View>
       </Collapsible>
 

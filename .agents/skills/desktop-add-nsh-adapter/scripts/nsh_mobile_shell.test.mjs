@@ -25,8 +25,8 @@ test('mobile Mixed app uses safe-area bottom tabs and follows its own theme', ()
   assert.match(app, /<Scroll style=\{\{ flex: 1, minHeight: 0 \}\}/u);
   assert.match(app, /<\/Scroll>\s*\{nativeMobile && <View testID="mobile-bottom-nav"/u);
   assert.match(app, /paddingBottom: tokens\.optionGap \+ safeArea\(\)\.bottom/u);
-  assert.match(app, /<MobileTabAction label=\{tr\(language\(\), "home"\)\} selected=\{page\(\) === "home"\} onPress=\{\(\) => page\.set\("home"\)\} \/>/u);
-  assert.match(app, /<MobileTabAction label=\{tr\(language\(\), "settings"\)\} selected=\{page\(\) === "settings"\} onPress=\{\(\) => page\.set\("settings"\)\} \/>/u);
+  assert.match(app, /<MobileTabAction label=\{t\("home", \{ locale: language\(\) \}\)\} selected=\{page\(\) === "home"\} onPress=\{\(\) => page\.set\("home"\)\} \/>/u);
+  assert.match(app, /<MobileTabAction label=\{t\("settings", \{ locale: language\(\) \}\)\} selected=\{page\(\) === "settings"\} onPress=\{\(\) => page\.set\("settings"\)\} \/>/u);
   assert.match(app, /minHeight: tokens\.mobileTabHeight/u);
   assert.match(app, /accessibilityLabel=\{props\.label\}/u);
   assert.match(app, /selected=\{props\.selected\}/u);
@@ -38,10 +38,10 @@ test('mobile Mixed app uses safe-area bottom tabs and follows its own theme', ()
   assert.match(app, /nativeMobile \? safeArea\(\)\.left : 0/u);
   assert.doesNotMatch(app, /paddingBottom: \(narrow\(\) \? tokens\.contentGap : tokens\.contentPadding\) \+ \(nativeMobile \? safeArea\(\)\.bottom : 0\)/u);
   assert.equal((app.match(/page\(\) === "settings" &&/gu) ?? []).length, 1);
-  assert.match(app, /<SettingsSection title=\{tr\(language\(\), "language"\)\}/u);
-  assert.match(app, /<SettingsSection title=\{tr\(language\(\), "appearance"\)\}/u);
-  assert.match(app, /<SettingsChoices[\s\S]*?groupLabel=\{tr\(language\(\), "language"\)\}/u);
-  assert.doesNotMatch(app, /<Action label="中文"|<Action label=\{tr\(language\(\), "system"\)\}/u);
+  assert.match(app, /<SettingsSection title=\{t\("language", \{ locale: language\(\) \}\)\}/u);
+  assert.match(app, /<SettingsSection title=\{t\("appearance", \{ locale: language\(\) \}\)\}/u);
+  assert.match(app, /<SettingsChoices[\s\S]*?groupLabel=\{t\("language", \{ locale: language\(\) \}\)\}/u);
+  assert.doesNotMatch(app, /<Action label="中文"|<Action label=\{t\("system", \{ locale: language\(\) \}\)\}/u);
   assert.deepEqual(config.statusBar, { foreground: 'auto' });
   assert.deepEqual(config.capabilities, { statusBar: true });
 });

@@ -19,7 +19,10 @@ test('disabled support pages and autostart leave no desktop imports, assets, or 
   assert.equal(files.has(member + 'about.tsx'), false);
   assert.equal(files.has(member + 'sponsor.tsx'), false);
   assert.equal([...files.keys()].some(name => name.startsWith(member + 'assets/sponsor/')), false);
-  assert.doesNotMatch(files.get(member + 'translations.ts'), /start_at_login|autostart_error|deep_link_received/u);
+  for (const language of ['en', 'zh']) {
+    const keys = JSON.parse(files.get(member + `locales/${language}.json`));
+    for (const key of ['start_at_login', 'autostart_error', 'deep_link_received']) assert.equal(keys[key], undefined);
+  }
   for (const name of ['App.tsx', 'desktop.tsx']) {
     const source = files.get(member + name);
     assert.doesNotMatch(source, /__AUTOSTART_IMPORT__|__[A-Z][A-Z_]+__|BaseSwitch|autostart\.get|autostart\.set|\.\/about|\.\/sponsor/u);
@@ -35,7 +38,7 @@ test('sponsor generator uses supplied media, currency, and official translation 
   const source = renderNshSponsor(brand);
   for (const filename of ['banner.png', 'tier.png', 'payment.png']) assert.match(source, new RegExp(filename.replace('.', '\\.'), 'u'));
   assert.match(source, /USD 7/u);
-  assert.match(source, /tr\(props\.language, "sponsor\.payment_instructions"\)/u);
+  assert.match(source, /t\("sponsor\.payment_instructions", \{ locale: props\.language \}\)/u);
   assert.match(source, /"sponsor\.tier_name"|tokens\.sponsorMaxWidth/u);
   assert.match(source, /const columns = \(\) => width\(\) >= tokens\.sponsorCardMinWidth \* 3/u);
 });

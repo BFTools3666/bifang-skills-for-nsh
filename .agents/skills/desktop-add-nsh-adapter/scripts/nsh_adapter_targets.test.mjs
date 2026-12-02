@@ -90,9 +90,9 @@ test('NSH renders four-stage backend URLs with deduplicated grants', () => {
 });
 
 /** 版本相同而提交不同的 CLI 也不能启动运行器。 */
-test('official_072_cli_requires_the_exact_release_revision', () => {
-  assert.doesNotThrow(() => assertNshCliVersion('nsh 0.7.2 (0c29b5e)\n'));
-  for (const version of ['nsh 0.6.1 (2f51d86)', 'nsh 0.7.0 (3f8ecd8)', 'nsh 0.7.1 (f78eace)', 'nsh 0.7.2 (f78eace)', 'nsh 0.7.1 (0c29b5e)']) {
+test('official_080_cli_requires_the_exact_release_revision', () => {
+  assert.doesNotThrow(() => assertNshCliVersion('nsh 0.8.0 (9a8afff)\n'));
+  for (const version of ['nsh 0.7.2 (0c29b5e)', 'nsh 0.8.0 (0c29b5e)', 'nsh 0.7.2 (9a8afff)', 'nsh 0.8.0-nightly (9a8afff)']) {
     assert.throws(() => assertNshCliVersion(version), /do not match/u);
   }
 });
@@ -108,32 +108,47 @@ test('iOS runner uses the SDK for its Rust target and keeps explicit toolchain a
   };
   const env = { CARGO_TARGET_DIR: '/cargo-target' };
   const simulator = ['run', 'sample_nsh', '--target', 'ios'];
-  assert.deepEqual(nshIosEnvironment(simulator, env, options), {
-    ...env, BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios_sim: '-isysroot "/Xcode SDK/iphonesimulator"',
-  });
+  const simulatorSdk = '-isysroot "/Xcode SDK/iphonesimulator"';
+  const simulatorEnvironment = {
+    ...env,
+    BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios_sim: simulatorSdk,
+    BINDGEN_EXTRA_CLANG_ARGS_x86_64_apple_ios: simulatorSdk,
+  };
+  assert.deepEqual(nshIosEnvironment(simulator, env, options), simulatorEnvironment);
+  assert.deepEqual(nshIosEnvironment(['package', '--target=ios-simulator'], env, options), simulatorEnvironment);
   assert.deepEqual(nshIosEnvironment(['package', '--target=ios'], env, options), {
     ...env, BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios: '-isysroot "/Xcode SDK/iphoneos"',
   });
   const override = { ...env, 'BINDGEN_EXTRA_CLANG_ARGS_aarch64-apple-ios-sim': '-isysroot /CustomSDK' };
-  assert.equal(nshIosEnvironment(simulator, override, options), override);
+  assert.deepEqual(nshIosEnvironment(simulator, override, options), {
+    ...override, BINDGEN_EXTRA_CLANG_ARGS_x86_64_apple_ios: simulatorSdk,
+  });
+  const globalOverride = { ...env, BINDGEN_EXTRA_CLANG_ARGS: '-isysroot /CustomSDK' };
+  assert.equal(nshIosEnvironment(simulator, globalOverride, options), globalOverride);
   assert.equal(nshIosEnvironment(['run', '--target', 'android'], env, options), env);
   assert.deepEqual(queries, [
     ['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-path'],
+    ['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-path'],
     ['xcrun', '--sdk', 'iphoneos', '--show-sdk-path'],
+    ['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-path'],
   ]);
 });
 
-/** 官方退出模式覆盖 macOS 默认留在 Dock 的变化，托盘保留显式退出。 */
-test('desktop_quit_mode_and_reopen_use_official_lifecycle', () => {
+/** AppKit 标准应用菜单与模板的操作菜单各自命名。 */
+test('desktop menu and quit mode use official application behavior', () => {
   for (const tray of [false, true]) {
     const files = renderNshAdapterFiles({ ...base, targetPlatforms: ['macos'], nshTargets: ['desktop'],
       profile: { ...profile, system_tray: tray ? 'enabled' : 'disabled' } });
     const config = JSON.parse(files.get('sample_tool_nsh/nsh.json'));
     assert.deepEqual(config.application, { quitMode: tray ? 'explicit' : 'lastWindowClosed' });
-    assert.match(files.get('sample_tool_nsh/desktop.tsx'), /Application\.on\("reopen", \(\) => win\.focus\(\)\)/u);
+    const desktop = files.get('sample_tool_nsh/desktop.tsx');
+    assert.match(desktop, /Application\.on\("reopen", \(\) => win\.focus\(\)\)/u);
+    assert.match(desktop, /label: t\("desktop_actions", \{ locale: props\.language \}\), submenu/u);
+    assert.doesNotMatch(desktop, /label: props\.title, submenu/u);
   }
   const mobile = renderNshAdapterFiles({ ...base, targetPlatforms: ['ios'], nshTargets: ['mobile'] });
   assert.equal(JSON.parse(mobile.get('sample_tool_nsh/nsh.json')).application, undefined);
+  assert.equal(JSON.parse(mobile.get('sample_tool_nsh/locales/en.json')).desktop_actions, undefined);
 });
 
 /** 翻译交给官方加载器；禁用能力不留文案，异步状态由 resource 的 owner 管理。 */
@@ -145,20 +160,23 @@ test('official_i18n_locales_and_resource_replace_manual_state_machines', () => {
   assert.equal(en.home, 'Home');
   assert.equal(zh.home, '首页');
   for (const key of ['about', 'sponsor', 'deep_link_received']) assert.equal(en[key], undefined);
-  assert.match(files.get('sample_tool_nsh/translations.ts'), /return t\(key, \{ locale: language \}\)/u);
-  assert.match(files.get('sample_tool_nsh/App.tsx'), /effect\(\(\) => setLocale\(language\(\)\)\)/u);
+  assert.equal(files.has('sample_tool_nsh/translations.ts'), false);
+  const app = files.get('sample_tool_nsh/App.tsx');
+  assert.match(app, /import \{ setLocale, t \} from "nsh\/i18n"/u);
+  assert.match(app, /t\("home", \{ locale: language\(\) \}\)/u);
+  assert.match(app, /effect\(\(\) => setLocale\(language\(\)\)\)/u);
   const shared = files.get('sample_tool_nsh/App.shared.tsx');
   assert.match(shared, /resource\(\(\) => Scaffold\.status\(\)\)/u);
   assert.doesNotMatch(shared, /let live|coreStatus\.set/u);
 });
 
 /** 未选择 TUI 的工程不暴露终端入口。 */
-test('supported NSH targets use only the released v0.7.2 runtime and scripts', () => {
+test('supported NSH targets use only the released v0.8.0 runtime and scripts', () => {
   const desktop = { ...base, targetPlatforms: ['macos'], nshTargets: ['desktop'], profile };
   const mobileWeb = { ...base, targetPlatforms: ['android', 'web'], nshTargets: ['mobile', 'web'] };
   for (const options of [desktop, mobileWeb]) {
     const dependencies = nshDependencies(options);
-    assert.equal(dependencies, 'nsh-core = { version = "0.7.2", git = "https://github.com/longbridge/nsh.git", rev = "0c29b5e3351128f489fe53bfb167160801707191" }');
+    assert.equal(dependencies, 'nsh-core = { version = "0.8.0", git = "https://github.com/longbridge/nsh.git", rev = "9a8afffa70042b74600217e0862ae7e364635e61" }');
     const files = renderNshAdapterFiles(options);
     assert.doesNotMatch(files.get('sample_tool_nsh/Cargo.toml'), /nsh-base/u);
     assert.ok(![...files.keys()].some(name => name.includes('.tui.')));

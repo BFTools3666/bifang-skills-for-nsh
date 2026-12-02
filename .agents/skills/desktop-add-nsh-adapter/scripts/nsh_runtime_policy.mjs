@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-export const NSH_STABLE_VERSION = '0.7.2';
-export const NSH_STABLE_REVISION = '0c29b5e3351128f489fe53bfb167160801707191';
+export const NSH_STABLE_VERSION = '0.8.0';
+export const NSH_STABLE_REVISION = '9a8afffa70042b74600217e0862ae7e364635e61';
 export const NSH_OFFICIAL_GIT = 'https://github.com/longbridge/nsh.git';
 const NSH_CLI_VERSION = `nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`;
 const NSH_RUNTIME_ERROR = `Harness NSH 仅支持官方 v${NSH_STABLE_VERSION} 固定提交 ${NSH_STABLE_REVISION}。请先迁移旧工程。`;
@@ -56,17 +56,22 @@ export function nshIosEnvironment(command, environment, { host = process.platfor
   const target = command[index] === '--target' ? command[index + 1] : command[index].slice('--target='.length);
   if (!['ios', 'ios-simulator'].includes(target)) return environment;
   const device = command[0] === 'package' && target === 'ios';
-  const triple = device ? 'aarch64-apple-ios' : 'aarch64-apple-ios-sim';
-  const variable = 'BINDGEN_EXTRA_CLANG_ARGS_' + triple;
-  const key = variable.replaceAll('-', '_');
-  if ([variable, key, 'BINDGEN_EXTRA_CLANG_ARGS'].some(name => environment[name] !== undefined)) return environment;
+  if (environment.BINDGEN_EXTRA_CLANG_ARGS !== undefined) return environment;
+  // The CLI selects the simulator target from its own binary architecture.
+  const triples = device ? ['aarch64-apple-ios'] : ['aarch64-apple-ios-sim', 'x86_64-apple-ios'];
+  const keys = triples.flatMap(triple => {
+    const variable = 'BINDGEN_EXTRA_CLANG_ARGS_' + triple;
+    const key = variable.replaceAll('-', '_');
+    return environment[variable] === undefined && environment[key] === undefined ? [key] : [];
+  });
+  if (!keys.length) return environment;
   const sdk = device ? 'iphoneos' : 'iphonesimulator';
   const found = run('xcrun', ['--sdk', sdk, '--show-sdk-path'], { encoding: 'utf8', timeout: 10_000 });
   const sdkPath = found.stdout?.trim();
   if (found.status !== 0 || !sdkPath || !path.isAbsolute(sdkPath)) {
     throw new Error('无法定位 Xcode ' + sdk + ' SDK');
   }
-  return { ...environment, [key]: '-isysroot ' + JSON.stringify(sdkPath) };
+  return { ...environment, ...Object.fromEntries(keys.map(key => [key, '-isysroot ' + JSON.stringify(sdkPath)])) };
 }
 
 /** 按 Cargo 的旧文件名优先规则读取同一目录的配置。 */
