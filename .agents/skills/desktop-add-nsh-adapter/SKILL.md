@@ -10,7 +10,7 @@ Harness 入口 `load --select nsh.adapter`。从 Harness 的创建详情表单�
 先读 [受管运行时](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)。改已有 NSH 工程时从当前 Cargo metadata、`nsh.json` 和实际应用入口取事实，按 `nsh.develop` 和命中的目标维护。以下生成工具用于具有中性 core 的工作区。
 
 1. 用 [NSH Rust 工作区](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-rust-core/SKILL.md) 建立或确认目标项目根。生成器要求真实工作区根、无接口的同名 core member，以及公开异步 `scaffold_status()`。Cargo 的 `project-id` 和 `target-platforms` 必须与已确认参数一致。
-2. 从 Harness 取得完整能力计划，其中至少选择一个 `nsh.desktop`、`nsh.mobile`、`nsh.web`、`nsh.tui`。适配器使用 Harness 为 NSH 成员保存的 `adapterOptions.nsh` 配置侧栏和后端。Harness 派发已选 Logo，并为关于页或赞助页默认直接使用内置毕方品牌资料预设（无需询问），NSH 将它们放入运行时资源。接入同次创建的 Go 服务时，各目标（含移动端）开发地址默认直接使用 `http://127.0.0.1:8080`（无需询问），如需真机转发地址可在后续开发中按需调整；`test`、`beta`、`release` 地址留待后续发布时补全。
+2. 从 Harness 取得完整能力计划，其中至少选择一个 `nsh.desktop`、`nsh.mobile`、`nsh.web`、`nsh.tui`。适配器使用 Harness 为 NSH 成员保存的 `adapterOptions.nsh` 配置侧栏和后端。Harness 派发已选 Logo，并为关于页或赞助页默认直接使用内置毕方品牌资料预设，NSH 将它们放入运行时资源。接入同次创建的 Go 服务时，各目标（含移动端）开发地址默认直接使用 `http://127.0.0.1:8080`。如需真机转发地址可在后续开发中调整。各发布阶段的地址按目标部署环境配置，通过 PR 合入后发布。
 3. 在需要单独向已有 Core 增加适配器时，可直接调用下列工具。身份 JSON 包含 `projectId`、`nameZh`、`nameEn`、`owner`、`targetPlatforms` 和适用的 `sidebarMode`。资源由调用方以 `logo`（已获批准的方形 PNG 绝对路径）和 `brandSupportRoot`（已获批准的品牌资料绝对路径）传入。按计划推导 `nshTargets` 和桌面九字段 profile，并读取计划中 `rust.core` 的 Cargo 工具。省略 Plan 时，在身份 JSON 提供 `nshTargets` 和适用的 `profile`，从 `load --select rust.core` 取得 `skill` 路径并通过 `--rust-core` 传入。
 
    ```text

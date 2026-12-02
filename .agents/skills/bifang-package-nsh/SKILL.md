@@ -11,7 +11,7 @@ NSH 的 Rust 模块在编译时读取 `BIFANG_STAGE`，向 TSX 提供本次打�
 
 ## 从发布标签构建
 
-多成员 Workspace 直接沿用用户指定的成员。范围未定时从 Workspace 根用 `form package` 展示已登记成员供多选。接续源码发布时沿用本批已经回答的门禁，逐成员核对目标、工具链和产物。使用 `build --root <Workspace> --project <成员 ID>` 核对构建命令和目标，确认后加 `--apply <摘要>` 交给 Harness 执行。既有流程可继续使用 `ship`，两者对同一打包动作采用相同摘要。
+用户明确要求打包时，直接沿用已指定的成员。范围未定时从 Workspace 根用 `form package` 展示已登记成员供多选。逐成员核对目标、工具链和产物。检出已发布标签，用 `build --root <Workspace> --project <成员 ID> --tag <标签> --stage <阶段> --capability nsh.package --target <目标>` 核对构建命令和目标，再加 `--apply <摘要>` 执行。用户选定制品 E2E 时加 `--e2e`。
 
 对发布候选，解析所选成员的标签到完整提交，使用该提交的文件树。先从该版本的 Workspace 登记、Cargo 清单和项目构建脚本确定输入。完整检出或暂存指定路径时，保持成员与外部 Cargo `path` 依赖的相对位置，一并恢复用到的共享资源、资源生成脚本、Workspace Cargo 配置及受管状态。集中布局的状态位于 `.harness/projects/<成员 ID>/`，旧标签可使用成员目录的 `.harness/`。构建脚本若比较历史标签，还需保留它读取的标签与提交历史。在还原目录运行 `cargo metadata --format-version 1`，核对应用及本地依赖的 `manifest_path`，再从该目录运行项目构建入口。锁文件按项目既有策略处理。
 
