@@ -234,6 +234,7 @@ test('NSH child receives the resolved global directory when Cargo config is the 
   assert.equal(Object.hasOwn(configOnly, 'CARGO_TARGET_DIR'), false);
   const inherited = { ...configOnly, CARGO_TARGET_DIR: sharedTarget };
   assert.equal(nshCargoEnvironment(sharedTarget, inherited), inherited);
+  assert.deepEqual(nshCargoEnvironment(sharedTarget, { ...configOnly, CARGO_TARGET_DIR: '../shared-cargo-target' }), inherited);
 });
 
 test('NSH refuses an implicit target configured for upstream Cargo subprocesses', (t) => {

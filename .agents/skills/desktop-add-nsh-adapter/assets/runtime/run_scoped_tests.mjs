@@ -7,8 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { resolveCargoDeviceTarget } from './cargo_device_config.mjs';
-import { projectCargoView } from './nsh_runtime_policy.mjs';
+import { prepareCargoBuild } from './cargo_device_config.mjs';
+import { nshCargoManifest, readNshCargoMetadata } from './nsh_runtime_policy.mjs';
 
 const NSH_CHECKER = fileURLToPath(new URL('./check_nsh_toolchain.mjs', import.meta.url));
 const NATIVE_HOSTS = { macos: 'darwin', linux: 'linux', windows: 'win32' };
@@ -91,33 +91,34 @@ function runChecked(run, command, args, options, showOutput = false) {
 
 /** 验证包属于本机工作区并核对共享 Cargo 目录，再确认 Rust 精确选择唯一命中。 */
 function runRust(scope, root, run) {
-  const output = runChecked(run, 'cargo', ['metadata', '--offline', '--no-deps', '--format-version', '1'], {
-    cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 16 * 1024 * 1024,
+  const manifest = nshCargoManifest(root).file;
+  const { environment } = prepareCargoBuild({
+    projectRoot: path.dirname(manifest), manifestPath: manifest, buildDirectory: root, run,
   });
-  const metadata = projectCargoView(root, JSON.parse(output));
+  const metadata = readNshCargoMetadata(root, { environment, run });
   if (path.resolve(metadata.workspace_root) !== root) throw new Error('Cargo 所在目录须为工作区根');
   const members = metadata.packages.filter(pkg => metadata.workspace_members.includes(pkg.id));
   if (!scope.full && !members.some(pkg => pkg.name === scope.rustPackage)) {
     throw new Error(`Cargo 工作区没有所选包：${scope.rustPackage}`);
   }
   if (!members.length) throw new Error('Cargo 工作区没有本项目成员');
-  resolveCargoDeviceTarget({ projectRoot: root, manifestPath: members[0].manifest_path, metadata, run });
-
   const targetFlags = ['--all-features', '--target', 'host-tuple'];
   if (scope.full) {
     // Monorepo 根工作区只测试本项目目录内的成员。
     const selection = metadata.cargo_workspace_root ? members.flatMap(pkg => ['--package', pkg.name]) : ['--workspace'];
-    runChecked(run, 'cargo', ['test', ...selection, '--all-targets', ...targetFlags], { cwd: root, stdio: 'inherit' });
+    runChecked(run, 'cargo', ['test', ...selection, '--all-targets', ...targetFlags], {
+      cwd: root, env: environment, stdio: 'inherit',
+    });
     return;
   }
   const command = ['test', ...targetFlags, '--package', scope.rustPackage, scope.test, '--', '--exact'];
   const listed = runChecked(run, 'cargo', [...command, '--list'], {
-    cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1024 * 1024,
+    cwd: root, env: environment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1024 * 1024,
   });
   const hits = listed.split(/\r?\n/u).filter(line => line === `${scope.test}: test`).length;
   if (hits !== 1) throw new Error(`Rust 精确用例 ${scope.test} 应唯一命中，实际 ${hits} 项`);
   const executed = runChecked(run, 'cargo', [...command, '--color', 'never'], {
-    cwd: root, encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'], maxBuffer: 8 * 1024 * 1024,
+    cwd: root, env: environment, encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'], maxBuffer: 8 * 1024 * 1024,
   }, true);
   if (!executed.split(/\r?\n/u).includes(`test ${scope.test} ... ok`)) {
     throw new Error(`Rust 精确用例 ${scope.test} 没有实际通过`);

@@ -49,6 +49,7 @@ nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", re
   const job = ship({ root, target, version: '0.1.0', plan: { steps: [] } });
   assert.equal(path.resolve(job.cwd, job.args[0]), path.join(workspace, checker));
   assert.equal(job.buildOutputEnv, 'BIFANG_BUILD_OUTPUT');
+  assert.deepEqual(job.cargo, { manifestPath: 'Cargo.toml', buildDirectory: '.' });
   assert.deepEqual(job.args.slice(1), [target, '--', 'package', '--target', target, '--app-version', '0.1.0', '--out', '{buildOutput}']);
   const manifest = path.join(root, 'Cargo.toml');
   const mobile = fs.readFileSync(manifest, 'utf8').replace('nsh-targets = ["desktop"]', 'nsh-targets = ["mobile","web"]')
@@ -65,6 +66,7 @@ nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", re
   const signed = route('android');
   assert.equal(signed.command, 'pnpm');
   assert.deepEqual(signed.args, ['run', 'package:android']);
+  assert.deepEqual(signed.cargo, { manifestPath: 'Cargo.toml', buildDirectory: '.' });
   assert.equal(signed.buildOutputEnv, 'BIFANG_BUILD_OUTPUT');
   assert.equal(signed.notesInputs['en-US'], 'HARNESS_RELEASE_NOTES_EN_PATH');
 });
@@ -95,6 +97,37 @@ test('selects target deliverables from only the supplied build output', t => {
   }
   fs.writeFileSync(path.join(buildOutput, 'index.html'), '<main>root site</main>');
   assert.deepEqual(collect('web'), [buildOutput]);
+});
+
+test('records the Cargo working directory for managed and custom nested package commands', t => {
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'bifang-nsh-nested-package-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const member = path.join(root, 'demo_nsh');
+  fs.mkdirSync(path.join(member, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'Cargo.toml'), `[workspace]
+members = ["demo_nsh"]
+resolver = "3"
+[workspace.metadata.bifang-harness]
+project-id = "demo"
+interfaces = ["nsh"]
+nsh-targets = ["web"]
+target-platforms = ["web"]
+`);
+  fs.writeFileSync(path.join(member, 'Cargo.toml'), `[package]
+name = "demo_nsh"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", rev = "${NSH_STABLE_REVISION}" }
+`);
+  fs.writeFileSync(path.join(member, 'src', 'lib.rs'), '');
+  const checker = '.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime/check_nsh_toolchain.mjs';
+  fs.mkdirSync(path.dirname(path.join(root, checker)), { recursive: true });
+  fs.writeFileSync(path.join(root, checker), '');
+  const route = () => ship({ root, target: 'web', version: '0.1.0', plan: { steps: [] } });
+  assert.deepEqual(route().cargo, { manifestPath: 'demo_nsh/Cargo.toml', buildDirectory: 'demo_nsh' });
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts: { 'package:web': 'node package.mjs' } }));
+  assert.deepEqual(route().cargo, { manifestPath: 'demo_nsh/Cargo.toml', buildDirectory: '.' });
 });
 
 test('maps NSH package targets from configured mobile, desktop, Web and TUI platforms', t => {

@@ -45,7 +45,7 @@ export function assertNshCliVersion(output) {
 
 /** NSH 在变量缺失时回退到应用内 target，仅向其进程传递 Cargo 已解析的全局目录。 */
 export function nshCargoEnvironment(targetDirectory, environment = process.env) {
-  return environment.CARGO_TARGET_DIR ? environment : { ...environment, CARGO_TARGET_DIR: targetDirectory };
+  return environment.CARGO_TARGET_DIR === targetDirectory ? environment : { ...environment, CARGO_TARGET_DIR: targetDirectory };
 }
 
 /** 为 iOS Rust runner 的 bindgen 提供与编译目标相同的 Xcode SDK。 */
@@ -132,7 +132,7 @@ export function assertNshDefaultCargoBuildTarget(directory, environment = proces
       }
     }
   };
-  const global = cargoConfigIn(path.resolve(directory, environment.CARGO_HOME || path.join(os.homedir(), '.cargo')));
+  const global = cargoConfigIn(path.resolve(directory, environment.CARGO_HOME || path.join(os.userInfo().homedir, '.cargo')));
   if (global) visit(global);
   for (let current = directory; ; current = path.dirname(current)) {
     const local = cargoConfigIn(path.join(current, '.cargo'));
@@ -210,9 +210,9 @@ export function nshCargoManifest(root) {
 }
 
 /** 只读查询 Cargo 实际使用的工作区。 */
-export function readNshCargoMetadata(root) {
-  const result = spawnSync('cargo', ['metadata', '--offline', '--no-deps', '--format-version', '1'], {
-    cwd: root, encoding: 'utf8', timeout: 30_000, maxBuffer: 16 * 1024 * 1024, windowsHide: true,
+export function readNshCargoMetadata(root, { environment = process.env, run = spawnSync } = {}) {
+  const result = run('cargo', ['metadata', '--offline', '--no-deps', '--format-version', '1'], {
+    cwd: root, env: environment, encoding: 'utf8', timeout: 30_000, maxBuffer: 16 * 1024 * 1024, windowsHide: true,
   });
   if (result.status !== 0) throw new Error(`Cargo metadata failed: ${result.error?.message ?? result.stderr.trim()}`);
   return projectCargoView(root, JSON.parse(result.stdout));

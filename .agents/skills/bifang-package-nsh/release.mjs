@@ -82,10 +82,12 @@ export function ship({ root, target, version, plan, stage }) {
     ? JSON.parse(fs.readFileSync(manifest, 'utf8')).scripts : null;
   const script = 'package:' + target;
   const about = plan.steps.some(step => step.id === 'nsh.about');
+  const manifestPath = path.relative(root, member.manifest_path).split(path.sep).join('/');
   const route = { cwd: root, target, buildOutputEnv: 'BIFANG_BUILD_OUTPUT',
+    cargo: { manifestPath, buildDirectory: path.posix.dirname(manifestPath) },
     ...(about ? { notesInputs: { 'zh-CN': 'HARNESS_RELEASE_NOTES_ZH_PATH', 'en-US': 'HARNESS_RELEASE_NOTES_EN_PATH' } } : {}) };
   if (typeof scripts?.[script] === 'string' && scripts[script].trim()) {
-    return { ...route, command: 'pnpm', args: ['run', script] };
+    return { ...route, cargo: { ...route.cargo, buildDirectory: '.' }, command: 'pnpm', args: ['run', script] };
   }
   const selectors = desktop ? [target] : [];
   return { ...route, command: process.execPath, args: [installedChecker(root), ...selectors, '--', 'package',

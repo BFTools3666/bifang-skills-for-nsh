@@ -19,9 +19,9 @@ NSH 的 Rust 模块在编译时读取 `BIFANG_STAGE`，向 TSX 提供本次打�
 
 Harness 为本次调用分配空输出目录，执行构建，收集符合目标的交付文件或目录，并生成交付清单。验收和交付采用 Harness 返回的路径与摘要。已启用的制品 E2E 从 `BIFANG_ARTIFACTS` 读取本次产物的路径数组。
 
-默认命令通过项目已安装的 `check_nsh_toolchain.mjs` 运行 `nsh package --target <目标> --app-version <版本> --out <本次输出目录>`。该入口检查 Cargo pin、CLI 版本，定位扁平或嵌套的 Mixed 应用，并沿用已配置的 Cargo target。
+默认命令通过项目已安装的 `check_nsh_toolchain.mjs` 运行 `nsh package --target <目标> --app-version <版本> --out <本次输出目录>`。该入口检查 Cargo pin、CLI 版本并定位扁平或嵌套的 Mixed 应用。Harness 在打包前严格读取并应用宿主全局 Cargo 配置，按脚本指定的清单与构建目录核对同一共享目标路径，再仅将已核对的宿主路径透传给 NSH CLI（因 `nsh` CLI 未读取 `config.toml` 时会回退本地 `target/`）。暂存标签源码时也执行这项检查。
 
-已有资源准备、签名或公证步骤的成员，在成员根 `package.json` 用 `package:<目标>` 指向项目打包脚本。例如 `package:android` 存在时，Harness 在成员根执行 `pnpm run package:android`。脚本从 `BIFANG_BUILD_OUTPUT` 读取本次输出目录，把最终交付件放在其顶层。可将这个路径传给包装器的 `--out`，也可将已签名的成品从原生工具目录复制过来。项目签名材料和口令使用项目原有凭据入口。
+已有资源准备、签名或公证步骤的成员，在成员根 `package.json` 用 `package:<目标>` 指向项目打包脚本。例如 `package:android` 存在时，Harness 在成员根执行 `pnpm run package:android`。脚本及其子进程须严格沿用 Harness 传入的宿主全局 Cargo 配置，严禁私自修改 `CARGO_TARGET_DIR`、`--target-dir` 或项目 `.cargo/config(.toml)` 中的构建目录。脚本从 `BIFANG_BUILD_OUTPUT` 读取本次输出目录，把最终交付件放在其顶层。可将这个路径传给包装器的 `--out`，也可将已签名的成品从原生工具目录复制过来。项目签名材料和口令使用项目原有凭据入口。
 
 需要 Linux 安装包时，项目脚本可传 `--format deb` 或 `--format rpm` 给 NSH 0.8.0 的打包入口。Mac App Store 交付用 `--format pkg`，同时提供 `--sign`、`--profile` 和 `--installer-sign`，并在应用配置中声明沙箱、App Store 类别与图标。[官方打包指南](https://github.com/longbridge/nsh/blob/v0.8.0/skills/nsh/references/tooling.md#packaging)
 

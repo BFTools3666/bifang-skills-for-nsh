@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { resolveCargoDeviceTarget } from './cargo_device_config.mjs';
+import { prepareCargoBuild } from './cargo_device_config.mjs';
 import {
   assertNshCargoRuntime, assertNshCliVersion, assertNshDefaultCargoBuildTarget,
   assertNshNativeDevelopmentTarget, assertNshWorkspacePin, nshCargoEnvironment, nshIosEnvironment,
@@ -18,19 +18,24 @@ try {
     throw new Error('use [native target] -- <build|check|run|test|package> to run NSH');
   }
   const root = fs.realpathSync(process.cwd());
-  assertNshWorkspacePin(fs.readFileSync(nshCargoManifest(root).file, 'utf8'));
-  const metadata = readNshCargoMetadata(root);
+  const manifest = nshCargoManifest(root).file;
+  assertNshWorkspacePin(fs.readFileSync(manifest, 'utf8'));
+  const cargoRoot = path.dirname(manifest);
+  const cargo = prepareCargoBuild({ projectRoot: cargoRoot, manifestPath: manifest, buildDirectory: root });
+  const metadata = readNshCargoMetadata(root, { environment: cargo.environment });
   const app = assertNshCargoRuntime(root, metadata);
   const member = path.dirname(app.manifest_path);
-  assertNshDefaultCargoBuildTarget(member);
+  const build = member === root ? cargo : prepareCargoBuild({
+    projectRoot: cargoRoot, manifestPath: app.manifest_path, buildDirectory: member,
+  });
+  const env = nshCargoEnvironment(build.targetDirectory, build.environment);
+  assertNshDefaultCargoBuildTarget(member, env);
   readNshMixedConfig(member);
   const [nativeTarget] = selectors;
   if (nativeTarget) assertNshNativeDevelopmentTarget(metadata.metadata['bifang-harness'], nativeTarget);
-  const targetDirectory = resolveCargoDeviceTarget({ projectRoot: root, manifestPath: app.manifest_path, metadata });
   if (!command && !process.env.CARGO_TARGET_DIR) {
     throw new Error('use this helper followed by -- and the NSH command to forward the configured system Cargo directory');
   }
-  const env = nshCargoEnvironment(targetDirectory);
   const result = spawnSync('nsh', ['--version'], {
     cwd: root, env, encoding: 'utf8', timeout: 10_000, windowsHide: true,
   });

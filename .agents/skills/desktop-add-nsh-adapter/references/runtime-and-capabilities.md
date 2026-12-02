@@ -62,12 +62,12 @@ NSH 0.8.0 会在隐式主窗口关闭时退出应用，各 `<Window>` 场景仍�
 - 在原项目同步升级 CLI、直接 NSH crate 的 Cargo 版本和 Git revision，并更新 Cargo 锁文件。使用 nshm 时同步核对扩展兼容范围与 `nsh.lock`。
 - 用到登录会话时改用官方 `nsh-oauth2`。原 `nsh/mobile` 的 `SegmentedControl`、`Switch` 和 `DateTimePicker` 改用官方 `nsh-system-controls`，`Share` 改用 `nsh-extra` 的 `share` feature。按实际调用安装这些模块。
 - Rust 元素使用 `NavStack`、`NavPage`、`Dialog`。弹出系统警告的请求类型改用 `AlertDialogRequest`。原生全局 `WebSocket` 用到时声明 `websocket` feature。
-- 核对隐式窗口关闭行为及显式退出策略。使用 `assets!` 时确保目录存在，去除无解析目标的导入。完成 `nsh check`、`nsh build` 和受影响的场景测试再继续 Harness 工程升级。
+- 核对隐式窗口关闭行为及显式退出策略。使用 `assets!` 时确保目录存在，去除无解析目标的导入。完成项目的 `nsh:check`、`nsh:build` 和受影响的场景测试再继续 Harness 工程升级。
 - 0.6 或更早的项目先核对 0.7 的 API 变更。[0.7.0 变更](https://github.com/longbridge/nsh/releases/tag/v0.7.0#breaking-changes) · [0.8.0 变更](https://github.com/longbridge/nsh/releases/tag/v0.8.0#breaking-changes)
 
 ## 定向测试
 
-模板脚本先检查 Cargo 与 CLI，并向 NSH 转交 Cargo 实际解析的全局 target。`npm run dev` 使用当前系统已选的 desktop 或 TUI；只有移动/Web 时显式选择 `dev:ios`、`dev:android` 或 `dev:web`。iOS 模拟器可传 `npm run dev:ios -- --device <名称或UDID>`。`nsh:check` 检查 Rust/TSX 类型，`nsh:build` 编译资源与字节码；不代表候选验收。
+模板的开发、构建和测试脚本先严格读取并应用宿主全局 Cargo 配置（含 `target-dir`、`build-dir`、`rustc-wrapper`、`sccache`、`profile` 等），再按脚本指定的工作目录核对共享 target，严禁私自修改 Rust 构建目录。NSH CLI 及其生成的 Rust runner 仅继承核验后的宿主路径。`npm run dev` 使用当前系统已选的 desktop 或 TUI。只有移动或 Web 时显式选择 `dev:ios`、`dev:android` 或 `dev:web`。iOS 模拟器可传 `npm run dev:ios -- --device <名称或UDID>`。`nsh:check` 检查 Rust/TSX 类型，`nsh:build` 编译资源与字节码。
 
 受管测试入口在启动前拒绝无选择器、无效或零命中选择器。Rust 传 package 和精确用例，NSH 传具体文件及必要 filter：
 
