@@ -3,10 +3,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { collectArtifacts, packageTargets, ship } from '../.agents/skills/bifang-package-nsh/release.mjs';
+import { spawnSync } from 'node:child_process';
+import { collectArtifacts, packageTargets, ship, verifyArtifacts } from '../.agents/skills/bifang-package-nsh/release.mjs';
+import { renderNshAdapterFiles } from '../.agents/skills/desktop-add-nsh-adapter/scripts/nsh_adapter_files.mjs';
 import { assertNshCargoRuntime, readNshCargoMetadata, NSH_OFFICIAL_GIT, NSH_STABLE_REVISION, NSH_STABLE_VERSION,
   NSH_HOST_DESKTOP_PLATFORMS, projectCargoView } from '../.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs';
 import { inspectBackend, renderBackend } from '../.agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs';
+import { prepareNshWorkspaceInputs } from '../.agents/skills/desktop-add-nsh-adapter/assets/runtime/nsh_workspace_inputs.mjs';
 
 test('flat NSH app uses its external workspace core, root backend files and centralized ship entry', t => {
   const workspace = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'bifang-nsh-flat-'));
@@ -29,6 +32,7 @@ project-id = "demo"
 interfaces = ["nsh"]
 nsh-targets = ["desktop"]
 target-platforms = ["${target}"]
+workspace-inputs = ["assets/settings.json"]
 [dependencies]
 demo_core = { path = "../framework/demo_core" }
 nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", rev = "${NSH_STABLE_REVISION}" }
@@ -50,6 +54,7 @@ nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", re
   assert.equal(path.resolve(job.cwd, job.args[0]), path.join(workspace, checker));
   assert.equal(job.buildOutputEnv, 'BIFANG_BUILD_OUTPUT');
   assert.deepEqual(job.cargo, { manifestPath: 'Cargo.toml', buildDirectory: '.' });
+  assert.deepEqual(job.workspaceInputs, ['workspace.json', 'assets/settings.json']);
   assert.deepEqual(job.args.slice(1), [target, '--', 'package', '--target', target, '--app-version', '0.1.0', '--out', '{buildOutput}']);
   const manifest = path.join(root, 'Cargo.toml');
   const mobile = fs.readFileSync(manifest, 'utf8').replace('nsh-targets = ["desktop"]', 'nsh-targets = ["mobile","web"]')
@@ -62,13 +67,81 @@ nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", re
   if (process.platform !== 'darwin') assert.throws(() => route('ios'), /macOS/u);
   assert.throws(() => route(target), /未启用/u);
   assert.throws(() => route('tui'), /不支持/u);
-  write(root, 'package.json', JSON.stringify({ scripts: { 'package:android': 'node scripts/sign-apk.mjs' } }));
+  write(root, 'package.json', JSON.stringify({ scripts: { 'package:android': 'node scripts/sign-apk.mjs' },
+    devDependencies: { 'fixture-build-tool': '1.0.0' } }));
   const signed = route('android');
   assert.equal(signed.command, 'pnpm');
   assert.deepEqual(signed.args, ['run', 'package:android']);
   assert.deepEqual(signed.cargo, { manifestPath: 'Cargo.toml', buildDirectory: '.' });
   assert.equal(signed.buildOutputEnv, 'BIFANG_BUILD_OUTPUT');
   assert.equal(signed.notesInputs['en-US'], 'HARNESS_RELEASE_NOTES_EN_PATH');
+  assert.deepEqual(signed.workspaceInputs, ['workspace.json', 'assets/settings.json']);
+  assert.equal(signed.prepare, undefined);
+  assert.deepEqual(ship({ root, target: 'android', version: '0.1.0', plan: { steps: [] }, source: 'commit' }).prepare,
+    { command: 'pnpm', args: ['install', '--frozen-lockfile'] });
+  const stagedRoute = stage => ship({ root, target: 'android', version: '0.1.0', plan: { steps: [] }, source: 'commit', stage });
+  write(root, 'backend.ts', `function currentStage() {
+  const stage = (globalThis as { process?: { env?: Record<string, string> } }).process?.env?.BIFANG_STAGE;
+  if (stage) return stage;
+  return 'dev';
+}`);
+  assert.equal(stagedRoute('dev').command, 'pnpm');
+  assert.throws(() => stagedRoute('test'), /回退到 dev.*再构建 test/u);
+  assert.throws(() => stagedRoute('release'), /回退到 dev.*再构建 release/u);
+  write(root, 'backend.ts', 'function currentStage() { return Scaffold.backendStage(); }');
+  assert.equal(stagedRoute('release').command, 'pnpm');
+  fs.rmSync(path.join(workspace, 'workspace.json'));
+  assert.throws(() => ship({ root, target, version: '0.1.0', plan: { steps: [] }, workspaceRoot: workspace }),
+    /app \/ (macos|windows|linux).*源码 Workspace.*workspace\.json/u);
+});
+
+test('preserves committed root inputs in a filtered Workspace before a compile', t => {
+  const temp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'bifang-nsh-inputs-'));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  const sourceWorkspace = path.join(temp, 'source');
+  const stagedWorkspace = path.join(temp, 'staged');
+  fs.mkdirSync(path.join(sourceWorkspace, 'assets'), { recursive: true });
+  const crate = path.join(stagedWorkspace, 'framework', 'shared_core');
+  fs.mkdirSync(crate, { recursive: true });
+  const workspaceBytes = Buffer.from('{\r\n  "repository": "monorepo"\r\n}\r\n');
+  const workspacePath = path.join(sourceWorkspace, 'workspace.json');
+  fs.writeFileSync(workspacePath, workspaceBytes);
+  fs.writeFileSync(path.join(sourceWorkspace, 'assets', 'data'), Buffer.from([0, 245, 255]));
+  const environment = { BIFANG_WORKSPACE_INPUTS: JSON.stringify(['workspace.json', 'assets/data']) };
+  const inputs = { sourceWorkspace, stagedWorkspace, environment, member: 'app', target: 'macos' };
+  prepareNshWorkspaceInputs(inputs);
+  const compiledInput = path.resolve(crate, '../../workspace.json');
+  assert.deepEqual(fs.readFileSync(compiledInput), workspaceBytes);
+  assert.deepEqual(fs.readFileSync(path.join(stagedWorkspace, 'assets', 'data')), Buffer.from([0, 245, 255]));
+  prepareNshWorkspaceInputs(inputs);
+  fs.writeFileSync(compiledInput, '{}');
+  assert.throws(() => prepareNshWorkspaceInputs(inputs), /暂存构建输入与源码不一致 workspace\.json/u);
+  fs.unlinkSync(workspacePath);
+  assert.throws(() => prepareNshWorkspaceInputs(inputs), /app \/ macos.*源码 Workspace.*workspace\.json/u);
+  assert.throws(() => prepareNshWorkspaceInputs({ ...inputs, environment: { BIFANG_WORKSPACE_INPUTS: '["../workspace.json"]' } }),
+    /BIFANG_WORKSPACE_INPUTS/u);
+});
+
+test('managed NSH checker reports the missing Workspace input before looking for Cargo', t => {
+  const workspace = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'bifang-nsh-check-package-'));
+  t.after(() => fs.rmSync(workspace, { recursive: true, force: true }));
+  const cwd = path.join(workspace, 'app');
+  const runtime = '.agents/skills/desktop-add-nsh-adapter/scripts/';
+  fs.mkdirSync(path.join(cwd, runtime), { recursive: true });
+  const generated = renderNshAdapterFiles({ projectId: 'app', nameZh: '示例', nameEn: 'Example', owner: 'Example Owner',
+    nshTargets: ['web'], targetPlatforms: ['web'] }, '0.1.0', { installVendor: false });
+  for (const [relative, content] of generated) {
+    if (relative.startsWith(runtime)) fs.writeFileSync(path.join(cwd, relative), content);
+  }
+  fs.writeFileSync(path.join(cwd, runtime, 'cargo_device_config.mjs'),
+    'export function prepareCargoBuild() { throw new Error("Cargo must not start"); }\n');
+  const checker = path.join(cwd, runtime, 'check_nsh_toolchain.mjs');
+  const result = spawnSync(process.execPath, [checker, '--', 'package', '--target', 'web'], {
+    cwd, env: { ...process.env, BIFANG_WORKSPACE_INPUTS: '["workspace.json"]' }, encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /app \/ web.*源码 Workspace.*workspace\.json/u);
+  assert.doesNotMatch(result.stderr, /Cargo\.toml/u);
 });
 
 test('selects target deliverables from only the supplied build output', t => {
@@ -99,6 +172,24 @@ test('selects target deliverables from only the supplied build output', t => {
   assert.deepEqual(collect('web'), [buildOutput]);
 });
 
+test('checks the final macOS bundle signature and records unchecked archives separately', () => {
+  const app = path.resolve('archive/Demo.app');
+  const dmg = path.resolve('archive/Demo.dmg');
+  const calls = [];
+  const run = (file, args) => {
+    calls.push({ file, args });
+    return { status: 0, stderr: 'Signature=adhoc\n' };
+  };
+  const specimen = { route: { target: 'macos' }, artifacts: [app, dmg] };
+  const result = verifyArtifacts(specimen, { platform: 'darwin', run });
+  assert.deepEqual(calls.map(call => call.args), [['--display', '--verbose=4', app], ['--verify', '--deep', '--strict', app]]);
+  assert.deepEqual(result.signing, { status: 'unrecorded', artifacts: [
+    { artifact: 'Demo.app', status: 'passed', kind: 'ad-hoc' }, { artifact: 'Demo.dmg', status: 'unrecorded' },
+  ] });
+  assert.throws(() => verifyArtifacts(specimen, { platform: 'darwin', run: (file, args) => args[0] === '--verify'
+    ? { status: 1, stderr: 'invalid signature' } : run(file, args) }), /签名校验失败 Demo\.app.*invalid signature/u);
+});
+
 test('records the Cargo working directory for managed and custom nested package commands', t => {
   const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'bifang-nsh-nested-package-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -124,8 +215,9 @@ nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", re
   const checker = '.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime/check_nsh_toolchain.mjs';
   fs.mkdirSync(path.dirname(path.join(root, checker)), { recursive: true });
   fs.writeFileSync(path.join(root, checker), '');
-  const route = () => ship({ root, target: 'web', version: '0.1.0', plan: { steps: [] } });
+  const route = () => ship({ root, target: 'web', version: '0.1.0', plan: { steps: [] }, source: 'commit', stage: 'release' });
   assert.deepEqual(route().cargo, { manifestPath: 'demo_nsh/Cargo.toml', buildDirectory: 'demo_nsh' });
+  assert.equal(route().workspaceInputs, undefined);
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts: { 'package:web': 'node package.mjs' } }));
   assert.deepEqual(route().cargo, { manifestPath: 'demo_nsh/Cargo.toml', buildDirectory: '.' });
 });

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { prepareCargoBuild } from './cargo_device_config.mjs';
+import { findNshWorkspaceMember, prepareNshWorkspaceInputs } from './nsh_workspace_inputs.mjs';
 import {
   assertNshCargoRuntime, assertNshCliVersion, assertNshDefaultCargoBuildTarget,
   assertNshNativeDevelopmentTarget, assertNshWorkspacePin, nshCargoEnvironment, nshIosEnvironment,
@@ -18,6 +19,17 @@ try {
     throw new Error('use [native target] -- <build|check|run|test|package> to run NSH');
   }
   const root = fs.realpathSync(process.cwd());
+  if (command?.[0] === 'package') {
+    const workspace = findNshWorkspaceMember(root);
+    if (workspace || process.env.BIFANG_WORKSPACE_INPUTS !== undefined) {
+      const targetIndex = command.indexOf('--target');
+      prepareNshWorkspaceInputs({
+        sourceWorkspace: workspace?.workspace ?? path.dirname(root),
+        member: workspace?.member.id ?? path.basename(root),
+        target: targetIndex > 0 ? command[targetIndex + 1] : selectors[0],
+      });
+    }
+  }
   const manifest = nshCargoManifest(root).file;
   assertNshWorkspacePin(fs.readFileSync(manifest, 'utf8'));
   const cargoRoot = path.dirname(manifest);

@@ -1,9 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import {
   readNshCargoMetadata, assertNshCargoRuntime, NSH_HOST_DESKTOP_PLATFORMS, NSH_TARGET_PLATFORMS,
   equalPath, keyPath, nshCargoManifest, statements, stringValue, validateNshPlatforms,
 } from '../desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs';
+import {
+  findNshWorkspaceMember, normalizeNshWorkspaceInputs,
+} from '../desktop-add-nsh-adapter/assets/runtime/nsh_workspace_inputs.mjs';
 
 export function packageTargets({ root }) {
   const { file, metadata } = nshCargoManifest(root);
@@ -39,14 +43,9 @@ function selectedPackageTargets(targets, platforms) {
   });
 }
 
-function installedChecker(root) {
+function installedChecker(root, member) {
   const checker = 'bifang/skills/desktop-add-nsh-adapter/assets/runtime/check_nsh_toolchain.mjs';
-  const workspaceFile = path.join(root, '..', 'workspace.json');
-  const workspace = fs.lstatSync(path.join(root, '..', '.harness', 'projects'), { throwIfNoEntry: false })?.isDirectory() &&
-    fs.lstatSync(workspaceFile, { throwIfNoEntry: false })?.isFile()
-    ? JSON.parse(fs.readFileSync(workspaceFile, 'utf8')) : null;
-  const member = workspace?.repository === 'monorepo' && workspace.projects?.find(item => item.directory === path.basename(root));
-  const central = member && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u.test(member.id) &&
+  const central = typeof member?.id === 'string' && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u.test(member.id) &&
     path.posix.join('..', '.harness', 'projects', member.id, checker);
   const installed = [
     ...(central ? [central] : []),
@@ -57,17 +56,28 @@ function installedChecker(root) {
   return installed;
 }
 
-export function ship({ root, target, version, plan, stage }) {
+export function ship({ root, target, version, plan, stage, source, workspaceRoot }) {
+  const workspace = findNshWorkspaceMember(root);
+  if (workspaceRoot && !workspace) {
+    throw new Error(`NSH 打包（${path.basename(root)} / ${target}）的源码 Workspace 缺少有效成员清单 ${path.join(workspaceRoot, 'workspace.json')}`);
+  }
   const meta = readNshCargoMetadata(root);
   const member = assertNshCargoRuntime(root, meta);
-  if (stage === 'test') {
+  if (stage === 'test' || stage === 'release') {
     const backend = path.join(path.dirname(member.manifest_path), 'backend.ts');
-    if (fs.lstatSync(backend, { throwIfNoEntry: false })?.isFile() &&
-        fs.readFileSync(backend, 'utf8').includes('}).process?.env?.BIFANG_STAGE')) {
-      throw new Error('现有 NSH backend.ts 依赖 Node 进程环境，请将其接入使用 BIFANG_STAGE 编译的原生模块后再构建 test');
+    if (fs.lstatSync(backend, { throwIfNoEntry: false })?.isFile()) {
+      const binding = fs.readFileSync(backend, 'utf8');
+      if (binding.includes('}).process?.env?.BIFANG_STAGE') && /\breturn\s+['"]dev['"]\s*;/u.test(binding)) {
+        throw new Error(`现有 NSH backend.ts 依赖 Node 进程环境，缺失阶段时会回退到 dev。请接入使用 BIFANG_STAGE 编译的原生模块后再构建 ${stage}`);
+      }
     }
   }
   const selection = meta.metadata['bifang-harness'];
+  const extraInputs = selection['workspace-inputs'];
+  if (!workspace && extraInputs !== undefined) throw new Error('NSH 的 workspace-inputs 仅适用于 Monorepo 成员');
+  const workspaceInputs = workspace && normalizeNshWorkspaceInputs([
+    'workspace.json', ...normalizeNshWorkspaceInputs(extraInputs === undefined ? [] : extraInputs),
+  ]);
   const targets = selectedPackageTargets(selection['nsh-targets'], selection['target-platforms']);
   if (!targets.includes(target) || target === 'tui') throw new Error('未启用或不支持的 NSH 打包目标：' + target);
   const desktop = NSH_TARGET_PLATFORMS.desktop.includes(target);
@@ -78,19 +88,26 @@ export function ship({ root, target, version, plan, stage }) {
     throw new Error('NSH iOS 打包需要 macOS 与 Xcode');
   }
   const manifest = path.join(root, 'package.json');
-  const scripts = fs.lstatSync(manifest, { throwIfNoEntry: false })?.isFile()
-    ? JSON.parse(fs.readFileSync(manifest, 'utf8')).scripts : null;
+  const packageJson = fs.lstatSync(manifest, { throwIfNoEntry: false })?.isFile()
+    ? JSON.parse(fs.readFileSync(manifest, 'utf8')) : null;
   const script = 'package:' + target;
   const about = plan.steps.some(step => step.id === 'nsh.about');
   const manifestPath = path.relative(root, member.manifest_path).split(path.sep).join('/');
   const route = { cwd: root, target, buildOutputEnv: 'BIFANG_BUILD_OUTPUT',
     cargo: { manifestPath, buildDirectory: path.posix.dirname(manifestPath) },
+    ...(workspaceInputs ? { workspaceInputs } : {}),
     ...(about ? { notesInputs: { 'zh-CN': 'HARNESS_RELEASE_NOTES_ZH_PATH', 'en-US': 'HARNESS_RELEASE_NOTES_EN_PATH' } } : {}) };
-  if (typeof scripts?.[script] === 'string' && scripts[script].trim()) {
-    return { ...route, cargo: { ...route.cargo, buildDirectory: '.' }, command: 'pnpm', args: ['run', script] };
+  const packageScript = packageJson?.scripts?.[script];
+  if (typeof packageScript === 'string' && packageScript.trim()) {
+    const hasDependencies = ['dependencies', 'devDependencies', 'optionalDependencies']
+      .some(key => Object.keys(packageJson[key] ?? {}).length > 0);
+    const prepare = source === 'commit' && hasDependencies
+      ? { command: 'pnpm', args: ['install', '--frozen-lockfile'] } : undefined;
+    return { ...route, cargo: { ...route.cargo, buildDirectory: '.' }, command: 'pnpm', args: ['run', script],
+      ...(prepare ? { prepare } : {}) };
   }
   const selectors = desktop ? [target] : [];
-  return { ...route, command: process.execPath, args: [installedChecker(root), ...selectors, '--', 'package',
+  return { ...route, command: process.execPath, args: [installedChecker(root, workspace?.member), ...selectors, '--', 'package',
     '--target', target, '--app-version', version, '--out', '{buildOutput}'] };
 }
 
@@ -116,4 +133,34 @@ export function collectArtifacts({ route, buildOutput }) {
   }).map(entry => path.join(buildOutput, entry.name)).sort();
   if (!artifacts.length) throw new Error('本次 NSH 构建未生成 ' + route.target + ' 的可交付制品');
   return artifacts;
+}
+
+export function verifyArtifacts({ route, artifacts }, { platform = process.platform, run = spawnSync } = {}) {
+  if (route.target === 'web') return { status: 'skipped', signing: { status: 'not-applicable' } };
+  const signatureEvidence = artifacts.map(file => {
+    const artifact = path.basename(file);
+    const unrecorded = { artifact, status: 'unrecorded' };
+    if (platform !== 'darwin' || route.target !== 'macos' || !artifact.endsWith('.app')) return unrecorded;
+    const options = { encoding: 'utf8', timeout: 60_000, env: { ...process.env, LC_ALL: 'C' } };
+    const details = run('/usr/bin/codesign', ['--display', '--verbose=4', file], options);
+    if (details.error?.code === 'ENOENT') return unrecorded;
+    if (details.status !== 0) {
+      if (/code object is not signed at all/u.test(details.stderr ?? '')) return { ...unrecorded, kind: 'unsigned' };
+      throw new Error('无法读取 macOS 最终制品的签名 ' + artifact + '。' + (details.error?.message ?? details.stderr?.trim() ?? ''));
+    }
+    const checked = run('/usr/bin/codesign', ['--verify', '--deep', '--strict', file], options);
+    if (checked.status !== 0) throw new Error('macOS 最终制品签名校验失败 ' + artifact + '。' +
+      (checked.error?.message ?? checked.stderr?.trim() ?? ''));
+    const description = details.stderr ?? '';
+    const authority = /^Authority=(.+)$/mu.exec(description)?.[1];
+    const adHoc = /^Signature=adhoc$/mu.test(description);
+    const kind = adHoc ? 'ad-hoc' : authority ? 'identity' : 'unspecified';
+    return { artifact, status: 'passed', kind, ...(authority ? { authority } : {}) };
+  });
+  const checked = signatureEvidence.some(item => item.status === 'passed');
+  const complete = checked && signatureEvidence.every(item => item.status === 'passed');
+  return {
+    status: checked ? 'passed' : 'unrecorded',
+    signing: { status: complete ? 'passed' : 'unrecorded', artifacts: signatureEvidence },
+  };
 }

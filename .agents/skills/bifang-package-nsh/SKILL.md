@@ -5,7 +5,7 @@ description: 在已确认的 NSH 宿主针对桌面、移动或 Web 构建本地
 
 # NSH 目标打包
 
-NSH 的 Rust 模块在编译时读取 `BIFANG_STAGE`，向 TSX 提供本次打包使用的后端阶段。依赖 `globalThis.process` 的后端模块需先接入原生阶段值，才可构建联机 test 包。
+NSH 的 Rust 模块在编译时读取 `BIFANG_STAGE`，向 TSX 提供本次打包使用的后端阶段。旧后端模块如果依赖 `globalThis.process` 并回退到 `dev`，需先接入原生阶段值，才可构建联机 `test` 和 `release` 包。
 
 从 Harness 的 `form package` 确认本轮打包配置，按 [NSH 打包指引表单](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/references/package-form.json) 核对目标专属要求。复用匹配 Cargo pin 的 NSH CLI、项目入口及目标 SDK；接入后端时，各阶段服务地址按 [表单 Skill](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-workflow-forms/SKILL.md) 的 Workspace 共用规则确定，并核对 `backend.config.json` 与 `nsh.json` 网络权限一致。完成直接相关的测试，按 [随附工具指南的 Packaging 小节](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/references/tooling.md#packaging) 核对具体参数。
 
@@ -15,6 +15,10 @@ NSH 的 Rust 模块在编译时读取 `BIFANG_STAGE`，向 TSX 提供本次打�
 
 对发布候选，解析所选成员的标签到完整提交，使用该提交的文件树。先从该版本的 Workspace 登记、Cargo 清单和项目构建脚本确定输入。完整检出或暂存指定路径时，保持成员与外部 Cargo `path` 依赖的相对位置，一并恢复用到的共享资源、资源生成脚本、Workspace Cargo 配置及受管状态。集中布局的状态位于 `.harness/projects/<成员 ID>/`，旧标签可使用成员目录的 `.harness/`。构建脚本若比较历史标签，还需保留它读取的标签与提交历史。在还原目录运行 `cargo metadata --format-version 1`，核对应用及本地依赖的 `manifest_path`，再从该目录运行项目构建入口。锁文件按项目既有策略处理。
 
+## 从本地提交构建
+
+运行 `build --root <Workspace> --project <成员 ID> --local nsh.package --commit <SHA> --stage release --target <目标>` 预览。构建使用该提交的文件树和 `release` 阶段配置，沿用同样的输入、工具链和制品收集规则。本地提交快照包含已提交文件。自定义 `package:<目标>` 声明了 Node 依赖时，Harness 先按提交中的锁文件执行 `pnpm install --frozen-lockfile`。使用 Git 历史或其他外部输入的自定义脚本须通过自己已登记的入口准备这些输入。
+
 ## 构建与收集
 
 Harness 为本次调用分配空输出目录，执行构建，收集符合目标的交付文件或目录，并生成交付清单。验收和交付采用 Harness 返回的路径与摘要。已启用的制品 E2E 从 `BIFANG_ARTIFACTS` 读取本次产物的路径数组。
@@ -22,6 +26,20 @@ Harness 为本次调用分配空输出目录，执行构建，收集符合目标
 默认命令通过项目已安装的 `check_nsh_toolchain.mjs` 运行 `nsh package --target <目标> --app-version <版本> --out <本次输出目录>`。该入口检查 Cargo pin、CLI 版本并定位扁平或嵌套的 Mixed 应用。Harness 在打包前严格读取并应用宿主全局 Cargo 配置，按脚本指定的清单与构建目录核对同一共享目标路径，再仅将已核对的宿主路径透传给 NSH CLI（因 `nsh` CLI 未读取 `config.toml` 时会回退本地 `target/`）。暂存标签源码时也执行这项检查。
 
 已有资源准备、签名或公证步骤的成员，在成员根 `package.json` 用 `package:<目标>` 指向项目打包脚本。例如 `package:android` 存在时，Harness 在成员根执行 `pnpm run package:android`。脚本及其子进程须严格沿用 Harness 传入的宿主全局 Cargo 配置，严禁私自修改 `CARGO_TARGET_DIR`、`--target-dir` 或项目 `.cargo/config(.toml)` 中的构建目录。脚本从 `BIFANG_BUILD_OUTPUT` 读取本次输出目录，把最终交付件放在其顶层。可将这个路径传给包装器的 `--out`，也可将已签名的成品从原生工具目录复制过来。项目签名材料和口令使用项目原有凭据入口。
+
+### Workspace 根级构建输入
+
+Monorepo 成员默认声明 `workspace.json`。若共享 crate 的 `include_str!` 或打包脚本还需要根级文件，在成员的 `bifang-harness` Cargo 元数据表中声明 `workspace-inputs = ["assets/build-profile.json"]`。这些路径相对于 Workspace 根目录，文件须来自选定源码。Harness 校验源码并通过 `BIFANG_WORKSPACE_INPUTS` 传入路径 JSON 数组。受管 NSH checker 会在启动 Cargo 或 NSH 前校验输入。独立项目没有 Workspace 清单要求。
+
+若自定义脚本裁剪出第二份 Workspace，在复制常规源码之后、第一次调用 Cargo 或 NSH 之前，从所选源码导入受管的 `nsh_workspace_inputs.mjs`，并将实际暂存根目录传给 `prepareNshWorkspaceInputs`。以下导入路径适用于 ID 为 `example` 且脚本位于 `scripts/` 的成员。
+
+```js
+import { prepareNshWorkspaceInputs } from '../../.harness/projects/example/bifang/skills/desktop-add-nsh-adapter/assets/runtime/nsh_workspace_inputs.mjs';
+
+prepareNshWorkspaceInputs({ sourceWorkspace, stagedWorkspace, member: 'example', target });
+```
+
+成员单独保存受管层时，从成员 `.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime/` 导入。旧版非集中包装器的文件位于成员 `.agents/skills/desktop-add-nsh-adapter/scripts/`。辅助函数将遗漏的普通文件补入暂存目录，保持相对位置和原内容，拒绝缺失的源码、非普通文件和内容已改变的暂存副本。已有自定义脚本需更新所用 NSH 能力并接入该入口，才能检查它们自行创建的暂存目录。只使用 Harness 提供的源码时，`stagedWorkspace` 可以省略。
 
 需要 Linux 安装包时，项目脚本可传 `--format deb` 或 `--format rpm` 给 NSH 0.8.0 的打包入口。Mac App Store 交付用 `--format pkg`，同时提供 `--sign`、`--profile` 和 `--installer-sign`，并在应用配置中声明沙箱、App Store 类别与图标。[官方打包指南](https://github.com/longbridge/nsh/blob/v0.8.0/skills/nsh/references/tooling.md#packaging)
 
@@ -37,6 +55,6 @@ Harness 为本次调用分配空输出目录，执行构建，收集符合目标
 
 NSH TUI 通过运行和测试完成终端交互验收。当前固定版本的 `nsh package` 不提供 TUI 目标。[终端 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-tui/SKILL.md)
 
-将制品摘要、发布提交、目标和实际核验结果记入交付记录。设备 E2E 启用时，把安装、启动及所选场景的实际观察与同一制品摘要和设备关联；尚未执行时记为待验，用户选择跳过时记为跳过并保留已确认的原因与剩余风险。
+将制品摘要、源码提交、目标和实际核验结果记入交付记录。macOS 宿主会对 Harness 最终收集的 `.app` 副本检查签名并记录签名类型和可用的签名身份。仅交付其他格式时，签名状态按未验证记录。设备 E2E 启用时，把安装、启动及所选场景的实际观察与同一制品摘要和设备关联；尚未执行时记为待验，用户选择跳过时记为跳过并保留已确认的原因与剩余风险。
 
 已有项目可沿用原来位于 `.agents/skills/desktop-add-nsh-adapter/scripts/` 的运行时包装器。桌面与移动或 Web 共存时，按项目契约隔离桌面窗口、权限和 URL Scheme，再复核实际包内配置。
