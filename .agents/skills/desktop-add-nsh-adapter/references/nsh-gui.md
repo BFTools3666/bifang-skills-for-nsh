@@ -12,7 +12,7 @@ desktop 子目标使用左侧栏和固定多窗口，并处理九字段桌面 pr
 
 desktop/mobile/Web 的设置页共用一致的页面宽度、节奏与语义控件：语言和主题分成有标题、说明的卡片区域，用 `nsh/base` 单选组呈现当前选择、键盘焦点及切换状态。桌面关于页按联系信息、更新日志和免责声明分区，保留多段声明与双语内容；更新日志通过 `Collapsible` 展开，按钮对辅助技术公开展开状态。桌面赞助页按项目已有品牌资料、档位与支付媒体生成，档位突出插图、名称、价格和权益；内容宽度扣除侧栏及滚动容器内边距，随窗口在一至三列回流，二维码在窄窗口不被裁切。三页的字号、间距、圆角和断点由共用 Token 控制，不在页面里散布独立常数；生成的文案、作者、金额与媒体只取当前项目已确认资料，不把示例项目内容写入模板。
 
-桌面多窗口与菜单使用官方 `nsh/desktop`。应用菜单声明项目动作，标准菜单项和退出项由 NSH 按平台补齐。托盘关闭隐藏由 `WindowRef` 与 `Tray` 接线，单实例和 URL Scheme 由官方应用配置注册。各窗口独立关闭，无托盘时 `application.quitMode = lastWindowClosed`，有托盘时 `explicit` 并通过 `Application.quit()` 退出；再次启动用官方 `reopen` 事件恢复窗口。深链接只消费固定恢复 URL 并聚焦。多窗口事件若读取标题栏或窗口状态，在渲染时取得目标窗口引用，再在回调中读取。初始化用真实 Rust/NSH 测试及对应目标宿主验证。终端以 `platform.idiom === "terminal"` 进入紧凑布局，按项目官方 `nsh-design-guides` 检查键盘操作和 Cell 布局。[多窗口 API](https://github.com/longbridge/nsh/blob/v0.8.0/website/modules/nsh-desktop.md#window) · [菜单补齐](https://github.com/longbridge/nsh/blob/v0.8.0/website/modules/nsh-desktop.md#standard-menus)
+桌面多窗口与菜单使用官方 `nsh/desktop`。应用菜单声明项目动作，标准菜单项和退出项由 NSH 按平台补齐。托盘关闭隐藏由 `WindowRef` 与 `Tray` 接线，单实例和 URL Scheme 由官方应用配置注册。各窗口独立关闭，无托盘时 `application.quitMode = lastWindowClosed`，有托盘时 `explicit` 并通过 `Application.quit()` 退出；再次启动用官方 `reopen` 事件恢复窗口。深链接只消费固定恢复 URL 并聚焦。多窗口事件若读取标题栏或窗口状态，在渲染时取得目标窗口引用，再在回调中读取。初始化用真实 Rust/NSH 测试及对应目标宿主验证。终端以 `platform.idiom === "terminal"` 进入紧凑布局，按项目官方 `nsh-design-guides` 检查键盘操作和 Cell 布局。[多窗口 API](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-desktop.md#window) · [菜单补齐](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-desktop.md#standard-menus)
 
 ## 桌面持续动态效果
 
@@ -27,4 +27,4 @@ desktop/mobile/Web 的设置页共用一致的页面宽度、节奏与语义控�
 | 系统交互 | 桌面 `Window`、`Menu`、`Tray`，以及 `Picker`、`Clipboard`、`Notifications` | 核对对应系统的权限、支持的数据格式和真实签名要求。中性模板的未选能力保持关闭。 |
 | 原生移动导航 | `nsh/mobile` 的 `TabBar` | 适用于请求系统样式的 iOS/Android 界面。迁移前验证安全区、图标、选中态和辅助技术。现有带品牌的底栏继续使用语义按钮。 |
 
-NSH 的 updater 只用于用户批准的在线更新任务，离线更新日志继续读随包发布的资源。[NSH 模块索引](https://github.com/longbridge/nsh/blob/v0.8.0/website/modules/index.md) · [NSH 语言](https://github.com/longbridge/nsh/blob/v0.8.0/website/modules/nsh-i18n.md) · [NSH 移动模块](https://github.com/longbridge/nsh/blob/v0.8.0/website/modules/nsh-mobile.md)
+NSH 的 updater 只用于用户批准的在线更新任务，离线更新日志继续读随包发布的资源。[NSH 模块索引](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/index.md) · [NSH 语言](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-i18n.md) · [NSH 移动模块](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-mobile.md)

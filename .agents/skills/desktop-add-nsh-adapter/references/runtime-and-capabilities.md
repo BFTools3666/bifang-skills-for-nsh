@@ -1,10 +1,10 @@
 # NSH 运行时、目标与生态
 
-2026-12-02 核对正式 v0.8.0。Cargo 固定提交 `9a8afffa70042b74600217e0862ae7e364635e61`，CLI 的 `nsh --version` 应返回 `nsh 0.8.0 (9a8afff)`。采用官方安装器时，用 `NSH_VERSION=v0.8.0` 选择发行版，用同版 CLI 的 `nsh component list` 核对宿主运行时。上游声明 Rust 1.97，Harness 新项目声明 Rust 1.100.0 并使用标准 Cargo 与已配置的全局 target。[机器版本策略](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs) · [正式发行](https://github.com/longbridge/nsh/releases/tag/v0.8.0) · [安装与组件](https://github.com/longbridge/nsh/blob/v0.8.0/website/docs/installation.md)
+2026-12-04 核对正式 v0.8.1。Cargo 固定提交 `98b97b1cca7ee1a316e22747458d11c112b44c47`，CLI 的 `nsh --version` 应返回 `nsh 0.8.1 (98b97b1)`。采用官方安装器时，用 `NSH_VERSION=v0.8.1` 选择发行版，用同版 CLI 的 `nsh component list` 核对已安装的目标运行时。上游声明 Rust 1.97，Harness 新项目声明 Rust 1.100.0 并使用标准 Cargo 与已配置的全局 target。[机器版本策略](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs) · [正式发行](https://github.com/longbridge/nsh/releases/tag/v0.8.1) · [安装与组件](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/installation.md)
 
 根 Cargo 声明 `interfaces = ["nsh"]`、`nsh-targets` 和具体 `target-platforms`。受管入口检查所有直接 NSH 依赖的版本和提交，以及本机 CLI。旧工程在自己的项目完成迁移后再运行 Harness 开发、工程升级或构建。既有项目的 Cargo、界面和应用身份由下游维护。
 
-## 0.8.0 原生能力
+## 0.8 系列原生能力
 
 | 场景 | 上游变化和项目核对项 |
 | --- | --- |
@@ -13,17 +13,17 @@
 | 桌面 | 官方应用菜单补齐平台标准菜单项。需要操作发起事件的窗口时，在渲染阶段取得 `currentWindow()`，在回调中使用该引用的 `titleBar()` 或 `state()`。 |
 | 构建与分发 | `nsh build` 对未解析导入报错，发布 runner 按使用的组件选择 `nsh/base` 部件。Linux 支持 `.deb`、`.rpm`，Mac App Store 支持 `.pkg`。 |
 
-[0.7.2 到 0.8.0 的源码差异](https://github.com/longbridge/nsh/compare/v0.7.2...v0.8.0) · [桌面 API](https://github.com/longbridge/nsh/blob/v0.8.0/website/modules/nsh-desktop.md) · [本地化 API](https://github.com/longbridge/nsh/blob/v0.8.0/website/modules/nsh-i18n.md) · [TSX 文本规则](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/references/tsx.md#text)
+[0.7.2 到 0.8.0 的源码差异](https://github.com/longbridge/nsh/compare/v0.7.2...v0.8.0) · [桌面 API](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-desktop.md) · [本地化 API](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-i18n.md) · [TSX 文本规则](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/references/tsx.md#text)
 
 ## Mixed 与官方扩展
 
 所有模板目标共用 TSX UI、窄 Rust native module 和共享 Rust core。`<project-id>_nsh/nsh.json` 的 `rust: "."` 指向自身 Cargo 清单，`App.tsx` 为 Mixed 模式入口。桥接 crate 只直接依赖共享 core 和 `nsh-core`。官方 runner 提供 `nsh/base`、其他运行时模块及所需平台宿主。[官方 Mixed 指南](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/references/mixed.md)
 
-官方 `nsh init --template mixed` 默认把 Rust 扩展放在 `ext/<name>-native/`，通过 `nsh.json.dependencies` 的 path 接入。Harness 的 workspace 成员布局用于共享 core。增加可复用扩展时使用官方 `nshm` 和 `#[native_module]`。`nsh add`、`nsh upgrade`、`nsh remove` 管理依赖和 `nsh.lock`。CLI 支持读取扩展从 workspace 继承的版本与 `nsh-core` 约束。外部模块按项目依赖准入选择、声明和锁定。[nshm](https://github.com/longbridge/nsh/blob/v0.8.0/website/docs/nshm.md)
+官方 `nsh init --template mixed` 默认把 Rust 扩展放在 `ext/<name>-native/`，通过 `nsh.json.dependencies` 的 path 接入。Harness 的 workspace 成员布局用于共享 core。增加可复用扩展时使用官方 `nshm` 和 `#[native_module]`。`nsh add`、`nsh upgrade`、`nsh remove` 管理依赖和 `nsh.lock`。CLI 支持读取扩展从 workspace 继承的版本与 `nsh-core` 约束。外部模块按项目依赖准入选择、声明和锁定。[nshm](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/nshm.md)
 
-`nsh-extra` 的 camera、location、photos、push、speech 和 share 都是按需启用的官方模块。选用时核对 feature、目标系统和权限，并与 NSH 运行时保持同版。[官方扩展](https://github.com/longbridge/nsh/blob/v0.8.0/website/docs/nshm.md#nsh-extra)
+`nsh-extra` 的 camera、location、photos、push、speech 和 share 都是按需启用的官方模块。选用时核对 feature、目标系统和权限，并与 NSH 运行时保持同版。[官方扩展](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/nshm.md#nsh-extra)
 
-Harness 按已选目标在下游 `.harness/bifang/skills/` 安装同版官方开发 Skill、所需的设计指南及其引用和 Apache 许可证。直接调用生成器时，随附的官方资料位于项目 `.agents/skills/`。[nsh Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/SKILL.md) · [设计指南 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh-design-guides/SKILL.md)
+Harness 按已选目标在下游 `.harness/bifang/skills/` 安装与 v0.8.1 上游标签逐文件一致的官方开发 Skill、设计指南及所需引用和 Apache 许可证。直接调用生成器时，随附的官方资料位于项目 `.agents/skills/`。[nsh Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/SKILL.md) · [设计指南 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh-design-guides/SKILL.md)
 
 ## 目标与宿主
 
@@ -34,11 +34,11 @@ Harness 按已选目标在下游 `.harness/bifang/skills/` 安装同版官方开
 | web | Web | `nsh run --target web`；`nsh package --target web` 生成完整静态站点 |
 | tui | Windows、macOS、Linux 终端 | `nsh run --target tui`、精确测试文件的 `nsh test --target tui` |
 
-用 `platform.idiom === "terminal"` 区分终端。TUI 使用共享 core、键盘焦点和 Cell 布局，`platform.os` 仍表示宿主系统。[TUI 指南](https://github.com/longbridge/nsh/blob/v0.8.0/website/docs/tui.md)
+用 `platform.idiom === "terminal"` 区分终端。TUI 使用共享 core、键盘焦点和 Cell 布局，`platform.os` 仍表示宿主系统。[TUI 指南](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/tui.md)
 
-随附的 Linux 运行时要求 glibc 2.39 和 GTK 4.14 或更高版本。Mixed 桌面宿主构建使用 GTK 4 和 Graphene 开发库、Clang 与 libclang。启用 WebView 时还需 WebKitGTK 6.0。Debian 13 的开发包包含 `libgtk-4-dev`、`libclang-dev`，WebView 再加 `libwebkitgtk-6.0-dev`。定位构建失败时用 `pkg-config` 核对对应的 `gtk4`、`graphene-gobject-1.0` 与 `webkitgtk-6.0`。[Linux 前置条件](https://github.com/longbridge/nsh/blob/v0.8.0/website/docs/installation.md#platform-tools)
+随附的 Linux 运行时要求 glibc 2.39 和 GTK 4.14 或更高版本。Mixed 桌面宿主构建使用 GTK 4 和 Graphene 开发库、Clang 与 libclang。启用 WebView 时还需 WebKitGTK 6.0。Debian 13 的开发包包含 `libgtk-4-dev`、`libclang-dev`，WebView 再加 `libwebkitgtk-6.0-dev`。定位构建失败时用 `pkg-config` 核对对应的 `gtk4`、`graphene-gobject-1.0` 与 `webkitgtk-6.0`。[Linux 前置条件](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/installation.md#platform-tools)
 
-官方 CLI 根据 `Sound`、`AudioPlayer`、`Video` 的实际使用启用媒体支持。Linux 声音后端在运行时动态加载 GStreamer，启用媒体时按组件核对运行库。Windows 由官方 runner 按需启用 Media Foundation。Linux 打包前核对由展示名派生的可执行文件名，避开包内的 `nsh/` 资源目录名。[Linux Cargo features](https://github.com/longbridge/nsh/blob/v0.8.0/crates/nsh-platform-linux/Cargo.toml) · [发布 runner](https://github.com/longbridge/nsh/blob/v0.8.0/skills/nsh/references/tooling.md#packaging)
+官方 CLI 根据 `Sound`、`AudioPlayer`、`Video` 的实际使用启用媒体支持。Linux 声音后端在运行时动态加载 GStreamer，启用媒体时按组件核对运行库。Windows 由官方 runner 按需启用 Media Foundation。Linux 打包前核对由展示名派生的可执行文件名，避开包内的 `nsh/` 资源目录名。[Linux Cargo features](https://github.com/longbridge/nsh/blob/v0.8.1/crates/nsh-platform-linux/Cargo.toml) · [发布 runner](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh/references/tooling.md#packaging)
 
 ## 官方能力优先
 
@@ -53,16 +53,22 @@ Harness 按已选目标在下游 `.harness/bifang/skills/` 安装同版官方开
 | 移动导航 | 当前主题底栏基于官方语义 Button 和 safeArea；产品要求系统导航时用 `nsh/mobile` TabBar，验证安全区和选中态。 |
 | 在线更新 | 独立授权后用 `nsh/updater`，核对渠道、签名和权限。离线更新日志继续用随包资源，不访问网络。 |
 
-NSH 0.8.0 会在隐式主窗口关闭时退出应用，各 `<Window>` 场景仍独立管理。模板无托盘时用 `application.quitMode: "lastWindowClosed"` 明确最后一窗关闭退出的策略。有托盘时用 `"explicit"`，主窗关闭隐藏，由菜单调用 `Application.quit()`。`Application.on("reopen")` 负责再次启动或 Dock 恢复窗口。[桌面生命周期](https://github.com/longbridge/nsh/blob/v0.8.0/website/modules/nsh-desktop.md#quitting)
+NSH 从 0.8.0 起会在隐式主窗口关闭时退出应用，各 `<Window>` 场景仍独立管理。模板无托盘时用 `application.quitMode: "lastWindowClosed"` 明确最后一窗关闭退出的策略。有托盘时用 `"explicit"`，主窗关闭隐藏，由菜单调用 `Application.quit()`。`Application.on("reopen")` 负责再次启动或 Dock 恢复窗口。[桌面生命周期](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-desktop.md#quitting)
 
 自启、通知和 OS 全局快捷键在中性 profile 固定关闭，后续产品按需求接入官方 Application、Notifications、GlobalShortcut，并在真实宿主验证。移动状态栏使用 `statusBar.foreground: "auto"` 和 `capabilities.statusBar`。组合工程的移动/Web 构建副本移除 `window`、`application`、windows/application 权限、singleInstance 与模板恢复协议，保留产品自有配置；不修改原工程。
 
-## 0.8.0 迁移检查
+## 升级到 0.8.1
 
-- 在原项目同步升级 CLI、直接 NSH crate 的 Cargo 版本和 Git revision，并更新 Cargo 锁文件。使用 nshm 时同步核对扩展兼容范围与 `nsh.lock`。
+0.8.1 是兼容 0.8.0 公开 API 的修复版本。此次修复涉及窗口关闭时释放内容、菜单的键盘与指针交互、移动端图片加载，以及 CLI 在依赖命令失败时保留 UTF-16 配置。[官方变更](https://github.com/longbridge/nsh/releases/tag/v0.8.1)
+
+- 在原项目同步升级 CLI、目标运行时组件和直接 NSH crate 的 Cargo 版本及 Git revision，更新项目的 Cargo 锁文件。使用 nshm 时核对扩展的兼容范围，并更新已有的 `nsh.lock`。[扩展和锁文件](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/nshm.md)
+- 用项目入口执行 `nsh:check`、`nsh:build` 和受影响的场景测试，再继续 Harness 工程升级。用到菜单、模态框或原生移动导航时，按所选目标核对焦点、关闭与切换行为。
+
+### 从 0.8.0 之前的版本迁移
+
 - 用到登录会话时改用官方 `nsh-oauth2`。原 `nsh/mobile` 的 `SegmentedControl`、`Switch` 和 `DateTimePicker` 改用官方 `nsh-system-controls`，`Share` 改用 `nsh-extra` 的 `share` feature。按实际调用安装这些模块。
 - Rust 元素使用 `NavStack`、`NavPage`、`Dialog`。弹出系统警告的请求类型改用 `AlertDialogRequest`。原生全局 `WebSocket` 用到时声明 `websocket` feature。
-- 核对隐式窗口关闭行为及显式退出策略。使用 `assets!` 时确保目录存在，去除无解析目标的导入。完成项目的 `nsh:check`、`nsh:build` 和受影响的场景测试再继续 Harness 工程升级。
+- 核对隐式窗口关闭行为及显式退出策略。使用 `assets!` 时确保目录存在，去除无解析目标的导入。
 - 0.6 或更早的项目先核对 0.7 的 API 变更。[0.7.0 变更](https://github.com/longbridge/nsh/releases/tag/v0.7.0#breaking-changes) · [0.8.0 变更](https://github.com/longbridge/nsh/releases/tag/v0.8.0#breaking-changes)
 
 ## 定向测试
@@ -91,7 +97,7 @@ npm run nsh:test:tui -- --test <project-id>_nsh/App.test.tsx
 
 ## 初始化身份与 iOS 头文件
 
-受管 iOS 开发命令通过 `xcrun --sdk iphonesimulator --show-sdk-path` 向 QuickJS bindgen 提供模拟器 SDK，按宿主使用 Apple Silicon 或 Intel 的 Rust 目标。通过同一工具链入口打包时按所选目标使用模拟器或设备 SDK。官方 Intel 分发只提供模拟器与 Mac Catalyst 运行时。显式设置的 bindgen 参数优先。[官方 iOS 组件](https://github.com/longbridge/nsh/blob/v0.8.0/website/docs/installation.md#components)
+受管 iOS 开发命令通过 `xcrun --sdk iphonesimulator --show-sdk-path` 向 QuickJS bindgen 提供模拟器 SDK，按宿主使用 Apple Silicon 或 Intel 的 Rust 目标。通过同一工具链入口打包时按所选目标使用模拟器或设备 SDK。官方 Intel 分发只提供模拟器与 Mac Catalyst 运行时。显式设置的 bindgen 参数优先。[官方 iOS 组件](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/installation.md#components)
 
 初始化派生的应用 ID 供工程试用。产品明确发布身份后，在 `nsh.json` 登记受控的反向域名 ID、应用图标和渠道 build 编号。项目版本门禁同步 Cargo 和 `nsh.json` 的版本。关于页通过 `appInfo().version` 读取运行时版本。
 
