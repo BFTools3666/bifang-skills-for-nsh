@@ -94,8 +94,19 @@ export function renderBackend({ root, baseUrls }) {
     files.push({ path: path.posix.join(app, backendModule),
       content: source.replace(pattern, (_, head, _body, tail) => head + JSON.stringify(baseUrls, null, 2) + tail) });
   }
+  const previous = inspectBackend({ root })?.baseUrls ?? {};
+  const previousKeys = new Set(backendHttpGrants(previous).map(grant => JSON.stringify(grant)));
   const config = JSON.parse(fs.readFileSync(path.join(root, app, appMarker), 'utf8'));
-  config.capabilities = { ...config.capabilities, network: { ...config.capabilities?.network, http: backendHttpGrants(baseUrls) } };
+  const existingGrants = Array.isArray(config.capabilities?.network?.http) ? config.capabilities.network.http : [];
+  const merged = new Map();
+  for (const grant of existingGrants) {
+    const key = JSON.stringify(grant);
+    if (!previousKeys.has(key)) merged.set(key, grant);
+  }
+  for (const grant of backendHttpGrants(baseUrls)) {
+    merged.set(JSON.stringify(grant), grant);
+  }
+  config.capabilities = { ...config.capabilities, network: { ...config.capabilities?.network, http: [...merged.values()] } };
   files.push({ path: path.posix.join(app, appMarker), content: JSON.stringify(config, null, 2) + '\n' });
   return files;
 }
