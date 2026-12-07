@@ -4,7 +4,7 @@
 
 desktop、mobile、Web 图形目标先应用 `ui.foundation` 共用基座。三类目标均使用 Mixed 模式：TSX 组件、NSH `nsh/base` 语义控件、reactive signal 和 Rust native module；共享业务规则留在 Rust core。颜色、字号、间距和断点集中在 TSX Token。TSX 是 NSH 自有运行时，不套用 Tauri CSS、Mantine、React hooks 合同。
 
-项目的可复用 UI 控件应包装对应的 `nsh/base` 元素，以其公开部件和状态应用项目 Token，保留原生焦点、键盘和可访问语义。自定义按钮内的可见文案用 `<Text>` 包裹，有 `label` 属性的控件用其公开属性。[官方设计指南](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh-design-guides/references/design-guides.md) · [TSX 文本规则](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/references/tsx.md#text)
+项目的可复用 UI 控件应包装对应的 `nsh/base` 元素，以其公开部件和状态应用项目 Token，保留原生焦点、键盘和可访问语义。自定义按钮内的可见文案用 `<Text>` 包裹，有 `label` 属性的控件用其公开属性。[官方设计指南](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh-design-guides/references/design-guides.md) · [TSX 文本规则](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh/references/tsx.md#text)
 
 TSX 根组件拥有页面会话，切页保留，退出重置；语言与三态主题使用独立 NSH Storage 偏好，desktop 详细侧栏折叠另存偏好，失败须可见。系统语言来自 `locale()`，用户选择优先，中文/英文和未知语言回退完整。界面及条件支持页文字进入 `locales/`，直接使用 `nsh/i18n` 的 `t`；`nsh check` 生成翻译类型并校验各语言文案。每个 surface 通过 `setLocale` 同步语言与 Intl，窗口订阅同一偏好。异步 core 状态使用官方 `resource` 的 loading/value/error 和生命周期。控件自身拥有动作，周围容器不代理点击。
 

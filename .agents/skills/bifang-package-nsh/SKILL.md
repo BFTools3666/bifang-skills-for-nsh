@@ -7,7 +7,7 @@ description: 在已确认的 NSH 宿主针对桌面、移动或 Web 构建本地
 
 NSH 的 Rust 模块在编译时读取 `BIFANG_STAGE`，向 TSX 提供本次打包使用的后端阶段。旧后端模块如果依赖 `globalThis.process` 并回退到 `dev`，需先接入原生阶段值，才可构建联机 `test` 和 `release` 包。
 
-从 Harness 的 `form package` 确认本轮打包配置，按 [NSH 打包指引表单](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/references/package-form.json) 核对目标专属要求。复用匹配 Cargo pin 的 NSH CLI、项目入口及目标 SDK；接入后端时，各阶段服务地址按 [表单 Skill](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-workflow-forms/SKILL.md) 的 Workspace 共用规则确定，并核对 `backend.config.json` 与 `nsh.json` 网络权限一致。完成直接相关的测试，按 [随附工具指南的 Packaging 小节](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/references/tooling.md#packaging) 核对具体参数。
+从 Harness 的 `form package` 确认本轮打包配置，按 [NSH 打包指引表单](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/references/package-form.json) 核对目标专属要求。复用匹配 Cargo pin 的 NSH CLI、项目入口及目标 SDK；接入后端时，各阶段服务地址按 [表单 Skill](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-workflow-forms/SKILL.md) 的 Workspace 共用规则确定，并核对 `backend.config.json` 与 `nsh.json` 网络权限一致。完成直接相关的测试，按 [官方工具指南的 Packaging 小节](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh/references/tooling.md#packaging) 核对具体参数。
 
 ## 从发布标签构建
 
@@ -39,7 +39,7 @@ import { prepareNshWorkspaceInputs } from '../../.harness/projects/example/bifan
 prepareNshWorkspaceInputs({ sourceWorkspace, stagedWorkspace, member: 'example', target });
 ```
 
-成员单独保存受管层时，从成员 `.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime/` 导入。旧版非集中包装器的文件位于成员 `.agents/skills/desktop-add-nsh-adapter/scripts/`。辅助函数将遗漏的普通文件补入暂存目录，保持相对位置和原内容，拒绝缺失的源码、非普通文件和内容已改变的暂存副本。已有自定义脚本需更新所用 NSH 能力并接入该入口，才能检查它们自行创建的暂存目录。只使用 Harness 提供的源码时，`stagedWorkspace` 可以省略。
+成员单独保存受管层时，从成员 `.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime/` 导入。直接调用生成器、未使用受管层时，运行脚本位于成员 `.agents/skills/desktop-add-nsh-adapter/scripts/`。辅助函数将遗漏的普通文件补入暂存目录，保持相对位置和原内容，拒绝缺失的源码、非普通文件和内容已改变的暂存副本。已有自定义脚本需更新所用 NSH 能力并接入该入口，才能检查它们自行创建的暂存目录。只使用 Harness 提供的源码时，`stagedWorkspace` 可以省略。
 
 需要 Linux 安装包时，项目脚本可传 `--format deb` 或 `--format rpm` 给 NSH 0.8.1 的打包入口。Mac App Store 交付用 `--format pkg`，同时提供 `--sign`、`--profile` 和 `--installer-sign`，并在应用配置中声明沙箱、App Store 类别与图标。[官方打包指南](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh/references/tooling.md#packaging)
 

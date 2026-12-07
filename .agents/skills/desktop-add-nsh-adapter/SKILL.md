@@ -1,13 +1,13 @@
 ---
 name: desktop-add-nsh-adapter
-description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web 或 TUI 时使用。由完整能力计划选择目标，生成 Rust Core 边界、TSX 入口、官方指南和定向验证脚本。
+description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web 或 TUI 时使用。由完整能力计划选择目标，生成 Rust Core 边界、TSX 入口和定向验证脚本。
 ---
 
 # 接入 NSH Mixed 适配器
 
 Harness 入口 `load --select nsh.adapter`。从 Harness 的创建详情表单确认各成员的共用配置和本包提供的 NSH 目标、平台及可生成的桌面功能。系统托盘可按选择接入。桌面开机启动在后续开发中按目标平台实现。
 
-先读 [受管运行时](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)。改已有 NSH 工程时从当前 Cargo metadata、`nsh.json` 和实际应用入口取事实，按 `nsh.develop` 和命中的目标维护。以下生成工具用于具有中性 core 的工作区。
+先读 [受管运行时](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)。改已有 NSH 工程时从当前 Cargo metadata、`nsh.json` 和实际应用入口取事实，按官方 `nsh` Skill 和命中的目标维护。以下生成工具用于具有中性 core 的工作区。
 
 1. 用 [NSH Rust 工作区](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-rust-core/SKILL.md) 建立或确认目标项目根。生成器要求真实工作区根、无接口的同名 core member，以及公开异步 `scaffold_status()`。Cargo 的 `project-id` 和 `target-platforms` 必须与已确认参数一致。
 2. 从 Harness 取得完整能力计划，其中至少选择一个 `nsh.desktop`、`nsh.mobile`、`nsh.web`、`nsh.tui`。适配器使用 Harness 为 NSH 成员保存的 `adapterOptions.nsh` 配置侧栏和后端。Harness 派发已选 Logo，并为关于页或赞助页默认直接使用内置毕方品牌资料预设，NSH 将它们放入运行时资源。接入同次创建的 Go 服务时，各目标（含移动端）开发地址默认直接使用 `http://127.0.0.1:8080`。如需真机转发地址可在后续开发中调整。各发布阶段的地址按目标部署环境配置，通过 PR 合入后发布。
@@ -17,7 +17,7 @@ Harness 入口 `load --select nsh.adapter`。从 Harness 的创建详情表单�
    node <本-Skill-目录>/scripts/add_nsh_adapter.mjs --root <项目根> --options <身份.json> --plan <能力计划.json>
    ```
 
-   工具会合入 Cargo 和项目脚本，生成所选目标的 Mixed `App.tsx`、窄 native module 和配置。写入前检查已有文件和冲突，保留 core。项目本地获得对应版本的两份官方 Skills、许可证与运行脚本。
+   工具会合入 Cargo 和项目脚本，生成所选目标的 Mixed `App.tsx`、窄 native module 和配置。写入前检查已有文件和冲突，保留 core。项目本地获得运行脚本；官方 `nsh` 与 `nsh-design-guides` Skill 按受管运行时说明安装。
 4. 图形目标读取 [NSH 图形标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/nsh-gui.md)。按本次目标和 `nsh.verify` 验证真实应用；独立打包进入 `nsh.package`。
 
 接入后端时，NSH 应用目录会生成 `backend.ts`，并在 `nsh.json` 声明对应的 HTTP 协议、主机、端口和 API 路径。业务可通过 `requestBackend` 调用相对 API 路径。NSH Web 仍需由服务端允许浏览器来源，接入同次创建的 Go 服务时使用 `http://127.0.0.1:8790` 开发来源。发布前按部署环境一起调整应用地址和网络权限。

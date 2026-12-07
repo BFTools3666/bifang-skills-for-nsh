@@ -189,24 +189,11 @@ test('supported NSH targets use only the released v0.8.1 runtime and scripts', (
   }
 });
 
-test('the direct generator bundles the offline official guides and their local Markdown references', () => {
+test('the direct generator leaves the official NSH skills to their upstream install', () => {
   const files = renderNshAdapterFiles({ ...base, targetPlatforms: ['macos'], nshTargets: ['desktop'], profile });
-  const skills = '.agents/skills/';
-  for (const [name, guide] of [['nsh', 'coding-guides'], ['nsh-design-guides', 'design-guides']]) {
-    const directory = skills + name + '/';
-    assert.ok(files.has(directory + 'LICENSE-APACHE'));
-    assert.ok(files.has(directory + 'UPSTREAM.md'));
-    assert.ok(files.has(directory + 'references/' + guide + '.md'));
-    for (const [file, bytes] of files) {
-      if (!file.startsWith(directory) || !file.endsWith('.md')) continue;
-      for (const [, href] of bytes.toString('utf8').matchAll(/\]\(([^()\s]+)\)/gu)) {
-        if (/^(?:#|\/|[a-z][a-z0-9+.-]*:)/iu.test(href)) continue;
-        const target = path.posix.join(path.posix.dirname(file), href.split('#')[0]);
-        assert.ok(files.has(target), file + ' → ' + href);
-      }
-    }
+  for (const name of ['nsh', 'nsh-design-guides']) {
+    assert.ok(![...files.keys()].some(file => file.startsWith('.agents/skills/' + name + '/')), name);
   }
-  assert.match(files.get(skills + 'nsh/references/rust.md').toString(), /^## Extending a Rust app with TSX$/mu);
 });
 
 /** 直接调用各生成入口也拒绝不受支持的目标。 */

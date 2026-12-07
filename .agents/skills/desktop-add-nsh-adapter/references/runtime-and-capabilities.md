@@ -13,19 +13,19 @@
 | 桌面 | 官方应用菜单补齐平台标准菜单项。需要操作发起事件的窗口时，在渲染阶段取得 `currentWindow()`，在回调中使用该引用的 `titleBar()` 或 `state()`。 |
 | 构建与分发 | `nsh build` 对未解析导入报错，发布 runner 按使用的组件选择 `nsh/base` 部件。Linux 支持 `.deb`、`.rpm`，Mac App Store 支持 `.pkg`。 |
 
-[0.7.2 到 0.8.0 的源码差异](https://github.com/longbridge/nsh/compare/v0.7.2...v0.8.0) · [桌面 API](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-desktop.md) · [本地化 API](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-i18n.md) · [TSX 文本规则](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/references/tsx.md#text)
+[0.7.2 到 0.8.0 的源码差异](https://github.com/longbridge/nsh/compare/v0.7.2...v0.8.0) · [桌面 API](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-desktop.md) · [本地化 API](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-i18n.md) · [TSX 文本规则](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh/references/tsx.md#text)
 
 ## Mixed 与官方扩展
 
-所有模板目标共用 TSX UI、窄 Rust native module 和共享 Rust core。`<project-id>_nsh/nsh.json` 的 `rust: "."` 指向自身 Cargo 清单，`App.tsx` 为 Mixed 模式入口。桥接 crate 只直接依赖共享 core 和 `nsh-core`。官方 runner 提供 `nsh/base`、其他运行时模块及所需平台宿主。[官方 Mixed 指南](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/references/mixed.md)
+所有模板目标共用 TSX UI、窄 Rust native module 和共享 Rust core。`<project-id>_nsh/nsh.json` 的 `rust: "."` 指向自身 Cargo 清单，`App.tsx` 为 Mixed 模式入口。桥接 crate 只直接依赖共享 core 和 `nsh-core`。官方 runner 提供 `nsh/base`、其他运行时模块及所需平台宿主。[官方 Mixed 指南](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh/references/mixed.md)
 
 官方 `nsh init --template mixed` 默认把 Rust 扩展放在 `ext/<name>-native/`，通过 `nsh.json.dependencies` 的 path 接入。Harness 的 workspace 成员布局用于共享 core。增加可复用扩展时使用官方 `nshm` 和 `#[native_module]`。`nsh add`、`nsh upgrade`、`nsh remove` 管理依赖和 `nsh.lock`。CLI 支持读取扩展从 workspace 继承的版本与 `nsh-core` 约束。外部模块按项目依赖准入选择、声明和锁定。[nshm](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/nshm.md)
 
-Harness 按已选目标在下游 `.harness/bifang/skills/` 安装 v0.8.1 官方 Skill、指南、指南直接链接的 Markdown 页面及 Apache 许可。直接调用生成器时，这些资料位于项目 `.agents/skills/`。两份主指南保留上游原文，随附页面的后续引用打开本地资料或固定的发行提交。 [离线开发资料](../assets/vendor/nsh/UPSTREAM.md) · [离线设计资料](../assets/vendor/nsh-design-guides/UPSTREAM.md)
+NSH 开发与界面设计直接使用官方 `nsh` 和 `nsh-design-guides` Skill，版本与 Cargo pin 的 NSH 发行一致（当前 `v0.8.1`），通过 Skills CLI 安装（`npx skills add longbridge/nsh`）。本包不随附官方资料副本。 [官方开发 Skill](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh/SKILL.md) · [官方设计指南](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh-design-guides/SKILL.md)
 
 ## 官方扩展与平台能力
 
-`nsh-extra` 随 NSH 同版发布。按已确认的功能启用对应 feature，用 `nsh.lock` 或 Cargo 锁文件复核版本。应用先探测可用性，再按需请求系统权限。真实目标上核对授权、拒绝、取消与不可用的回退，必要时检查制品清单和系统设置。 [官方扩展与功能开关](../assets/vendor/nsh/references/nshm.md#nsh-extra) · [应用权限](../assets/vendor/nsh/references/sandbox-and-capabilities.md)
+`nsh-extra` 随 NSH 同版发布。按已确认的功能启用对应 feature，用 `nsh.lock` 或 Cargo 锁文件复核版本。应用先探测可用性，再按需请求系统权限。真实目标上核对授权、拒绝、取消与不可用的回退，必要时检查制品清单和系统设置。 [官方扩展与功能开关](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/nshm.md#nsh-extra) · [应用权限](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/sandbox-and-capabilities.md)
 
 | 功能 | 目标与验收 |
 | --- | --- |
@@ -40,7 +40,7 @@ Harness 按已选目标在下游 `.harness/bifang/skills/` 安装 v0.8.1 官方 
 | 系统通知 | 使用 `nsh` 的 `Notifications` 并启用 `capabilities.notifications`。macOS 用签名包，Android 13 起核对 `POST_NOTIFICATIONS`，iOS 核对系统授权，Windows 和 Linux 核对系统通知设置或服务，Web 检查浏览器支持。验证收到、点击恢复与拒绝权限后的表现。 |
 | 全局快捷键 | 在 macOS、Windows 和 Linux 使用 `nsh/desktop` 的 `GlobalShortcut`，声明 `capabilities.application`。Windows 验证系统保留键和已占用键，Linux 核对桌面 portal、应用 ID 和 `.desktop` 文件。验证失焦时触发、冲突反馈及撤销注册。 |
 
-[OAuth 2 会话](https://github.com/longbridge/nsh-oauth2/blob/bcc6ef1adb4f26384c26b540c3595d4a5beff33d/README.md) · [登录时启动](../assets/vendor/nsh/modules/nsh-desktop.md#opening-at-login) · [系统通知](../assets/vendor/nsh/modules/nsh.md#notifications) · [全局快捷键](../assets/vendor/nsh/modules/nsh-desktop.md#globalshortcut)
+[OAuth 2 会话](https://github.com/longbridge/nsh-oauth2/blob/bcc6ef1adb4f26384c26b540c3595d4a5beff33d/README.md) · [登录时启动](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-desktop.md#opening-at-login) · [系统通知](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh.md#notifications) · [全局快捷键](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-desktop.md#globalshortcut)
 
 ## 目标与宿主
 

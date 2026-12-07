@@ -60,7 +60,7 @@ function fill(source, replacements) {
 
 /** Conditional TSX, native-module, and host assets for one selected interface. */
 export function renderNshAdapterFiles(input, version = '0.1.0', {
-  installRuntime = true, installVendor = true, approvedLogo, backend,
+  installRuntime = true, approvedLogo, backend,
 } = {}) {
   const options = normalizeNshOptions(input);
   const { projectId: id, nameZh, nameEn, owner } = options;
@@ -77,17 +77,6 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   const shared = options.brandSupportRoot;
   const translations = about || sponsor ? Object.fromEntries(['zh-CN','en-US'].map(locale => [locale, JSON.parse(fs.readFileSync(path.join(shared,'i18n',locale + '.json'),'utf8'))])) : {};
   const brand = about || sponsor ? JSON.parse(fs.readFileSync(path.join(shared,'brand-support-profile.json'),'utf8')) : null;
-  // Vendored upstream bytes are installed as project skills with the same release as the runtime.
-  for (const name of installVendor ? ['nsh', 'nsh-design-guides'] : []) {
-    const source = path.resolve(here, '../assets/vendor', name);
-    const documents = fs.readdirSync(source, { recursive: true, withFileTypes: true })
-      .filter(entry => entry.isFile())
-      .map(entry => path.relative(source, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
-      .sort();
-    for (const relative of documents) {
-      files.set('.agents/skills/' + name + '/' + relative, fs.readFileSync(path.join(source, relative)));
-    }
-  }
   for (const [name, source] of installRuntime ? Object.entries(runtimeFiles) : []) {
     const target = '.agents/skills/desktop-add-nsh-adapter/scripts/' + name;
     files.set(target, fs.readFileSync(path.resolve(here, source)));

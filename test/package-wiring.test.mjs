@@ -129,7 +129,7 @@ test('managed NSH checker reports the missing Workspace input before looking for
   const runtime = '.agents/skills/desktop-add-nsh-adapter/scripts/';
   fs.mkdirSync(path.join(cwd, runtime), { recursive: true });
   const generated = renderNshAdapterFiles({ projectId: 'app', nameZh: '示例', nameEn: 'Example', owner: 'Example Owner',
-    nshTargets: ['web'], targetPlatforms: ['web'] }, '0.1.0', { installVendor: false });
+    nshTargets: ['web'], targetPlatforms: ['web'] }, '0.1.0');
   for (const [relative, content] of generated) {
     if (relative.startsWith(runtime)) fs.writeFileSync(path.join(cwd, relative), content);
   }

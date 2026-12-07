@@ -115,7 +115,7 @@ export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedL
   else if(declarations.length) throw new Error('ambiguous version-mirrors declaration');
   else cargo=cargo.replace(`nsh-targets = ${JSON.stringify(options.nshTargets)}`, `nsh-targets = ${JSON.stringify(options.nshTargets)}\nversion-mirrors = ${JSON.stringify(nextMirrors)}`);
   const files = renderNshAdapterFiles(options, core.version, {
-    installRuntime: !managedRuntime, installVendor: !managedRuntime, approvedLogo, backend,
+    installRuntime: !managedRuntime, approvedLogo, backend,
   });
   if (!managedRuntime) {
     const skill = rustCore ?? path.join(root, '.harness/bifang/skills/bifang-rust-core/SKILL.md');
