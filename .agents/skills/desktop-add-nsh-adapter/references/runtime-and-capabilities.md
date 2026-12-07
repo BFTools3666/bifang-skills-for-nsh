@@ -21,9 +21,26 @@
 
 官方 `nsh init --template mixed` 默认把 Rust 扩展放在 `ext/<name>-native/`，通过 `nsh.json.dependencies` 的 path 接入。Harness 的 workspace 成员布局用于共享 core。增加可复用扩展时使用官方 `nshm` 和 `#[native_module]`。`nsh add`、`nsh upgrade`、`nsh remove` 管理依赖和 `nsh.lock`。CLI 支持读取扩展从 workspace 继承的版本与 `nsh-core` 约束。外部模块按项目依赖准入选择、声明和锁定。[nshm](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/nshm.md)
 
-`nsh-extra` 的 camera、location、photos、push、speech 和 share 都是按需启用的官方模块。选用时核对 feature、目标系统和权限，并与 NSH 运行时保持同版。[官方扩展](https://github.com/longbridge/nsh/blob/v0.8.1/website/docs/nshm.md#nsh-extra)
+Harness 按已选目标在下游 `.harness/bifang/skills/` 安装 v0.8.1 官方 Skill、指南、指南直接链接的 Markdown 页面及 Apache 许可。直接调用生成器时，这些资料位于项目 `.agents/skills/`。两份主指南保留上游原文，随附页面的后续引用打开本地资料或固定的发行提交。 [离线开发资料](../assets/vendor/nsh/UPSTREAM.md) · [离线设计资料](../assets/vendor/nsh-design-guides/UPSTREAM.md)
 
-Harness 按已选目标在下游 `.harness/bifang/skills/` 安装与 v0.8.1 上游标签逐文件一致的官方开发 Skill、设计指南及所需引用和 Apache 许可证。直接调用生成器时，随附的官方资料位于项目 `.agents/skills/`。[nsh Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh/SKILL.md) · [设计指南 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/assets/vendor/nsh-design-guides/SKILL.md)
+## 官方扩展与平台能力
+
+`nsh-extra` 随 NSH 同版发布。按已确认的功能启用对应 feature，用 `nsh.lock` 或 Cargo 锁文件复核版本。应用先探测可用性，再按需请求系统权限。真实目标上核对授权、拒绝、取消与不可用的回退，必要时检查制品清单和系统设置。 [官方扩展与功能开关](../assets/vendor/nsh/references/nshm.md#nsh-extra) · [应用权限](../assets/vendor/nsh/references/sandbox-and-capabilities.md)
+
+| 功能 | 目标与验收 |
+| --- | --- |
+| `camera` | iOS 与 Android 相机。核对 iOS 用途文案和 Android 相机应用发现，在设备上检查拍摄、取消和拒绝。 |
+| `location` | macOS、iOS 与支持 Geolocation 的浏览器。检查 Apple 位置用途和受沙箱约束的 macOS entitlement，复核浏览器权限和获取失败的回退。 |
+| `photos` | iOS 相册读取。复核相册用途文案、受限授权和无权限行为。只需选取图片时，使用系统 Picker。 |
+| `push` | iOS 或接入推送服务绑定的 Android。启用 `capabilities.notifications`，核对 iOS 签名带来的 APNs entitlement 和 Android 服务配置，以真机复核注册、前后台送达、展示和点击。 |
+| `share` | iOS、Android、AppKit macOS 与具备 Web Share 的浏览器。显式能力策略须允许 `share`。复核取消、受支持的项目类型及不可用时的提示。 |
+| `speech` | macOS、iOS、Android、Windows 与支持 Web Speech 的浏览器。显式策略须允许 `speech`，按目标核对麦克风和语言设置，验证授权、失败及停止。 |
+| OAuth 登录会话 | 使用兼容 NSH 0.8 的官方 `nsh-oauth2` 0.2 系列，核对 `nsh.lock`、已登记的回调 URI、URL Scheme 和 `capabilities.openUrl` 的 HTTPS 授权。应用核对 PKCE、`state` 和回调路径，完成授权码交换。iOS、Android 和原生桌面分别核对成功、取消和回调，桌面提供可主动取消的等待界面。Web、TUI 和 GPUI 不能依赖该回调流程。 |
+| 登录时启动 | macOS、Windows、Linux 安装后的应用通过 `Application.launchAtLogin()` 读取系统状态，用户切换时调用 `setLaunchAtLogin`，按需启用 `capabilities.application`。用实际安装包验证系统登录项、登录启动和关闭设置后的结果。 |
+| 系统通知 | 使用 `nsh` 的 `Notifications` 并启用 `capabilities.notifications`。macOS 用签名包，Android 13 起核对 `POST_NOTIFICATIONS`，iOS 核对系统授权，Windows 和 Linux 核对系统通知设置或服务，Web 检查浏览器支持。验证收到、点击恢复与拒绝权限后的表现。 |
+| 全局快捷键 | 在 macOS、Windows 和 Linux 使用 `nsh/desktop` 的 `GlobalShortcut`，声明 `capabilities.application`。Windows 验证系统保留键和已占用键，Linux 核对桌面 portal、应用 ID 和 `.desktop` 文件。验证失焦时触发、冲突反馈及撤销注册。 |
+
+[OAuth 2 会话](https://github.com/longbridge/nsh-oauth2/blob/bcc6ef1adb4f26384c26b540c3595d4a5beff33d/README.md) · [登录时启动](../assets/vendor/nsh/modules/nsh-desktop.md#opening-at-login) · [系统通知](../assets/vendor/nsh/modules/nsh.md#notifications) · [全局快捷键](../assets/vendor/nsh/modules/nsh-desktop.md#globalshortcut)
 
 ## 目标与宿主
 
@@ -55,7 +72,7 @@ Harness 按已选目标在下游 `.harness/bifang/skills/` 安装与 v0.8.1 上�
 
 NSH 从 0.8.0 起会在隐式主窗口关闭时退出应用，各 `<Window>` 场景仍独立管理。模板无托盘时用 `application.quitMode: "lastWindowClosed"` 明确最后一窗关闭退出的策略。有托盘时用 `"explicit"`，主窗关闭隐藏，由菜单调用 `Application.quit()`。`Application.on("reopen")` 负责再次启动或 Dock 恢复窗口。[桌面生命周期](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-desktop.md#quitting)
 
-自启、通知和 OS 全局快捷键在中性 profile 固定关闭，后续产品按需求接入官方 Application、Notifications、GlobalShortcut，并在真实宿主验证。移动状态栏使用 `statusBar.foreground: "auto"` 和 `capabilities.statusBar`。组合工程的移动/Web 构建副本移除 `window`、`application`、windows/application 权限、singleInstance 与模板恢复协议，保留产品自有配置；不修改原工程。
+自启、通知和 OS 全局快捷键在中性 profile 固定关闭。后续产品按[平台能力](#官方扩展与平台能力)接入和验收。移动状态栏使用 `statusBar.foreground: "auto"` 和 `capabilities.statusBar`。组合工程的移动/Web 构建副本移除 `window`、`application`、windows/application 权限、singleInstance 与模板恢复协议，保留产品自有配置。
 
 ## 升级到 0.8.1
 

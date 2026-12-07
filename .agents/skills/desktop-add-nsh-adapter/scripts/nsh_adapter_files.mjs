@@ -80,7 +80,11 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   // Vendored upstream bytes are installed as project skills with the same release as the runtime.
   for (const name of installVendor ? ['nsh', 'nsh-design-guides'] : []) {
     const source = path.resolve(here, '../assets/vendor', name);
-    for (const relative of ['SKILL.md', 'LICENSE-APACHE', ...fs.readdirSync(path.join(source, 'references')).sort().map(file => 'references/' + file)]) {
+    const documents = fs.readdirSync(source, { recursive: true, withFileTypes: true })
+      .filter(entry => entry.isFile())
+      .map(entry => path.relative(source, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+      .sort();
+    for (const relative of documents) {
       files.set('.agents/skills/' + name + '/' + relative, fs.readFileSync(path.join(source, relative)));
     }
   }

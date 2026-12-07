@@ -788,3 +788,9 @@ Do not guess these APIs; read the doc first.
 - A pressable without `.role(AccessibilityRole::Button)` and a `.label(..)` when it has no text: use `button()`.
 - `rgb(..)` in app code: use a token.
 - `cargo check --all-targets`, then a `Headless` test of what changed ([rust-testing.md](rust-testing.md)).
+
+## Extending a Rust app with TSX
+
+> Added by Bifang for the corresponding link in the NSH v0.8.1 Coding Guide.
+
+Read the bundled [Mixed guide](./mixed.md) for the Rust module and TSX wiring. The [tagged upstream guide](https://github.com/longbridge/nsh/blob/98b97b1cca7ee1a316e22747458d11c112b44c47/website/docs/rust.md#extending-a-rust-app-with-tsx) also shows how to render TSX from a Rust app.
