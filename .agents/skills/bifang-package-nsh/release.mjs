@@ -145,7 +145,7 @@ export function verifyArtifacts({ route, artifacts }, { platform = process.platf
     const details = run('/usr/bin/codesign', ['--display', '--verbose=4', file], options);
     if (details.error?.code === 'ENOENT') return unrecorded;
     if (details.status !== 0) {
-      if (/code object is not signed at all/u.test(details.stderr ?? '')) return { ...unrecorded, kind: 'unsigned' };
+      if (/code object is not signed at all/u.test(details.stderr ?? '')) return { artifact, status: 'unsigned', kind: 'unsigned' };
       throw new Error('无法读取 macOS 最终制品的签名 ' + artifact + '。' + (details.error?.message ?? details.stderr?.trim() ?? ''));
     }
     const checked = run('/usr/bin/codesign', ['--verify', '--deep', '--strict', file], options);
@@ -159,8 +159,9 @@ export function verifyArtifacts({ route, artifacts }, { platform = process.platf
   });
   const checked = signatureEvidence.some(item => item.status === 'passed');
   const complete = checked && signatureEvidence.every(item => item.status === 'passed');
+  const unsigned = signatureEvidence.length > 0 && signatureEvidence.every(item => item.status === 'unsigned');
   return {
     status: checked ? 'passed' : 'unrecorded',
-    signing: { status: complete ? 'passed' : 'unrecorded', artifacts: signatureEvidence },
+    signing: { status: complete ? 'passed' : unsigned ? 'unsigned' : 'unrecorded', artifacts: signatureEvidence },
   };
 }

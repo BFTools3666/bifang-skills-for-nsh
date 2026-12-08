@@ -1,0 +1,10 @@
+[
+  {
+    "file": "SKILL.md",
+    "triggers": ["应用更新", "在线更新", "整包升级", "安装包更新", "强制升级", "强更", "OTA", "nsh/updater", "application update"]
+  },
+  {
+    "file": "references/ota-packaging-and-keys.md",
+    "triggers": ["OTA", "OTA打包", "应用更新", "nshpkg", "nsh publish", "密钥管理", "Key 管理", "Key管理", "签发密钥", "密钥轮换", "发行证书", "吊销"]
+  }
+]

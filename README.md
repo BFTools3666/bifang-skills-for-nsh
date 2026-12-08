@@ -1,5 +1,7 @@
 # bifang-skills-for-nsh
 
+应用更新、整包升级与 OTA 使用随适配器安装的 [`nsh.app-update`](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-app-update/SKILL.md)。签名 OTA 的构建、验签和轮换见 [OTA 打包与密钥管理](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-app-update/references/ota-packaging-and-keys.md)。
+
 NSH Mixed 适配器、desktop/mobile/web/tui 与桌面扩展能力。通过 [Harness 能力地图](https://github.com/BFTools3666/bifang-harness/blob/main/CAPABILITIES.md) 选择目标和附加项。[适配器 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/SKILL.md) 提供接线工具、输入结构和验证入口。
 
 受管模板使用正式 NSH 0.8.1，CLI 与 Cargo 提交按同一发行校验。运行时组件、目标 SDK 和既有项目迁移步骤见 [受管运行时](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)。

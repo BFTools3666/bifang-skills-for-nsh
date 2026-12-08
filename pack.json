@@ -85,7 +85,8 @@
         "nsh.dependency-review"
       ],
       "includes": [
-        "nsh.package"
+        "nsh.package",
+        "nsh.app-update"
       ],
       "conflicts": [
         "tauri.adapter"
@@ -216,6 +217,14 @@
       "requiresSelection": [
         "nsh.desktop"
       ]
+    },
+    {
+      "id": "nsh.app-update",
+      "keywords": ["NSH 应用更新", "整包升级", "安装包更新", "OTA", "OTA 打包", "nshpkg", "nsh publish", "密钥管理", "Key 管理", "Key管理", "密钥轮换", "在线更新", "强制升级", "nsh/updater", "application update"],
+      "title": "NSH 应用更新、整包与 OTA",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-app-update/SKILL.md",
+      "requires": ["nsh.adapter"]
     },
     {
       "id": "nsh.verify",

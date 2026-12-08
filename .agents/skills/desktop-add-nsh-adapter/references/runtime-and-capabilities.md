@@ -68,7 +68,7 @@ NSH 开发与界面设计直接使用官方 `nsh` 和 `nsh-design-guides` Skill�
 | 桌面窗口、菜单 | `nsh/desktop` 的 Window、WindowRef、Menu、Application；声明 `capabilities.application` 与受限的 windows 权限。 |
 | 托盘、单实例、链接 | 选中才使用 Tray、singleInstance、schemes 与 UrlScheme；深链接只接受固定恢复 URL，并恢复聚焦。 |
 | 移动导航 | 当前主题底栏基于官方语义 Button 和 safeArea；产品要求系统导航时用 `nsh/mobile` TabBar，验证安全区和选中态。 |
-| 在线更新 | 独立授权后用 `nsh/updater`，核对渠道、签名和权限。离线更新日志继续用随包资源，不访问网络。 |
+| 在线更新 | 按项目已选协议加载 [NSH 应用更新 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-app-update/SKILL.md)。离线更新日志继续用随包资源。 |
 
 NSH 从 0.8.0 起会在隐式主窗口关闭时退出应用，各 `<Window>` 场景仍独立管理。模板无托盘时用 `application.quitMode: "lastWindowClosed"` 明确最后一窗关闭退出的策略。有托盘时用 `"explicit"`，主窗关闭隐藏，由菜单调用 `Application.quit()`。`Application.on("reopen")` 负责再次启动或 Dock 恢复窗口。[桌面生命周期](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-desktop.md#quitting)
 
