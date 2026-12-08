@@ -21,7 +21,7 @@ NSH 的 Rust 模块在编译时读取 `BIFANG_STAGE`，向 TSX 提供本次打�
 
 ## 构建与收集
 
-Harness 为本次调用分配空输出目录，执行构建，收集符合目标的交付文件或目录，并生成交付清单。验收和交付采用 Harness 返回的路径与摘要。已启用的制品 E2E 从 `BIFANG_ARTIFACTS` 读取本次产物的路径数组。
+Harness 为本次调用分配空输出目录，执行构建，收集符合目标的交付文件或目录，并生成交付清单。`.dmg` 与 `.exe` 安装包由 Harness 统一命名为 `{应用英文名}_v{版本}_{arch} for {操作系统}.{dmg|exe}`，不得在打包脚本中另行改名或绕过，见 [构建产物的位置](https://github.com/BFTools3666/bifang-harness/blob/main/README.md#构建产物的位置)。验收和交付采用 Harness 返回的路径与摘要。已启用的制品 E2E 从 `BIFANG_ARTIFACTS` 读取本次产物的路径数组。
 
 默认命令通过项目已安装的 `check_nsh_toolchain.mjs` 运行 `nsh package --target <目标> --app-version <版本> --out <本次输出目录>`。该入口检查 Cargo pin、CLI 版本并定位扁平或嵌套的 Mixed 应用。Harness 在打包前严格读取并应用宿主全局 Cargo 配置，按脚本指定的清单与构建目录核对同一共享目标路径，再仅将已核对的宿主路径透传给 NSH CLI（因 `nsh` CLI 未读取 `config.toml` 时会回退本地 `target/`）。暂存标签源码时也执行这项检查。
 
