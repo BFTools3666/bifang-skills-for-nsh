@@ -27,4 +27,4 @@ desktop/mobile/Web 的设置页共用一致的页面宽度、节奏与语义控�
 | 系统交互 | 桌面 `Window`、`Menu`、`Tray`，以及 `Picker`、`Clipboard`、`Notifications` | 核对对应系统的权限、支持的数据格式和真实签名要求。中性模板的未选能力保持关闭。 |
 | 原生移动导航 | `nsh/mobile` 的 `TabBar` | 适用于请求系统样式的 iOS/Android 界面。迁移前验证安全区、图标、选中态和辅助技术。现有带品牌的底栏继续使用语义按钮。 |
 
-NSH 的 updater 只用于用户批准的在线更新任务，离线更新日志继续读随包发布的资源。[NSH 模块索引](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/index.md) · [NSH 语言](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-i18n.md) · [NSH 移动模块](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-mobile.md)
+在线更新加载 `nsh.app-update`。离线更新日志继续读随包发布的资源。 [NSH 模块索引](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/index.md) · [NSH 语言](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-i18n.md) · [NSH 移动模块](https://github.com/longbridge/nsh/blob/v0.8.1/website/modules/nsh-mobile.md)

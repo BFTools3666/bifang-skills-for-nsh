@@ -190,6 +190,21 @@ test('checks the final macOS bundle signature and records unchecked archives sep
     ? { status: 1, stderr: 'invalid signature' } : run(file, args) }), /签名校验失败 Demo\.app.*invalid signature/u);
 });
 
+test('records an unsigned macOS app without blocking the archived artifact', () => {
+  const app = path.resolve('archive/Demo.app');
+  const result = verifyArtifacts({ route: { target: 'macos' }, artifacts: [app] }, {
+    platform: 'darwin',
+    run: (command, args) => {
+      assert.equal(command, '/usr/bin/codesign');
+      assert.deepEqual(args, ['--display', '--verbose=4', app]);
+      return { status: 1, stderr: `${app}: code object is not signed at all` };
+    },
+  });
+  assert.deepEqual(result.signing, { status: 'unsigned', artifacts: [
+    { artifact: 'Demo.app', status: 'unsigned', kind: 'unsigned' },
+  ] });
+});
+
 test('records the Cargo working directory for managed and custom nested package commands', t => {
   const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'bifang-nsh-nested-package-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

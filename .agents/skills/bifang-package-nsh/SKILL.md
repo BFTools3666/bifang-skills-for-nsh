@@ -55,6 +55,8 @@ prepareNshWorkspaceInputs({ sourceWorkspace, stagedWorkspace, member: 'example',
 
 NSH TUI 通过运行和测试完成终端交互验收。当前固定版本的 `nsh package` 不提供 TUI 目标。[终端 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-tui/SKILL.md)
 
-将制品摘要、源码提交、目标和实际核验结果记入交付记录。macOS 宿主会对 Harness 最终收集的 `.app` 副本检查签名并记录签名类型和可用的签名身份。仅交付其他格式时，签名状态按未验证记录。设备 E2E 启用时，把安装、启动及所选场景的实际观察与同一制品摘要和设备关联；尚未执行时记为待验，用户选择跳过时记为跳过并保留已确认的原因与剩余风险。
+将制品摘要、源码提交、目标和实际核验结果记入交付记录。macOS 宿主会对 Harness 最终收集的 `.app` 副本检查签名并记录未签名、已验证的签名类型或待核验状态。仅交付其他格式时，签名状态按未验证记录。按项目和分发平台的实际要求处置签名。在线更新场景加载 `nsh.app-update`。设备 E2E 启用时，把安装、启动及所选场景的实际观察与同一制品摘要和设备关联；尚未执行时记为待验，用户选择跳过时记为跳过并保留已确认的原因与剩余风险。
 
 已有项目可沿用原来位于 `.agents/skills/desktop-add-nsh-adapter/scripts/` 的运行时包装器。桌面与移动或 Web 共存时，按项目契约隔离桌面窗口、权限和 URL Scheme，再复核实际包内配置。
+
+构建签名 OTA、生成更新清单及管理签发密钥时，加载 `nsh.app-update` 的 [OTA 打包与密钥管理](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-app-update/references/ota-packaging-and-keys.md)。
