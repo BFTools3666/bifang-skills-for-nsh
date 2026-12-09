@@ -57,7 +57,7 @@
       "label": "NSH TUI 运行验证",
       "workflow": "project",
       "requires": ["nsh.tui"],
-      "guidance": "NSH CLI 目前提供 TUI 运行和测试。该项提供终端交互验收，没有标准打包产物。"
+      "guidance": "该项使用 TUI 运行和测试记录终端交互证据。NSH 0.9 CLI 提供终端打包，项目交付终端包时使用项目自有入口。"
     }
   ],
   "confirmations": [

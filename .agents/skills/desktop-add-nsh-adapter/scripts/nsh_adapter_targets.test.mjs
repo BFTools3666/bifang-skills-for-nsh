@@ -90,9 +90,9 @@ test('NSH renders four-stage backend URLs with deduplicated grants', () => {
 });
 
 /** 版本相同而提交不同的 CLI 也不能启动运行器。 */
-test('official CLI requires the exact v0.8.1 release revision', () => {
-  assert.doesNotThrow(() => assertNshCliVersion('nsh 0.8.1 (98b97b1)\n'));
-  for (const version of ['nsh 0.8.0 (9a8afff)', 'nsh 0.8.1 (9a8afff)', 'nsh 0.8.0 (98b97b1)', 'nsh 0.8.1-nightly (98b97b1)']) {
+test('official CLI requires the exact v0.9.0 release revision', () => {
+  assert.doesNotThrow(() => assertNshCliVersion('nsh 0.9.0 (24aaed6)\n'));
+  for (const version of ['nsh 0.8.1 (98b97b1)', 'nsh 0.9.0 (98b97b1)', 'nsh 0.9.1 (24aaed6)', 'nsh 0.9.0-nightly (24aaed6)']) {
     assert.throws(() => assertNshCliVersion(version), /do not match/u);
   }
 });
@@ -171,12 +171,12 @@ test('official_i18n_locales_and_resource_replace_manual_state_machines', () => {
 });
 
 /** 未选择 TUI 的工程不暴露终端入口。 */
-test('supported NSH targets use only the released v0.8.1 runtime and scripts', () => {
+test('supported NSH targets use only the released v0.9.0 runtime and scripts', () => {
   const desktop = { ...base, targetPlatforms: ['macos'], nshTargets: ['desktop'], profile };
   const mobileWeb = { ...base, targetPlatforms: ['android', 'web'], nshTargets: ['mobile', 'web'] };
   for (const options of [desktop, mobileWeb]) {
     const dependencies = nshDependencies(options);
-    assert.equal(dependencies, 'nsh-core = { version = "0.8.1", git = "https://github.com/longbridge/nsh.git", rev = "98b97b1cca7ee1a316e22747458d11c112b44c47" }');
+    assert.equal(dependencies, 'nsh-core = { version = "0.9.0", git = "https://github.com/longbridge/nsh.git", rev = "24aaed6cad66d4456cbaae5145694dd9c1aafae0" }');
     const files = renderNshAdapterFiles(options);
     assert.doesNotMatch(files.get('sample_tool_nsh/Cargo.toml'), /nsh-base/u);
     assert.ok(![...files.keys()].some(name => name.includes('.tui.')));

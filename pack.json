@@ -75,7 +75,7 @@
     },
     {
       "id": "nsh.adapter",
-      "keywords": ["Native Shell", "NSH Mixed", "多平台", "全端应用", "NSH 初始化", "nsh-extra", "OAuth", "nsh-oauth2", "camera", "location", "photos", "push", "speech", "share", "相机", "定位", "相册", "推送", "分享", "语音识别"],
+      "keywords": ["Native Shell", "NSH Mixed", "NSH 0.9", "nsh upgrade", "多平台", "全端应用", "NSH 初始化", "nsh-extra", "camera", "location", "photos", "push", "speech", "share", "相机", "定位", "相册", "推送", "分享", "语音识别"],
       "title": "NSH Mixed 适配器生成器",
       "phase": "implement",
       "skill": ".agents/skills/desktop-add-nsh-adapter/SKILL.md",

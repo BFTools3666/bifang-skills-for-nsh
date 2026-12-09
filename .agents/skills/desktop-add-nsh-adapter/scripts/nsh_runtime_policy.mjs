@@ -4,11 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-export const NSH_STABLE_VERSION = '0.8.1';
-export const NSH_STABLE_REVISION = '98b97b1cca7ee1a316e22747458d11c112b44c47';
+export const NSH_STABLE_VERSION = '0.9.0';
+export const NSH_STABLE_REVISION = '24aaed6cad66d4456cbaae5145694dd9c1aafae0';
 export const NSH_OFFICIAL_GIT = 'https://github.com/longbridge/nsh.git';
 const NSH_CLI_VERSION = `nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`;
-const NSH_RUNTIME_ERROR = `Harness NSH 仅支持官方 v${NSH_STABLE_VERSION} 固定提交 ${NSH_STABLE_REVISION}。请先迁移旧工程。`;
+const NSH_RUNTIME_ERROR = `Harness NSH 仅支持官方 v${NSH_STABLE_VERSION} 固定提交 ${NSH_STABLE_REVISION}。请将项目的 NSH 依赖统一到该发行版。`;
 export const NSH_TARGETS = Object.freeze(['desktop', 'mobile', 'web', 'tui']);
 export const NSH_PLATFORMS = Object.freeze(['windows', 'macos', 'linux', 'android', 'ios', 'web']);
 const desktopPlatforms = Object.freeze(['windows', 'macos', 'linux']);
@@ -41,6 +41,14 @@ export function validateNshPlatforms(targets, platforms) {
 /** CLI 必须匹配发布标签的版本和短提交。 */
 export function assertNshCliVersion(output) {
   if (output.trim() !== NSH_CLI_VERSION) throw new Error(`NSH CLI and Cargo runtime revision do not match. Expected ${NSH_CLI_VERSION}.`);
+}
+
+export function checkNshCli(cwd, { env = process.env, run = spawnSync } = {}) {
+  const result = run('nsh', ['--version'], {
+    cwd, env, encoding: 'utf8', timeout: 10_000, windowsHide: true,
+  });
+  if (result.status !== 0) throw new Error(result.error?.message ?? result.stderr?.trim() ?? 'NSH CLI failed to report its version');
+  assertNshCliVersion(result.stdout);
 }
 
 /** NSH 在变量缺失时回退到应用内 target，仅向其进程传递 Cargo 已解析的全局目录。 */

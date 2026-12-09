@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { prepareCargoBuild } from './cargo_device_config.mjs';
-import { nshCargoManifest, readNshCargoMetadata } from './nsh_runtime_policy.mjs';
+import { assertNshCargoRuntime, nshCargoManifest, readNshCargoMetadata } from './nsh_runtime_policy.mjs';
 
 const NSH_CHECKER = fileURLToPath(new URL('./check_nsh_toolchain.mjs', import.meta.url));
 const NATIVE_HOSTS = { macos: 'darwin', linux: 'linux', windows: 'win32' };
@@ -96,7 +96,7 @@ function runRust(scope, root, run) {
     projectRoot: path.dirname(manifest), manifestPath: manifest, buildDirectory: root, run,
   });
   const metadata = readNshCargoMetadata(root, { environment, run });
-  if (path.resolve(metadata.workspace_root) !== root) throw new Error('Cargo 所在目录须为工作区根');
+  assertNshCargoRuntime(root, metadata);
   const members = metadata.packages.filter(pkg => metadata.workspace_members.includes(pkg.id));
   if (!scope.full && !members.some(pkg => pkg.name === scope.rustPackage)) {
     throw new Error(`Cargo 工作区没有所选包：${scope.rustPackage}`);

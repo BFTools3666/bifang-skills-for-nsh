@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
-  readNshCargoMetadata, assertNshCargoRuntime, NSH_HOST_DESKTOP_PLATFORMS, NSH_TARGET_PLATFORMS,
+  readNshCargoMetadata, assertNshCargoRuntime, checkNshCli, NSH_HOST_DESKTOP_PLATFORMS, NSH_TARGET_PLATFORMS,
   equalPath, keyPath, nshCargoManifest, statements, stringValue, validateNshPlatforms,
 } from '../desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs';
 import {
@@ -56,7 +56,7 @@ function installedChecker(root, member) {
   return installed;
 }
 
-export function ship({ root, target, version, plan, stage, source, workspaceRoot }) {
+export function ship({ root, target, version, plan, stage, source, workspaceRoot }, { run = spawnSync } = {}) {
   const workspace = findNshWorkspaceMember(root);
   if (workspaceRoot && !workspace) {
     throw new Error(`NSH 打包（${path.basename(root)} / ${target}）的源码 Workspace 缺少有效成员清单 ${path.join(workspaceRoot, 'workspace.json')}`);
@@ -99,6 +99,7 @@ export function ship({ root, target, version, plan, stage, source, workspaceRoot
     ...(about ? { notesInputs: { 'zh-CN': 'HARNESS_RELEASE_NOTES_ZH_PATH', 'en-US': 'HARNESS_RELEASE_NOTES_EN_PATH' } } : {}) };
   const packageScript = packageJson?.scripts?.[script];
   if (typeof packageScript === 'string' && packageScript.trim()) {
+    checkNshCli(root, { run });
     const hasDependencies = ['dependencies', 'devDependencies', 'optionalDependencies']
       .some(key => Object.keys(packageJson[key] ?? {}).length > 0);
     const prepare = source === 'commit' && hasDependencies

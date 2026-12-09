@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { prepareCargoBuild } from './cargo_device_config.mjs';
 import { findNshWorkspaceMember, prepareNshWorkspaceInputs } from './nsh_workspace_inputs.mjs';
 import {
-  assertNshCargoRuntime, assertNshCliVersion, assertNshDefaultCargoBuildTarget,
+  assertNshCargoRuntime, assertNshDefaultCargoBuildTarget, checkNshCli,
   assertNshNativeDevelopmentTarget, assertNshWorkspacePin, nshCargoEnvironment, nshIosEnvironment,
   nshCargoManifest, readNshCargoMetadata, readNshMixedConfig,
 } from './nsh_runtime_policy.mjs';
@@ -48,11 +48,7 @@ try {
   if (!command && !process.env.CARGO_TARGET_DIR) {
     throw new Error('use this helper followed by -- and the NSH command to forward the configured system Cargo directory');
   }
-  const result = spawnSync('nsh', ['--version'], {
-    cwd: root, env, encoding: 'utf8', timeout: 10_000, windowsHide: true,
-  });
-  if (result.status !== 0) throw new Error(result.error?.message ?? result.stderr.trim());
-  assertNshCliVersion(result.stdout);
+  checkNshCli(root, { env });
   if (command) {
     const cwd = command[0] === 'package' ? member : root;
     const execution = spawnSync('nsh', command, { cwd, env: nshIosEnvironment(command, env), stdio: 'inherit' });

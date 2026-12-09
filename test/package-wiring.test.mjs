@@ -60,7 +60,15 @@ nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", re
   const mobile = fs.readFileSync(manifest, 'utf8').replace('nsh-targets = ["desktop"]', 'nsh-targets = ["mobile","web"]')
     .replace('target-platforms = ["' + target + '"]', 'target-platforms = ["android","ios","web"]');
   fs.writeFileSync(manifest, mobile);
-  const route = target => ship({ root, target, version: '0.1.0', plan: { steps: [{ id: 'nsh.about' }] } });
+  const versionOutput = (command, args, { cwd }) => {
+    assert.equal(command, 'nsh');
+    assert.deepEqual(args, ['--version']);
+    assert.equal(cwd, root);
+    return { status: 0, stdout: `nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})\n` };
+  };
+  const route = (target, options, run = versionOutput) => ship({
+    root, target, version: '0.1.0', plan: { steps: [{ id: 'nsh.about' }] }, ...options,
+  }, { run });
   for (const platform of ['android', 'web', ...(process.platform === 'darwin' ? ['ios', 'ios-simulator'] : [])]) {
     assert.deepEqual(route(platform).args.slice(1), ['--', 'package', '--target', platform, '--app-version', '0.1.0', '--out', '{buildOutput}']);
   }
@@ -69,6 +77,8 @@ nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", re
   assert.throws(() => route('tui'), /不支持/u);
   write(root, 'package.json', JSON.stringify({ scripts: { 'package:android': 'node scripts/sign-apk.mjs' },
     devDependencies: { 'fixture-build-tool': '1.0.0' } }));
+  assert.throws(() => route('android', {}, () => ({ status: 0, stdout: 'nsh 0.8.1 (98b97b1)\n' })),
+    /NSH CLI and Cargo runtime revision do not match/u);
   const signed = route('android');
   assert.equal(signed.command, 'pnpm');
   assert.deepEqual(signed.args, ['run', 'package:android']);
@@ -77,9 +87,9 @@ nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", re
   assert.equal(signed.notesInputs['en-US'], 'HARNESS_RELEASE_NOTES_EN_PATH');
   assert.deepEqual(signed.workspaceInputs, ['workspace.json', 'assets/settings.json']);
   assert.equal(signed.prepare, undefined);
-  assert.deepEqual(ship({ root, target: 'android', version: '0.1.0', plan: { steps: [] }, source: 'commit' }).prepare,
+  assert.deepEqual(route('android', { source: 'commit' }).prepare,
     { command: 'pnpm', args: ['install', '--frozen-lockfile'] });
-  const stagedRoute = stage => ship({ root, target: 'android', version: '0.1.0', plan: { steps: [] }, source: 'commit', stage });
+  const stagedRoute = stage => route('android', { source: 'commit', stage });
   write(root, 'backend.ts', `function currentStage() {
   const stage = (globalThis as { process?: { env?: Record<string, string> } }).process?.env?.BIFANG_STAGE;
   if (stage) return stage;

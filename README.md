@@ -4,9 +4,9 @@
 
 NSH Mixed 适配器、desktop/mobile/web/tui 与桌面扩展能力。通过 [Harness 能力地图](https://github.com/BFTools3666/bifang-harness/blob/main/CAPABILITIES.md) 选择目标和附加项。[适配器 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/SKILL.md) 提供接线工具、输入结构和验证入口。
 
-受管模板使用正式 NSH 0.8.1，CLI 与 Cargo 提交按同一发行校验。运行时组件、目标 SDK 和既有项目迁移步骤见 [受管运行时](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)。
+NSH 知识、受管模板及运行入口统一使用正式版 0.9.0，CLI 与 Cargo 提交按同一发行校验。 [NSH 0.9 开发标准](.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md#nsh-09-开发标准)
 
-自动加载 [共用 Rust 标准](https://github.com/BFTools3666/bifang-skills-for-rust)。[NSH Rust 接线](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-rust-core/SKILL.md) 调用共用 Core 模板，依赖审查、文件和进程接线也使用对应的 Rust 标准。NSH 的运行时、目标和 native module 由本包维护。图形目标使用 NSH 自有 TSX、官方 `nsh` 与 `nsh-design-guides` Skill，以及 Harness 内置的共用界面规范。官方 Skill 直接从上游安装，本包不随附副本。 [官方开发 Skill](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh/SKILL.md) · [官方设计指南](https://github.com/longbridge/nsh/blob/v0.8.1/skills/nsh-design-guides/SKILL.md)
+自动加载 [共用 Rust 标准](https://github.com/BFTools3666/bifang-skills-for-rust)。[NSH Rust 接线](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-rust-core/SKILL.md) 调用共用 Core 模板，依赖审查、文件和进程接线也使用对应的 Rust 标准。NSH 的运行时、目标和 native module 由本包维护。图形目标使用 NSH 自有 TSX、官方 `nsh` 与 `nsh-design-guides` Skill，以及 Harness 内置的共用界面规范。官方 Skill 直接从上游安装，具体 API 按项目锁定的版本查阅。 [0.9 官方开发 Skill](https://github.com/longbridge/nsh/blob/v0.9.0/skills/nsh/SKILL.md) · [0.9 官方设计指南](https://github.com/longbridge/nsh/blob/v0.9.0/skills/nsh-design-guides/SKILL.md)
 
 原生桌面、Android、iOS 设备与模拟器、Web 统一由 Harness 的 `build` 构建并收集成品。成员可通过 `package:<目标>` 保留项目签名与资源准备步骤。TUI 使用运行和测试入口验收。[NSH 打包指南](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/SKILL.md) · [目标指引表单](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/references/package-form.json)
 
@@ -20,3 +20,37 @@ node scripts/harness.mjs packs sync --pack nsh
 node scripts/harness.mjs discover --pack nsh --cache-dir "$pack_cache"
 node scripts/harness.mjs load --select nsh.adapter --cache-dir "$pack_cache"
 ```
+
+### 联调本地能力包
+
+从 Harness 检出目录用 `--packs-dir ..` 读取同级仓库的当前文件。下面以临时独立 Web 工程演示如何核对 NSH 版本和受管入口。
+
+```sh
+node scripts/harness.mjs discover --pack nsh --query "NSH 0.9" --packs-dir ..
+node scripts/harness.mjs load --select nsh.web --packs-dir ..
+node scripts/harness.mjs form create --phase details --select nsh.web --packs-dir ..
+node scripts/harness.mjs form create --phase review --select nsh.web --packs-dir ..
+```
+
+按汇总表单在工程目录外准备请求文件，填写项目身份、`targetPlatforms: ["web"]` 和本次选定的 Logo。临时演练可用三张方形 PNG 测试图。在以下示例中，请求的 `projectId` 是 `nsh09_probe`，`request` 是请求的绝对路径，`project_root` 是临时目录下以 `nsh09_probe` 结尾的工程路径。
+
+```sh
+node scripts/harness.mjs create --root "$project_root" --request "$request" \
+  --select nsh.web --packs-dir ..
+```
+
+检查预览，然后用返回的绝对路径沿用同一命令并加 `--apply`。继续从 Harness 检出目录携带 `--packs-dir ..` 验证，确保检查使用创建时的同一批本地能力包。
+
+```sh
+node scripts/harness.mjs verify --root "$project_root" --packs-dir ..
+```
+
+接着在生成的工程根检查 `Cargo.toml` 的 NSH pin 和 `nsh --version`，再运行受管命令。
+
+```sh
+cd "$project_root"
+npm run nsh:check
+npm run nsh:test -- --test nsh09_probe_nsh/App.test.tsx
+```
+
+官方 `nsh init` 用于独立的 NSH 工程。验证 Harness 的版本门禁时，从 Harness 生成的工程根运行上面的项目脚本。脚本所需的共用 Rust Skill 由 Harness 随工程安装。

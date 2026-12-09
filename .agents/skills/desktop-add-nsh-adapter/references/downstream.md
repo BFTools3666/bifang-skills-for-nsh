@@ -11,7 +11,9 @@ Rust 工作区与核心的实现、Cargo 输出及测试遵循 [共用 Rust 标�
 
 在项目根通过 npm run nsh:check 检查当前应用，并按目标运行项目声明的开发及非空定向测试。项目能力地图提供对应官方资料和宿主 Skill。
 
-接入官方扩展、OAuth 登录、自启、系统通知或全局快捷键时，查看[平台权限和目标验收](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md#官方扩展与平台能力)。
+接入官方扩展、自启、系统通知或全局快捷键时，查看[平台权限和目标验收](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md#官方扩展与平台能力)。
+
+从项目 Cargo pin 和 CLI 核对 NSH 0.9 运行时，按当前目标选择测试。 [NSH 0.9 开发标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md#nsh-09-开发标准)
 
 涉及联机应用更新、整包或 OTA 时，从项目能力地图加载 `nsh.app-update`，用已发布宿主确认实际更新能力。
 
