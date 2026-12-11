@@ -13,8 +13,8 @@ Harness 的模板和运行入口统一使用官方 NSH 0.9.0。Cargo 固定提�
 | CLI 和模块 | `nsh upgrade stable` 更新 NSH 工具链。`nsh update [NAME]...` 在 `nsh.json` 约束内更新 `nsh.lock` 中的应用扩展。`nsh add` 和 `nsh remove` 管理扩展的增删。 |
 | Rust API | 导航和弹层使用 `NavStack`、`NavPage`、`Dialog`。列表使用 `List`、`list()`，条件和重复渲染使用 `when`、`each`。剪贴板使用 `set_clipboard_text`、`clipboard_text`、`clipboard_has_text`，测试用 `nsh_testing::Platform` 选择平台。 |
 | TSX | RichEditor 用 `bulletMarker`、`orderedMarker`，TextView 用 `listMarker`。用 `ios:` 匹配 iOS 样式，桌面样式用对应桌面条件。大数据列表可用 `ReadonlyListSource`，`<List each>` 接受数组或该接口。 |
-| 本地化 | `nsh check` 从 `locales/` 生成 `.nsh/types/nsh/translations.d.ts`，校验翻译键和占位符。使用 `Intl.ListFormat`、`Intl.RelativeTimeFormat` 格式化列表和相对时间。 |
-| 测试 | 用 `nsh check` 和 `nsh build` 检查类型、导入与目标依赖。运行 `nsh test <文件> --coverage` 收集 headless TSX 覆盖率。需要控制动画时可在 headless 或 Windows 测试使用 `app.clock.pause()` 和 `resume()`。按真实目标验证焦点、退出和交互。 |
+| 本地化 | `npm run nsh:check` 从 `locales/` 生成 `.nsh/types/nsh/translations.d.ts`，校验翻译键和占位符。使用 `Intl.ListFormat`、`Intl.RelativeTimeFormat` 格式化列表和相对时间。 |
+| 测试 | 用 `npm run nsh:check` 和 `npm run nsh:build` 检查类型、导入与目标依赖，用 `npm run nsh:test -- --test <文件>` 运行定向测试。配置 headless TSX 覆盖率时，在经过同一 Cargo 目录校验的项目入口中使用官方 CLI 的 `--coverage`。需要控制动画时可在 headless 或 Windows 测试使用 `app.clock.pause()` 和 `resume()`。按真实目标验证焦点、退出和交互。 |
 
 [0.9 CLI](https://github.com/longbridge/nsh/blob/v0.9.0/website/docs/cli.md) · [0.9 测试](https://github.com/longbridge/nsh/blob/v0.9.0/website/docs/testing-and-trace.md) · [本地化 API](https://github.com/longbridge/nsh/blob/v0.9.0/website/modules/nsh-i18n.md)
 
@@ -44,12 +44,14 @@ Harness 的模板和运行入口统一使用官方 NSH 0.9.0。Cargo 固定提�
 
 ## 目标与宿主
 
-| `nsh-targets` | `target-platforms` | 官方入口 |
+在项目根使用已生成的开发及测试脚本。制品通过 Harness 打包表单选择目标并构建。
+
+| `nsh-targets` | `target-platforms` | 开发与交付 |
 | --- | --- | --- |
-| desktop | Windows、macOS、Linux | `nsh run`；对应系统的 `nsh package --target macos\|windows\|linux` |
-| mobile | Android、iOS | `nsh run --target android\|ios`；APK/AAB、模拟器或设备 app，IPA 另需明确签名身份和描述文件 |
-| web | Web | `nsh run --target web`；`nsh package --target web` 生成完整静态站点 |
-| tui | Windows、macOS、Linux 终端 | `nsh run --target tui`、精确测试文件的 `nsh test --target tui`；项目可通过 `nsh package --target tui` 生成当前宿主制品 |
+| desktop | Windows、macOS、Linux | `npm run dev:desktop`。在对应系统构建所选桌面制品。 |
+| mobile | Android、iOS | `npm run dev:android` 或 `npm run dev:ios`。制品包括 APK/AAB、模拟器或设备 app，IPA 另需明确签名身份和描述文件。 |
+| web | Web | `npm run dev:web`。打包生成完整静态站点。 |
+| tui | Windows、macOS、Linux 终端 | `npm run dev:tui`。用 `npm run nsh:test:tui -- --test <文件>` 验证精确测试文件，打包生成当前宿主制品。 |
 
 用 `platform.idiom === "terminal"` 区分终端。TUI 使用共享 core、键盘焦点和 Cell 布局，`platform.os` 仍表示宿主系统。[TUI 指南](https://github.com/longbridge/nsh/blob/v0.9.0/website/docs/tui.md)
 
@@ -76,7 +78,7 @@ Harness 的模板和运行入口统一使用官方 NSH 0.9.0。Cargo 固定提�
 
 ## 定向测试
 
-模板的开发、构建和测试脚本先严格读取并应用宿主全局 Cargo 配置（含 `target-dir`、`build-dir`、`rustc-wrapper`、`sccache`、`profile` 等），再按脚本指定的工作目录核对共享 target，严禁私自修改 Rust 构建目录。NSH CLI 及其生成的 Rust runner 仅继承核验后的宿主路径。`npm run dev` 使用当前系统已选的 desktop 或 TUI。只有移动或 Web 时显式选择 `dev:ios`、`dev:android` 或 `dev:web`。iOS 模拟器可传 `npm run dev:ios -- --device <名称或UDID>`。`nsh:check` 检查 Rust/TSX 类型，`nsh:build` 编译资源与字节码。
+模板的开发、构建和测试脚本继承宿主全局 Cargo 配置，按实际构建工作目录核对有效的共享输出目录，并将核验后的 `CARGO_TARGET_DIR` 传给 NSH CLI 和生成的 Rust runner。NSH 0.9.0 的 runner 构建在缺少该环境变量时回退到应用的 `target/`，即使 Cargo 用户配置已有 `build.target-dir`。`npm run dev` 使用当前系统已选的 desktop 或 TUI。只有移动或 Web 时显式选择 `dev:ios`、`dev:android` 或 `dev:web`。iOS 模拟器可传 `npm run dev:ios -- --device <名称或UDID>`。`npm run nsh:check` 检查 Rust/TSX 类型，`npm run nsh:build` 编译资源与字节码。
 
 受管测试入口在启动前拒绝无选择器、无效或零命中选择器。Rust 传 package 和精确用例，NSH 传具体文件及必要 filter：
 

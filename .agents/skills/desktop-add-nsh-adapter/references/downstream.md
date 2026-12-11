@@ -9,7 +9,7 @@ description: 维护当前 NSH Mixed 项目、运行时 pin、目标和应用接�
 
 Rust 工作区与核心的实现、Cargo 输出及测试遵循 [共用 Rust 标准](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/SKILL.md)。界面使用项目能力地图所载的 NSH 开发与设计指南。
 
-在项目根通过 npm run nsh:check 检查当前应用，并按目标运行项目声明的开发及非空定向测试。项目能力地图提供对应官方资料和宿主 Skill。
+在项目根用 `npm run nsh:check` 检查当前应用，并按目标运行项目声明的开发及定向测试脚本。这些入口先校验全局 Cargo 输出目录，再将有效路径传给 NSH。直接调用 NSH CLI 时，如果环境未导出 `CARGO_TARGET_DIR`，即使 Cargo 用户配置已设置 `build.target-dir`，生成的 runner 也可能写入应用的 `target/`。项目能力地图提供对应官方资料和宿主 Skill。
 
 接入官方扩展、自启、系统通知或全局快捷键时，查看[平台权限和目标验收](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md#官方扩展与平台能力)。
 
