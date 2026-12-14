@@ -14,7 +14,7 @@ Harness 入口 `load --select nsh.adapter`。从 Harness 的创建详情表单�
 按 NSH 0.9 的工具链、Rust/TSX API 和项目锁文件规则开发。 [NSH 0.9 开发标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md#nsh-09-开发标准)
 
 1. 用 [NSH Rust 工作区](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-rust-core/SKILL.md) 建立或确认目标项目根。生成器要求真实工作区根、无接口的同名 core member，以及公开异步 `scaffold_status()`。Cargo 的 `project-id` 和 `target-platforms` 必须与已确认参数一致。
-2. 从 Harness 取得完整能力计划，其中至少选择一个 `nsh.desktop`、`nsh.mobile`、`nsh.web`、`nsh.tui`。适配器使用 Harness 为 NSH 成员保存的 `adapterOptions.nsh` 配置侧栏和后端。Harness 派发已选 Logo，并为关于页或赞助页默认直接使用内置毕方品牌资料预设，NSH 将它们放入运行时资源。接入同次创建的 Go 服务时，各目标（含移动端）开发地址默认直接使用 `http://127.0.0.1:8080`。如需真机转发地址可在后续开发中调整。各发布阶段的地址按目标部署环境配置，通过 PR 合入后发布。
+2. 从 Harness 取得完整能力计划，其中至少选择一个 `nsh.desktop`、`nsh.mobile`、`nsh.web`、`nsh.tui`。适配器使用 Harness 为 NSH 成员保存的 `adapterOptions.nsh` 配置侧栏和后端。Harness 派发已选 Logo，并为关于页或赞助页默认直接使用内置毕方品牌资料预设，NSH 将它们放入运行时资源。接入同批创建的服务时，各目标（含移动端）开发地址默认直接使用 `http://127.0.0.1:8080`。如需真机转发地址可在后续开发中调整。各发布阶段的地址按目标部署环境配置，通过 PR 合入后发布。
 3. 在需要单独向已有 Core 增加适配器时，可直接调用下列工具。身份 JSON 包含 `projectId`、`nameZh`、`nameEn`、`owner`、`targetPlatforms` 和适用的 `sidebarMode`。资源由调用方以 `logo`（已获批准的方形 PNG 绝对路径）和 `brandSupportRoot`（已获批准的品牌资料绝对路径）传入。按计划推导 `nshTargets` 和桌面九字段 profile，并读取计划中 `rust.core` 的 Cargo 工具。省略 Plan 时，在身份 JSON 提供 `nshTargets` 和适用的 `profile`，从 `load --select rust.core` 取得 `skill` 路径并通过 `--rust-core` 传入。
 
    ```text
@@ -24,7 +24,7 @@ Harness 入口 `load --select nsh.adapter`。从 Harness 的创建详情表单�
    工具会合入 Cargo 和项目脚本，生成所选目标的 Mixed `App.tsx`、窄 native module 和配置。写入前检查已有文件和冲突，保留 core。项目本地获得运行脚本；官方 `nsh` 与 `nsh-design-guides` Skill 按受管运行时说明安装。
 4. 图形目标读取 [NSH 图形标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/nsh-gui.md)。按本次目标和 `nsh.verify` 验证真实应用；独立打包进入 `nsh.package`。
 
-接入后端时，NSH 应用目录会生成 `backend.ts`，并在 `nsh.json` 声明对应的 HTTP 协议、主机、端口和 API 路径。业务可通过 `requestBackend` 调用相对 API 路径。NSH Web 仍需由服务端允许浏览器来源，接入同次创建的 Go 服务时使用 `http://127.0.0.1:8790` 开发来源。发布前按部署环境一起调整应用地址和网络权限。
+接入后端时，NSH 应用目录会生成 `backend.ts`，并在 `nsh.json` 声明对应的 HTTP 协议、主机、端口和 API 路径。业务可通过 `requestBackend` 调用相对 API 路径。NSH Web 仍需由服务端允许浏览器来源，接入同批创建的服务时使用 `http://127.0.0.1:8790` 开发来源。发布前按部署环境一起调整应用地址和网络权限。
 
 维护既有 Mixed 应用时，在成员根运行 `cargo metadata --no-deps --format-version 1`，从 `<project-id>_nsh` 的 `manifest_path` 定位应用。`Cargo.toml`、`nsh.json` 和 `App.tsx` 可以同在成员根，也可以在其 `<project-id>_nsh/` 子目录。定向 NSH 测试传入相对于成员根的实际文件，根布局使用 `--nsh-app .`。业务 core 位于 Workspace 的共享目录时，保持 Cargo 声明的成员关系和相对路径。发布候选的暂存范围及交付证据见 [NSH 目标打包](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/SKILL.md)。
 
