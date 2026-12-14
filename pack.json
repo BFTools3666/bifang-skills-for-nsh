@@ -6,6 +6,8 @@
     "url": "https://github.com/BFTools3666/bifang-skills-for-nsh",
     "branch": "main"
   },
+  "scanProbes": ["node", "nsh"],
+  "developmentEnv": { "debug": { "RUST_BACKTRACE": "1" } },
   "capabilities": [
     {
       "id": "nsh.rust-core",
