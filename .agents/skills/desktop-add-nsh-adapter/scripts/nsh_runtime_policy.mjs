@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-export const NSH_STABLE_VERSION = '0.9.0';
-export const NSH_STABLE_REVISION = '24aaed6cad66d4456cbaae5145694dd9c1aafae0';
+export const NSH_STABLE_VERSION = '0.10.0';
+export const NSH_STABLE_REVISION = '138a434c038b0d7604eb8eaf82719aeb882629b2';
 export const NSH_OFFICIAL_GIT = 'https://github.com/longbridge/nsh.git';
 const NSH_CLI_VERSION = `nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`;
 const NSH_RUNTIME_ERROR = `Harness NSH 仅支持官方 v${NSH_STABLE_VERSION} 固定提交 ${NSH_STABLE_REVISION}。请将项目的 NSH 依赖统一到该发行版。`;
@@ -58,13 +58,23 @@ export function nshCargoEnvironment(targetDirectory, environment = process.env) 
 
 /** 为 iOS Rust runner 的 bindgen 提供与编译目标相同的 Xcode SDK。 */
 export function nshIosEnvironment(command, environment, { host = process.platform, run = spawnSync } = {}) {
-  if (host !== 'darwin' || !['run', 'package'].includes(command?.[0])) return environment;
-  const index = command.findIndex(arg => arg === '--target' || arg.startsWith('--target='));
-  if (index < 0) return environment;
-  const target = command[index] === '--target' ? command[index + 1] : command[index].slice('--target='.length);
-  if (!['ios', 'ios-simulator'].includes(target)) return environment;
-  const device = command[0] === 'package' && target === 'ios';
+  if (host !== 'darwin' || !['run', 'test', 'package'].includes(command?.[0])) return environment;
   if (environment.BINDGEN_EXTRA_CLANG_ARGS !== undefined) return environment;
+  const flags = command.includes('--') ? command.slice(0, command.indexOf('--')) : command;
+  const index = flags.findIndex(arg => arg === '--target' || arg.startsWith('--target='));
+  if (index < 0) return environment;
+  const target = flags[index] === '--target' ? flags[index + 1] : flags[index].slice('--target='.length);
+  if (!['ios', 'ios-simulator'].includes(target)) return environment;
+  if (command[0] === 'package') return withIosSdk(environment, target === 'ios', run);
+
+  // NSH resolves --device against simulators first, even when signing options are present.
+  const simulator = withIosSdk(environment, false, run);
+  const signedDevice = ['--device', '--sign', '--profile'].every(flag =>
+    flags.some(arg => arg === flag || arg.startsWith(flag + '=')));
+  return signedDevice ? withIosSdk(simulator, true, run) : simulator;
+}
+
+function withIosSdk(environment, device, run) {
   // The CLI selects the simulator target from its own binary architecture.
   const triples = device ? ['aarch64-apple-ios'] : ['aarch64-apple-ios-sim', 'x86_64-apple-ios'];
   const keys = triples.flatMap(triple => {

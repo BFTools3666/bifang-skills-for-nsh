@@ -8,7 +8,7 @@
       "label": "macOS Desktop",
       "workflow": "ship",
       "requires": ["nsh.desktop"],
-      "guidance": "在已启用 macOS 的原生宿主取得 .app。Mac App Store 的 .pkg 由项目打包脚本提供应用签名、描述文件与安装包签名。"
+      "guidance": "默认取得未签名的 .app，不生成更新归档。项目脚本使用 --sign 指定签名身份，--sign - 仅作临时签名。Mac App Store 的 .pkg 由项目打包脚本提供应用签名、描述文件与安装包签名。"
     },
     {
       "value": "windows",
@@ -29,7 +29,7 @@
       "label": "Android",
       "workflow": "ship",
       "requires": ["nsh.mobile"],
-      "guidance": "通过 Harness 构建 APK 或 AAB，按渠道确认 ABI 和签名身份。NSH 默认使用调试签名，分发构建使用项目签名入口。核对成品的应用 ID、版本码、ABI 和签名证书。"
+      "guidance": "通过 Harness 构建 APK 或 AAB，按渠道确认 minSdk、ABI、原生库解压方式和签名身份。NSH 默认使用调试签名，分发构建使用项目签名入口。核对成品的应用 ID、版本码、ABI 和签名证书。"
     },
     {
       "value": "ios-simulator",
@@ -57,7 +57,7 @@
       "label": "NSH TUI 运行验证",
       "workflow": "project",
       "requires": ["nsh.tui"],
-      "guidance": "该项使用 TUI 运行和测试记录终端交互证据。NSH 0.9 CLI 提供终端打包，项目交付终端包时使用项目自有入口。"
+      "guidance": "该项使用 TUI 运行和测试记录终端交互证据。NSH 0.10 CLI 提供终端打包，项目交付终端包时使用项目自有入口。"
     }
   ],
   "confirmations": [

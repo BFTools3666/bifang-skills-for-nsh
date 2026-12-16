@@ -14,6 +14,8 @@ test("mixed UI reads the shared Rust core and saves language and theme", async (
 });
 
 test("official i18n falls back to English and restores a saved language", async () => {
+  const chinese = await open(".", { locale: "zh-CN" });
+  await chinese.waitFor("首页");
   const fallback = await open(".", { locale: "fr-FR" });
   await fallback.waitFor("Home");
   const saved = await open(".", { locale: "en-US", storage: { "interface-language": "zh" } });

@@ -1,4 +1,4 @@
-import { appInfo, colorScheme, effect, locale, mount, platform, safeArea, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type JSX } from "nsh";
+import { appInfo, cleanup, colorScheme, locale, mount, platform, safeArea, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type JSX } from "nsh";
 import { Button as BaseButton, Radio, RadioGroup } from "nsh/base";
 import { setLocale, t } from "nsh/i18n";
 import { Action, HomeContent, nativeDesktop } from "./App.shared";
@@ -167,7 +167,7 @@ function SidebarToggle(props: { label: string; onPress: () => void }) {
 
 type Language = "zh" | "en";
 
-const language = signal<Language>("en");
+const language = (): Language => locale().startsWith("zh") ? "zh" : "en";
 const appearance = signal<"system" | "light" | "dark">("system");
 const collapsed = signal(false);
 
@@ -187,39 +187,38 @@ function App(props: { secondary?: boolean } = {}) {
   const title = () => (language() === "zh" ? NAME_ZH : NAME_EN) + (beta ? " Beta" : "");
   const colors = () => palette(colorScheme());
 
+  let live = true;
+  cleanup(() => { live = false; });
+  // A window receives Storage changes from other windows, never its own.
+  Storage.on("change", ({ key, value }) => {
+    if (key === null || key === "interface-language") setLocale(value === "zh" || value === "en" ? value : null);
+  });
+  void Storage.getItem("interface-language").then(
+    (saved) => { if (live && (saved === "zh" || saved === "en")) setLocale(saved); },
+    () => { if (live) error.set(t("storage_error", { locale: language() })); },
+  );
   if (!props.secondary) {
-    language.set(locale().startsWith("zh") ? "zh" : "en");
-    effect(() => {
-      let live = true;
-      void Storage.getItem("interface-language").then(
-        (saved) => { if (live && (saved === "zh" || saved === "en")) language.set(saved); },
+    void Storage.getItem("appearance").then(
+      (saved) => {
+        if (live && (saved === "system" || saved === "light" || saved === "dark")) {
+          appearance.set(saved);
+          setColorScheme(saved);
+        }
+      },
+      () => { if (live) error.set(t("storage_error", { locale: language() })); },
+    );
+    if (nativeDesktop && !COMPACT_SIDEBAR) {
+      void Storage.getItem("sidebar-collapsed").then(
+        (saved) => { if (live) collapsed.set(saved === "true"); },
         () => { if (live) error.set(t("storage_error", { locale: language() })); },
       );
-      void Storage.getItem("appearance").then(
-        (saved) => {
-          if (live && (saved === "system" || saved === "light" || saved === "dark")) {
-            appearance.set(saved);
-            setColorScheme(saved);
-          }
-        },
-        () => { if (live) error.set(t("storage_error", { locale: language() })); },
-      );
-      if (nativeDesktop && !COMPACT_SIDEBAR) {
-        void Storage.getItem("sidebar-collapsed").then(
-          (saved) => { if (live) collapsed.set(saved === "true"); },
-          () => { if (live) error.set(t("storage_error", { locale: language() })); },
-        );
-      }
-      return () => { live = false; };
-    });
+    }
   }
-  // Each surface owns its locale; shared preferences update NSH formatting too.
-  effect(() => setLocale(language()));
 
   async function saveLanguage(next: Language) {
     try {
       await Storage.setItem("interface-language", next);
-      language.set(next);
+      setLocale(next);
       error.set("");
     } catch {
       error.set(t("storage_error", { locale: language() }));

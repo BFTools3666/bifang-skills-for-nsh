@@ -9,11 +9,11 @@ description: 维护当前 NSH Mixed 项目、运行时 pin、目标和应用接�
 
 Rust 工作区与核心的实现、Cargo 输出及测试遵循 [共用 Rust 标准](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/SKILL.md)。界面使用项目能力地图所载的 NSH 开发与设计指南。
 
-在项目根用 `npm run nsh:check` 检查当前应用，并按目标运行项目声明的开发及定向测试脚本。这些入口先校验全局 Cargo 输出目录，再将有效路径传给 NSH。直接调用 NSH CLI 时，如果环境未导出 `CARGO_TARGET_DIR`，即使 Cargo 用户配置已设置 `build.target-dir`，生成的 runner 也可能写入应用的 `target/`。项目能力地图提供对应官方资料和宿主 Skill。
+在项目根用 `npm run nsh:check` 和 `npm run nsh:build` 检查类型及打包诊断，并按目标运行项目声明的开发及定向测试脚本。这些入口先校验全局 Cargo 输出目录，再将有效路径传给 NSH。直接调用 NSH CLI 时，如果环境未导出 `CARGO_TARGET_DIR`，即使 Cargo 用户配置已设置 `build.target-dir`，生成的 runner 也可能写入应用的 `target/`。项目能力地图提供对应官方资料和宿主 Skill。
 
 接入官方扩展、自启、系统通知或全局快捷键时，查看[平台权限和目标验收](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md#官方扩展与平台能力)。
 
-从项目 Cargo pin 和 CLI 核对 NSH 0.9 运行时，按当前目标选择测试。 [NSH 0.9 开发标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md#nsh-09-开发标准)
+核对 NSH 0.10.0 的 Cargo pin、CLI 修订号和唯一的 `nsh-core` 来源，再按当前目标选择测试。 [NSH 0.10 开发标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md#nsh-010-开发标准)
 
 涉及联机应用更新、整包或 OTA 时，从项目能力地图加载 `nsh.app-update`，用已发布宿主确认实际更新能力。
 

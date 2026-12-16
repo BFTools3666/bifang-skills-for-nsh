@@ -32,7 +32,7 @@
     },
     {
       "id": "nsh.file-operations",
-      "keywords": ["NSH 文件读写", "原子写", "本地文件"],
+      "keywords": ["NSH 文件读写", "原子写", "本地文件", "pickSavePath", "moveToTrash", "Picker.pickFolder", "openPath", "revealPath"],
       "title": "文件读写与数据保留",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-file-operations/SKILL.md",
@@ -77,7 +77,7 @@
     },
     {
       "id": "nsh.adapter",
-      "keywords": ["Native Shell", "NSH Mixed", "NSH 0.9", "nsh upgrade", "多平台", "全端应用", "NSH 初始化", "nsh-extra", "camera", "location", "photos", "push", "speech", "share", "相机", "定位", "相册", "推送", "分享", "语音识别"],
+      "keywords": ["Native Shell", "NSH Mixed", "NSH 0.10.0", "nsh upgrade", "linkedSignal", "异步 computed", "Loading", "ComboboxRef", "SliderRef", "sharedElement", "sharedBounds", "dragValue", "多平台", "全端应用", "NSH 初始化", "nsh-extra", "camera", "location", "photos", "push", "speech", "share", "相机", "定位", "相册", "推送", "分享", "语音识别"],
       "title": "NSH Mixed 适配器生成器",
       "phase": "implement",
       "skill": ".agents/skills/desktop-add-nsh-adapter/SKILL.md",
@@ -134,7 +134,7 @@
     },
     {
       "id": "nsh.mobile",
-      "keywords": ["Android", "iOS", "移动端", "安全区"],
+      "keywords": ["Android", "iOS", "移动端", "安全区", "真机调试", "minSdk"],
       "title": "NSH 移动端与安全区",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-mobile/SKILL.md",
@@ -145,7 +145,7 @@
     },
     {
       "id": "nsh.web",
-      "keywords": ["NSH Web", "浏览器目标", "静态站点"],
+      "keywords": ["NSH Web", "浏览器目标", "静态站点", "WebGPU"],
       "title": "NSH 浏览器目标",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-web/SKILL.md",
@@ -222,7 +222,7 @@
     },
     {
       "id": "nsh.app-update",
-      "keywords": ["NSH 应用更新", "整包升级", "安装包更新", "OTA", "OTA 打包", "nshpkg", "nsh publish", "密钥管理", "Key 管理", "Key管理", "密钥轮换", "在线更新", "强制升级", "nsh/updater", "application update"],
+      "keywords": ["NSH 应用更新", "整包升级", "安装包更新", "OTA", "OTA 打包", "nshpkg", "nsh publish", "密钥管理", "Key 管理", "Key管理", "密钥轮换", "在线更新", "强制升级", "nsh/updater", "nsh/extensions", "扩展包", "HostProfile", "application update"],
       "title": "NSH 应用更新、整包与 OTA",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-app-update/SKILL.md",

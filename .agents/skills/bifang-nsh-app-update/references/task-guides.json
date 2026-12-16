@@ -1,7 +1,7 @@
 [
   {
     "file": "SKILL.md",
-    "triggers": ["应用更新", "在线更新", "整包升级", "安装包更新", "强制升级", "强更", "OTA", "nsh/updater", "application update"]
+    "triggers": ["应用更新", "在线更新", "整包升级", "安装包更新", "强制升级", "强更", "OTA", "nsh/updater", "nsh/extensions", "扩展包", "HostProfile", "application update"]
   },
   {
     "file": "references/ota-packaging-and-keys.md",

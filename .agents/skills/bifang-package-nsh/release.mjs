@@ -149,12 +149,19 @@ export function verifyArtifacts({ route, artifacts }, { platform = process.platf
       if (/code object is not signed at all/u.test(details.stderr ?? '')) return { artifact, status: 'unsigned', kind: 'unsigned' };
       throw new Error('无法读取 macOS 最终制品的签名 ' + artifact + '。' + (details.error?.message ?? details.stderr?.trim() ?? ''));
     }
-    const checked = run('/usr/bin/codesign', ['--verify', '--deep', '--strict', file], options);
+    const description = details.stderr ?? '';
+    const adHoc = /^Signature=adhoc$/mu.test(description);
+    // NSH leaves the linker's signature on the executable of an unsigned .app.
+    // Verify its code pages only when the bundle has no signature or resource seal.
+    const linkerOnly = adHoc && /^CodeDirectory .*\(adhoc,linker-signed\) /mu.test(description) &&
+      /^Info\.plist=not bound$/mu.test(description) && /^Sealed Resources=none$/mu.test(description) &&
+      !fs.lstatSync(path.join(file, 'Contents', '_CodeSignature'), { throwIfNoEntry: false });
+    const checked = run('/usr/bin/codesign',
+      ['--verify', '--deep', '--strict', ...(linkerOnly ? ['--ignore-resources'] : []), file], options);
     if (checked.status !== 0) throw new Error('macOS 最终制品签名校验失败 ' + artifact + '。' +
       (checked.error?.message ?? checked.stderr?.trim() ?? ''));
-    const description = details.stderr ?? '';
+    if (linkerOnly) return { artifact, status: 'unsigned', kind: 'unsigned' };
     const authority = /^Authority=(.+)$/mu.exec(description)?.[1];
-    const adHoc = /^Signature=adhoc$/mu.test(description);
     const kind = adHoc ? 'ad-hoc' : authority ? 'identity' : 'unspecified';
     return { artifact, status: 'passed', kind, ...(authority ? { authority } : {}) };
   });

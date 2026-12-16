@@ -306,7 +306,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   files.set(member + '/Cargo.toml', manifest);
   const applicationId = 'com.' + id.split('_').map(part => 'p' + part).join('.') + '.app';
   files.set(member + '/nsh.json', JSON.stringify({
-    name: nameZh, id: applicationId, version, build: 1, rust: '.', appearance: 'system',
+    name: nameZh, localizedNames: { en: nameEn }, id: applicationId, version, build: 1, rust: '.', appearance: 'system',
     ...(mobile ? { statusBar: { foreground: 'auto' } } : {}),
     ...(logo ? { icon: 'assets/logo.png' } : {}),
     ...(desktop ? { window: { title: nameZh, defaultSize: { width: 1024, height: 700 }, ...(tray ? { closeOnPress: false } : {}) } } : {}),

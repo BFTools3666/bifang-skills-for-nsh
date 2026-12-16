@@ -77,7 +77,7 @@ nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", re
   assert.throws(() => route('tui'), /不支持/u);
   write(root, 'package.json', JSON.stringify({ scripts: { 'package:android': 'node scripts/sign-apk.mjs' },
     devDependencies: { 'fixture-build-tool': '1.0.0' } }));
-  assert.throws(() => route('android', {}, () => ({ status: 0, stdout: 'nsh 0.8.1 (98b97b1)\n' })),
+  assert.throws(() => route('android', {}, () => ({ status: 0, stdout: 'nsh 0.9.0 (24aaed6)\n' })),
     /NSH CLI and Cargo runtime revision do not match/u);
   const signed = route('android');
   assert.equal(signed.command, 'pnpm');
@@ -213,6 +213,28 @@ test('records an unsigned macOS app without blocking the archived artifact', () 
   assert.deepEqual(result.signing, { status: 'unsigned', artifacts: [
     { artifact: 'Demo.app', status: 'unsigned', kind: 'unsigned' },
   ] });
+});
+
+test('a linker signature alone protects the executable but does not sign the macOS bundle', t => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'bifang-nsh-linker-'));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  const app = path.join(temp, 'Example.app');
+  const specimen = { route: { target: 'macos' }, artifacts: [app] };
+  const details = 'CodeDirectory v=20400 flags=0x20002(adhoc,linker-signed) hashes=48+0\n' +
+    'Signature=adhoc\nInfo.plist=not bound\nSealed Resources=none\n';
+  const verify = (description, intact) => verifyArtifacts(specimen, {
+    platform: 'darwin',
+    run: (_, args) => {
+      if (args[0] === '--display') return { status: 0, stderr: description };
+      if (intact && args.includes('--ignore-resources')) return { status: 0 };
+      return { status: 1, stderr: 'invalid signature' };
+    },
+  });
+  assert.equal(verify(details, true).signing.status, 'unsigned');
+  assert.throws(() => verify(details, false), /invalid signature/u);
+  assert.throws(() => verify(details.replace('Resources=none', 'Resources version=2'), true), /invalid signature/u);
+  fs.mkdirSync(path.join(app, 'Contents', '_CodeSignature'), { recursive: true });
+  assert.throws(() => verify(details, true), /invalid signature/u);
 });
 
 test('records the Cargo working directory for managed and custom nested package commands', t => {

@@ -90,9 +90,9 @@ test('NSH renders four-stage backend URLs with deduplicated grants', () => {
 });
 
 /** 版本相同而提交不同的 CLI 也不能启动运行器。 */
-test('official CLI requires the exact v0.9.0 release revision', () => {
-  assert.doesNotThrow(() => assertNshCliVersion('nsh 0.9.0 (24aaed6)\n'));
-  for (const version of ['nsh 0.8.1 (98b97b1)', 'nsh 0.9.0 (98b97b1)', 'nsh 0.9.1 (24aaed6)', 'nsh 0.9.0-nightly (24aaed6)']) {
+test('official CLI requires the exact v0.10.0 release revision', () => {
+  assert.doesNotThrow(() => assertNshCliVersion('nsh 0.10.0 (138a434)\n'));
+  for (const version of ['nsh 0.9.0 (24aaed6)', 'nsh 0.10.0 (24aaed6)', 'nsh 0.10.1 (138a434)', 'nsh 0.10.0-nightly (138a434)']) {
     assert.throws(() => assertNshCliVersion(version), /do not match/u);
   }
 });
@@ -134,6 +134,21 @@ test('iOS runner uses the SDK for its Rust target and keeps explicit toolchain a
   ]);
 });
 
+test('signed iOS development lets NSH resolve a paired device or a simulator by name', () => {
+  const options = { host: 'darwin', run: (_, args) => ({ status: 0, stdout: '/SDK/' + args[1] }) };
+  const flags = ['--target=ios', '--device', 'Phone', '--sign=Development', '--profile', 'dev.mobileprovision'];
+  const simulator = nshIosEnvironment(['run', '--target', 'ios', '--device=Phone'], {}, options);
+  const key = 'BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios';
+  assert.equal(simulator[key], undefined);
+  for (const action of ['run', 'test']) {
+    assert.deepEqual(nshIosEnvironment([action, ...flags], {}, options), {
+      ...simulator, [key]: '-isysroot "/SDK/iphoneos"',
+    });
+    assert.equal(nshIosEnvironment([action, ...flags], { [key]: 'custom' }, options)[key], 'custom');
+  }
+  assert.deepEqual(nshIosEnvironment(['run', 'app', '--', ...flags], {}, options), {});
+});
+
 /** AppKit 标准应用菜单与模板的操作菜单各自命名。 */
 test('desktop menu and quit mode use official application behavior', () => {
   for (const tray of [false, true]) {
@@ -164,20 +179,26 @@ test('official_i18n_locales_and_resource_replace_manual_state_machines', () => {
   const app = files.get('sample_tool_nsh/App.tsx');
   assert.match(app, /import \{ setLocale, t \} from "nsh\/i18n"/u);
   assert.match(app, /t\("home", \{ locale: language\(\) \}\)/u);
-  assert.match(app, /effect\(\(\) => setLocale\(language\(\)\)\)/u);
+  assert.match(app, /const language = \(\): Language => locale\(\)\.startsWith\("zh"\)/u);
+  assert.match(app, /Storage\.on\("change",[\s\S]*?key === "interface-language"[\s\S]*?setLocale\(value/u);
+  assert.match(app, /Storage\.setItem\("interface-language", next\);\s+setLocale\(next\)/u);
+  assert.doesNotMatch(app, /effect\(\(\) => setLocale|language\.set\(/u);
   const shared = files.get('sample_tool_nsh/App.shared.tsx');
   assert.match(shared, /resource\(\(\) => Scaffold\.status\(\)\)/u);
   assert.doesNotMatch(shared, /let live|coreStatus\.set/u);
 });
 
 /** 未选择 TUI 的工程不暴露终端入口。 */
-test('supported NSH targets use only the released v0.9.0 runtime and scripts', () => {
+test('supported NSH targets use only the released v0.10.0 runtime and scripts', () => {
   const desktop = { ...base, targetPlatforms: ['macos'], nshTargets: ['desktop'], profile };
   const mobileWeb = { ...base, targetPlatforms: ['android', 'web'], nshTargets: ['mobile', 'web'] };
   for (const options of [desktop, mobileWeb]) {
     const dependencies = nshDependencies(options);
-    assert.equal(dependencies, 'nsh-core = { version = "0.9.0", git = "https://github.com/longbridge/nsh.git", rev = "24aaed6cad66d4456cbaae5145694dd9c1aafae0" }');
+    assert.equal(dependencies, 'nsh-core = { version = "0.10.0", git = "https://github.com/longbridge/nsh.git", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }');
     const files = renderNshAdapterFiles(options);
+    const config = JSON.parse(files.get('sample_tool_nsh/nsh.json'));
+    assert.equal(config.name, options.nameZh);
+    assert.deepEqual(config.localizedNames, { en: options.nameEn });
     assert.doesNotMatch(files.get('sample_tool_nsh/Cargo.toml'), /nsh-base/u);
     assert.ok(![...files.keys()].some(name => name.includes('.tui.')));
     const scripts = nshPackageScripts(options.projectId, options.nshTargets, options.targetPlatforms);

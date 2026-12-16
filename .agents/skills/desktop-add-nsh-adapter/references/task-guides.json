@@ -1,0 +1,10 @@
+[
+  {
+    "file": "references/runtime-and-capabilities.md",
+    "triggers": ["NSH 0.10", "NSH 0.10.0", "升级 NSH", "升级NSH", "NSH 升级", "NSH升级", "nsh upgrade", "linkedSignal", "异步 computed"]
+  },
+  {
+    "file": "references/nsh-gui.md",
+    "triggers": ["ComboboxRef", "SliderRef", "sharedElement", "sharedBounds", "dragValue", "onGestureCancel", "共享元素转场"]
+  }
+]

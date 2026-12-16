@@ -1,6 +1,6 @@
 # NSH OTA 打包与密钥管理
 
-按 Harness 的通用规则，从本轮项目的源码版本、运行配置、已发布宿主、制品记录及经授权的密钥来源解析输入。构建、签发、验签及交接统一使用配置字段、制品标识和密钥引用。禁止指定任何本机文件。当前受管模板使用 NSH 0.9.0，OTA 的签发 CLI 按已发布宿主的运行时选择。 [Harness 应用更新与整包升级](https://github.com/BFTools3666/bifang-harness/blob/main/WORKFLOWS.md#应用更新与整包升级)
+按 Harness 的通用规则，从本轮项目的源码版本、运行配置、已发布宿主、制品记录及经授权的密钥来源解析输入。构建、签发、验签及交接统一使用配置字段、制品标识和密钥引用。禁止指定任何本机文件。当前受管模板使用 NSH 0.10.0，OTA 的签发 CLI 按已发布宿主的运行时选择。 [Harness 应用更新与整包升级](https://github.com/BFTools3666/bifang-harness/blob/main/WORKFLOWS.md#应用更新与整包升级)
 
 ## 打包和分发
 
@@ -9,7 +9,13 @@
 3. **验包和清单。** 对最终交付的包执行 `nsh verify`，用 `--root` 按目标客户端版本、渠道及其已分发的信任根分别验证，并应用适用的吊销数据。仅检查包自身签名时，证据标明核验范围。使用 `nsh update-manifest` 的 `--package` 或项目等效入口，把同一包绑定到清单，核对来源、应用 ID、版本、构建号、最低运行时、大小及 SHA-256。按客户端实际清单策略签发并验证清单签名。若流程包含重新签名，重新计算摘要并复核最终制品。
 4. **交付和生效。** 把构建、授权发布和设备激活分别记录。沿用本次获授权的渠道和分发范围，先确认包和适用说明可从实际分发源读取，再让匹配的清单和签名生效。用已发布客户端查询、下载并验签，按宿主要求重启或下次冷启动，再核对实际运行版本和构建号。覆盖不兼容运行时、重复或过旧构建、不可信签发及内容篡改。
 
-失败撤回时核对分发状态和已经接受该构建设备的回滚保护。需要恢复旧功能时，可由项目用可靠源码生成更高构建号的修复包，再按同一信任链和真实宿主验收。 [NSH 官方 OTA 指南](https://github.com/longbridge/nsh/blob/v0.9.0/website/docs/ota-updates.md)
+## 复核宿主能力
+
+`nsh publish` 从各分块的导入和 `nsh.lock` 推导 `requires`（Rust nshm 名称、最低兼容版本和可选标记）与 `parts`（如 `plot`、`extra-camera`）。核对签名包头和 `nsh update-manifest --package` 输出，分发服务须保留这些字段。仅动态导入的可选模块允许缺失，已链接不兼容版本仍会拒绝。计算出的模块名、整包命名空间导入和应用自有 Rust 接口需另查实际依赖与兼容性，逐条处理发布警告。
+
+验证时分别覆盖缺少必需模块、可选模块缺失时的回退、版本不兼容和缺少运行时组件。运行时版本满足最低要求仍可能拒绝更新。若某个已发布宿主无法识别这些字段，分发端须另按该宿主的能力限制投放。扩展包同时核对 `extensions.roots`、宿主 ID 和 API 版本，保持扩展自己的试运行及回滚记录。[清单与宿主选择](https://github.com/longbridge/nsh/blob/v0.10.0/website/docs/ota-updates.md#a-service-that-chooses-the-package)
+
+失败撤回时核对分发状态和已经接受该构建设备的回滚保护。需要恢复旧功能时，可由项目用可靠源码生成更高构建号的修复包，再按同一信任链和真实宿主验收。 [NSH 官方 OTA 指南](https://github.com/longbridge/nsh/blob/v0.10.0/website/docs/ota-updates.md)
 
 ## 密钥用途与保管
 
@@ -28,4 +34,4 @@
 - **信任锚轮换。** 分别检查 OTA 根与清单公钥在各已发布版本的过渡能力。支持多根的版本可先通过过渡整包加入新根。对信任范围不同的在用客户端，按实际协议分别提供匹配的包和清单，再逐组实测后切换。
 - **吊销。** 按已分发客户端实际使用的机制，以发行密钥 ID 或包摘要吊销。支持根签名吊销列表的项目可用 `nsh revoke`，延续现有条目并递增序号，再验证代表性客户端已拉取并应用新列表。从分发源撤回制品、客户端拒绝被吊销制品及修复包交付分别验收。
 
-[NSH 官方签名包指南](https://github.com/longbridge/nsh/blob/v0.9.0/website/docs/signed-packages.md) · [NSH CLI](https://github.com/longbridge/nsh/blob/v0.9.0/website/docs/cli.md#nsh-publish)
+[NSH 官方签名包指南](https://github.com/longbridge/nsh/blob/v0.10.0/website/docs/signed-packages.md) · [NSH CLI](https://github.com/longbridge/nsh/blob/v0.10.0/website/docs/cli.md#nsh-publish)
