@@ -5,6 +5,8 @@ description: 接入或维护 NSH Mixed 桌面宿主、多窗口、菜单和退�
 
 # NSH 桌面与多窗口
 
+以窗口为单位持有订阅。托盘隐藏、最小化、失焦与销毁分别处理，恢复时保留选择和阅读位置，跨窗口只广播失效范围。复测键盘、触控板与跨屏缩放。按[读取调度](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/async-consistency.md)和[预取范围](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/host-performance.md)检查。
+
 读 [NSH 图形标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/nsh-gui.md) 的桌面章节。已有项目从 Cargo `nsh-targets` 和 `nsh.json` 确认目标，选用生成器时把 `nsh.desktop` 和已确认的附加能力放进完整计划。
 
 使用官方 `Window`、`WindowRef`、`Menu` 与 `Application`，给具体窗口声明所需权限。窗口独立关闭，托盘禁用时采用 `lastWindowClosed`。验证再打开、恢复焦点、各窗独立关闭、最后一窗退出、侧栏和语言主题同步。托盘、单实例和 URL Scheme 各由其专项入口接线。

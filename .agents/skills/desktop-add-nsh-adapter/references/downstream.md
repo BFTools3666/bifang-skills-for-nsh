@@ -5,6 +5,10 @@ description: 维护当前 NSH Mixed 项目、运行时 pin、目标和应用接�
 
 # NSH Mixed 适配器
 
+数据量增加或内存上涨时查[宿主负载与预取](host-performance.md)。
+
+异步读取、事件风暴或可见性变化时查[读取调度与释放](async-consistency.md)。
+
 从 Cargo 和应用的 nsh.json 确认当前运行时及已选目标。用户界面走 NSH TSX 和窄 Rust native module，业务继续归共享 Rust core。桌面 profile 约束可选的窗口生命周期、单实例、托盘和恢复 URL。
 
 Rust 工作区与核心的实现、Cargo 输出及测试遵循 [共用 Rust 标准](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/SKILL.md)。界面使用项目能力地图所载的 NSH 开发与设计指南。

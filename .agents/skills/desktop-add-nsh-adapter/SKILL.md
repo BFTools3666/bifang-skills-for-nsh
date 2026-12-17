@@ -5,6 +5,10 @@ description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web
 
 # 接入 NSH Mixed 适配器
 
+数据量增加或内存上涨时查[宿主负载与预取](references/host-performance.md)。
+
+异步读取、事件风暴或可见性变化时查[读取调度与释放](references/async-consistency.md)。
+
 Harness 入口 `load --select nsh.adapter`。从 Harness 的创建详情表单确认各成员的共用配置和本包提供的 NSH 目标、平台及可生成的桌面功能。系统托盘可按选择接入。桌面开机启动在后续开发中按目标平台实现。
 
 新建受管项目用 Harness 的 `form create --workspace-members` 和 `create --workspace-members`。创建后在成员目录运行生成的 `npm run nsh:check`、`npm run nsh:build` 和定向测试。版本门禁与共用 Rust Skill 随工程安装，通过生成的项目入口执行。

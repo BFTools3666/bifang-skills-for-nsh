@@ -5,6 +5,8 @@ description: 接入或维护 NSH Mixed Android 和 iOS 目标，关注触控导�
 
 # NSH 移动目标
 
+前后台切换合并重读，软键盘、安全区和系统字号变化后重算可用区域。触摸与方向键分开走查。电视按焦点区域定义边界与回退路径，重试消失后返回邻近控件。按[读取调度](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/async-consistency.md)和[预取范围](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/host-performance.md)检查。
+
 读 [NSH 图形标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/nsh-gui.md) 的移动合同。在已确认的平台上使用 `npm run dev:android` 或 `npm run dev:ios`。以官方 `safeArea()` 处理安全区，让底部导航消费底部和左右 inset，标题消费顶部 inset。由应用主题控制原生状态栏对比。
 
 iOS 默认运行模拟器。用 `npm run dev:ios -- --device <名称或UDID>` 指定目标。真机须先与 Mac 配对，再由项目提供 `--sign <开发身份> --profile <开发描述文件>`，确认设备与应用 ID 受该描述文件覆盖、设备能访问开发服务。模拟器同名时优先匹配模拟器，真机优先用 UDID。开发宿主按应用身份安装，核对现有安装和数据归属，避免误覆盖。官方 CLI 的 `nsh test --target ios` 也支持配对设备，受管测试脚本只使用实际声明的目标。[iOS 开发宿主](https://github.com/longbridge/nsh/blob/v0.10.0/crates/nsh-cli/src/ios_device.rs)

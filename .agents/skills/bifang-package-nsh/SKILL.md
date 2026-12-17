@@ -5,6 +5,8 @@ description: 在已确认的 NSH 宿主针对桌面、移动或 Web 构建本地
 
 # NSH 目标打包
 
+含框架补丁时先做[试应用与宿主回归](references/framework-patches.md)。
+
 构建联机 `test` 和 `release` 包时，NSH 的 Rust 模块在编译时读取 `BIFANG_STAGE`，向 TSX 提供所选的后端阶段。
 
 从 Harness 的 `form package` 确认本轮打包配置，按 [NSH 打包指引表单](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/references/package-form.json) 核对目标专属要求。使用匹配 Cargo pin 的 NSH CLI、项目入口及目标 SDK。当前能力包使用 NSH 0.10.0，历史标签按其锁定的能力包和 Cargo pin 准备工具链。接入后端时，各阶段服务地址按 Workspace 共用规则确定，并核对 `backend.config.json` 与 `nsh.json` 网络权限一致。完成直接相关的测试并核对打包参数。 [表单 Skill](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-workflow-forms/SKILL.md) · [NSH 0.10 打包工具指南](https://github.com/longbridge/nsh/blob/v0.10.0/skills/nsh/references/tooling.md#packaging)

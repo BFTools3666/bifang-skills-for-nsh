@@ -1,5 +1,7 @@
 # NSH GUI 标准
 
+按已启用的 `ui.foundation` 核对视觉规范。主题前景与状态叠层分别定义，聚焦与选中同时可见。数字和单位共基线，图片固定槽位，长标题按有效内容宽度和 fontScale 回流。图层装饰不消费输入。布局测试比较文字、操作和可视区域的边界。颜色、缺字、动效和焦点仍在宿主观察。
+
 `standard_id = nsh-gui-common-v1`，适用于根 Cargo `interfaces = ["nsh"]`。目标从 `nsh-targets` 读取。[受管运行时与目标](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)
 
 desktop、mobile、Web 图形目标先应用 `ui.foundation` 共用基座。三类目标均使用 Mixed 模式：TSX 组件、NSH `nsh/base` 语义控件、reactive signal 和 Rust native module；共享业务规则留在 Rust core。颜色、字号、间距和断点集中在 TSX Token。TSX 是 NSH 自有运行时，不套用 Tauri CSS、Mantine、React hooks 合同。
