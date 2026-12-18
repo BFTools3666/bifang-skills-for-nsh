@@ -6,7 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { normalizeNshOptions, nshDependencies, nshPackageScripts, renderNshAdapterFiles } from './nsh_adapter_files.mjs';
-import { assertNshCliVersion, assertNshDefaultCargoBuildTarget, assertNshNativeDevelopmentTarget, nshCargoEnvironment, nshIosEnvironment } from './nsh_runtime_policy.mjs';
+import { assertNshCliVersion, assertNshDefaultCargoBuildTarget, assertNshNativeDevelopmentTarget, assertNshWorkspacePin, nshCargoEnvironment, nshIosEnvironment } from './nsh_runtime_policy.mjs';
 import { backendHttpGrants, validateOptions } from './workspace.mjs';
 
 const checkNsh = "node .agents/skills/desktop-add-nsh-adapter/scripts/check_nsh_toolchain.mjs";
@@ -90,11 +90,18 @@ test('NSH renders four-stage backend URLs with deduplicated grants', () => {
 });
 
 /** 版本相同而提交不同的 CLI 也不能启动运行器。 */
-test('official CLI requires the exact v0.10.0 release revision', () => {
-  assert.doesNotThrow(() => assertNshCliVersion('nsh 0.10.0 (138a434)\n'));
-  for (const version of ['nsh 0.9.0 (24aaed6)', 'nsh 0.10.0 (24aaed6)', 'nsh 0.10.1 (138a434)', 'nsh 0.10.0-nightly (138a434)']) {
+test('official CLI requires the exact v0.10.1 release revision', () => {
+  assert.doesNotThrow(() => assertNshCliVersion('nsh 0.10.1 (b799cb0)\n'));
+  for (const version of ['nsh 0.10.0 (138a434)', 'nsh 0.10.1 (138a434)', 'nsh 0.10.0 (b799cb0)', 'nsh 0.10.1-nightly (b799cb0)']) {
     assert.throws(() => assertNshCliVersion(version), /do not match/u);
   }
+});
+
+test('the NSH workspace accepts the release commit and rejects the annotated tag object', () => {
+  const manifest = '[workspace.dependencies]\n' + nshDependencies({ ...base, nshTargets: ['web'], targetPlatforms: ['web'] });
+  assert.doesNotThrow(() => assertNshWorkspacePin(manifest));
+  const tag = manifest.replace(/rev = "[a-f0-9]+"/u, 'rev = "3e4f3efb462c42b49bea9f06c514d068eddc31b2"');
+  assert.throws(() => assertNshWorkspacePin(tag), /仅支持官方/u);
 });
 
 test('iOS runner uses the SDK for its Rust target and keeps explicit toolchain arguments', () => {
@@ -189,12 +196,12 @@ test('official_i18n_locales_and_resource_replace_manual_state_machines', () => {
 });
 
 /** 未选择 TUI 的工程不暴露终端入口。 */
-test('supported NSH targets use only the released v0.10.0 runtime and scripts', () => {
+test('supported NSH targets use only the released v0.10.1 runtime and scripts', () => {
   const desktop = { ...base, targetPlatforms: ['macos'], nshTargets: ['desktop'], profile };
   const mobileWeb = { ...base, targetPlatforms: ['android', 'web'], nshTargets: ['mobile', 'web'] };
   for (const options of [desktop, mobileWeb]) {
     const dependencies = nshDependencies(options);
-    assert.equal(dependencies, 'nsh-core = { version = "0.10.0", git = "https://github.com/longbridge/nsh.git", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }');
+    assert.equal(dependencies, 'nsh-core = { version = "0.10.1", git = "https://github.com/longbridge/nsh.git", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }');
     const files = renderNshAdapterFiles(options);
     const config = JSON.parse(files.get('sample_tool_nsh/nsh.json'));
     assert.equal(config.name, options.nameZh);

@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-export const NSH_STABLE_VERSION = '0.10.0';
-export const NSH_STABLE_REVISION = '138a434c038b0d7604eb8eaf82719aeb882629b2';
+export const NSH_STABLE_VERSION = '0.10.1';
+export const NSH_STABLE_REVISION = 'b799cb02bf7b01ffec81b2d2df6b42fee56f9b74';
 export const NSH_OFFICIAL_GIT = 'https://github.com/longbridge/nsh.git';
 const NSH_CLI_VERSION = `nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`;
 const NSH_RUNTIME_ERROR = `Harness NSH 仅支持官方 v${NSH_STABLE_VERSION} 固定提交 ${NSH_STABLE_REVISION}。请将项目的 NSH 依赖统一到该发行版。`;

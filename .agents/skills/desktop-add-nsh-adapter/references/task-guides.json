@@ -1,7 +1,7 @@
 [
   {
     "file": "references/runtime-and-capabilities.md",
-    "triggers": ["NSH 0.10", "NSH 0.10.0", "升级 NSH", "升级NSH", "NSH 升级", "NSH升级", "nsh upgrade", "linkedSignal", "异步 computed"]
+    "triggers": ["NSH 0.10", "NSH 0.10.1", "升级 NSH", "升级NSH", "NSH 升级", "NSH升级", "nsh upgrade", "TestStep::PressButton", "linkedSignal", "异步 computed"]
   },
   {
     "file": "references/nsh-gui.md",
