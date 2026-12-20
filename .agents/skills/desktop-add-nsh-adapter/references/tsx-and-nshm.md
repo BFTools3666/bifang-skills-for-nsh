@@ -14,7 +14,7 @@
 ## 模块接入
 
 - **先选交付方式。** TSX NSHM 随代码打包。Rust NSHM 由宿主编译链接。运行时签名扩展 `nsh/extensions` 另有激活协议，不能引入新的原生代码。只有使用现有宿主能力的 TSX 和资源改动才可走应用 OTA。[官方 NSHM 指南](https://nsh.dev/docs/nshm/)
-- **按需接入。** Harness 生成的 Mixed 应用保留 `App.tsx` 与 `rust: "."`。需要本地 Rust NSHM 时，在应用的 `ext/` 下按模块建库。将 crate 登记到 Cargo 工作区，继承工作区的 `nsh-core` 依赖，再从应用目录用 `nsh add --path <相对路径>` 接入。核对 `nsh.json` 的 `dependencies`、`nsh.lock` 的包名、来源、版本和导入名。定向更新用 `nsh update <包名>`。对照 `Cargo.lock` 和实际依赖图确认只链接一份 `nsh-core`。宿主和模块可由 NSH 并列链接，无需为打包人为增加相互依赖。
+- **按需接入。** Harness 生成的 Mixed 应用保留 `App.tsx` 与 `rust: "."`。需要本地 Rust NSHM 时，在应用的 `ext/` 下按模块建库。将 crate 登记到 Cargo 工作区，继承工作区的 `nsh-core` 依赖，再从应用目录用 `nsh add --path <相对路径>` 接入。核对 `nsh.json` 的 `dependencies`、`nsh.lock` 的包名、来源、版本和导入名。定向更新用 `nsh update <包名>`。对照 `Cargo.lock` 和实际依赖图确认只链接一份 `nsh-core`。若 `nsh add` 自动写入本地 Cargo 路径依赖，保留该依赖直接运行受管检查。交付前按 Cargo 工作区规范把路径登记到根 `[workspace.dependencies]`，成员改为 `workspace = true` 后复验。自定义模块可用 `nsh-` 前缀，但包名和依赖别名均不得占用官方运行时名称。模块引用的官方包同样遵循工作区的版本和来源约束。
 - **从声明到调用。** Rust 库根用 `#[native_module]` 注册唯一导入名和最小导出集。用 `JsObject`、`PropEnum` 等描述稳定数据。运行受管的 `npm run nsh:check` 后，TSX 按注册名导入并复用 `.nsh/types/` 生成的类型。修改 Rust 签名后重新生成，禁止手改声明。外部输入仍校验结构、值域和错误。超出 JS 安全整数范围或要求十进制精度的值跨桥使用无损表示。
 - **核对构建输入。** 从 TSX 的实际导入追到注册项和目标产物。仅查宿主 Cargo 依赖树会遗漏并列链接的模块。分别确认模块版本和应用构建号。原生接口变化时更新模块版本并刷新 `nsh.lock`。版本检查、变更范围、测试与打包暂存要包含本地模块、锁文件、传递依赖和共享资源，保持相对路径。在干净的构建输入中验证解析和调用。
 

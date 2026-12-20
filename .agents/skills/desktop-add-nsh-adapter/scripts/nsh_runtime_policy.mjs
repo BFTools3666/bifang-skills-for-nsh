@@ -7,6 +7,23 @@ import { spawnSync } from 'node:child_process';
 export const NSH_STABLE_VERSION = '0.10.1';
 export const NSH_STABLE_REVISION = 'b799cb02bf7b01ffec81b2d2df6b42fee56f9b74';
 export const NSH_OFFICIAL_GIT = 'https://github.com/longbridge/nsh.git';
+
+// 与固定提交的 crates/（含 gpui 工作区）一起更新。nsh- 前缀也可以由应用自己的 NSHM 使用。
+const officialCrates = new Set([
+  'nsh-base', 'nsh-bundler', 'nsh-cli', 'nsh-core', 'nsh-dev', 'nsh-engine', 'nsh-extra',
+  'nsh-gpu', 'nsh-gpui-host', 'nsh-i18n', 'nsh-ios-app', 'nsh-ios-host', 'nsh-js',
+  'nsh-linux-app', 'nsh-linux-host', 'nsh-macos-app', 'nsh-macos-host', 'nsh-macros', 'nsh-package',
+  'nsh-platform-android', 'nsh-platform-apple', 'nsh-platform-gpui', 'nsh-platform-ios',
+  'nsh-platform-linux', 'nsh-platform-macos', 'nsh-platform-tui', 'nsh-platform-web',
+  'nsh-platform-windows', 'nsh-testing', 'nsh-tui-host', 'nsh-updater', 'nsh-windows-app', 'nsh-windows-host',
+]);
+
+/** Cargo metadata 的 name 是实际包名，rename 是依赖键。两处都不能用别名替换官方运行时。 */
+export function isNshRuntimeDependency({ name, rename, source }) {
+  return officialCrates.has(name) || officialCrates.has(rename) ||
+    source?.split('?')[0] === 'git+' + NSH_OFFICIAL_GIT;
+}
+
 const NSH_CLI_VERSION = `nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`;
 const NSH_RUNTIME_ERROR = `Harness NSH 仅支持官方 v${NSH_STABLE_VERSION} 固定提交 ${NSH_STABLE_REVISION}。请将项目的 NSH 依赖统一到该发行版。`;
 export const NSH_TARGETS = Object.freeze(['desktop', 'mobile', 'web', 'tui']);
@@ -185,11 +202,12 @@ export function assertNshCargoRuntime(root, metadata) {
   const app = workspace.find(pkg => pkg.name === name &&
     [root, path.join(root, name)].includes(path.dirname(pkg.manifest_path)));
   if (!app) throw new Error('NSH member missing');
-  const dependencies = workspace.flatMap(pkg => pkg.dependencies).filter(dep => dep.name.startsWith('nsh-'));
+  const dependencies = workspace.flatMap(pkg => pkg.dependencies).filter(isNshRuntimeDependency);
   const source = 'git+' + NSH_OFFICIAL_GIT + '?rev=' + NSH_STABLE_REVISION;
   const pinnedVersions = [`^${NSH_STABLE_VERSION}`, `=${NSH_STABLE_VERSION}`];
   if (!app.dependencies.some(dep => dep.name === 'nsh-core' && !dep.kind && !dep.optional && !dep.target) ||
-      dependencies.some(dep => dep.source !== source || !pinnedVersions.includes(dep.req))) {
+      dependencies.some(dep => (officialCrates.has(dep.rename) && dep.rename !== dep.name) ||
+        dep.source !== source || !pinnedVersions.includes(dep.req))) {
     throw new Error(NSH_RUNTIME_ERROR);
   }
   return app;
@@ -369,15 +387,17 @@ export function readNshWorkspaceDependencies(source) {
       if (fieldPath?.length === 1) record(key, fieldPath[0], item.slice(equals + 1));
     }
   }
-  return new Map([...dependencies].filter(([key, fields]) => [key, fields.get("package")]
-    .some(name => typeof name === "string" && /^nsh-[a-z0-9_-]+$/u.test(name))));
+  return new Map([...dependencies].filter(([key, fields]) => isNshRuntimeDependency({
+    name: fields.get("package") ?? key, rename: key,
+    source: fields.has("git") ? "git+" + fields.get("git") : undefined,
+  })));
 }
 
 /** 根清单必须声明 nsh-core；所有 NSH 工作区依赖都使用唯一正式版本。 */
 export function assertNshWorkspacePin(source) {
   const declarations = readNshWorkspaceDependencies(source);
   if (!declarations.has("nsh-core") || [...declarations].some(([key, fields]) =>
-    (key === "nsh-core" && fields.has("package") && fields.get("package") !== "nsh-core") ||
+    (officialCrates.has(key) && fields.has("package") && fields.get("package") !== key) ||
     ![NSH_STABLE_VERSION, `=${NSH_STABLE_VERSION}`].includes(fields.get("version")) ||
     fields.get("git") !== NSH_OFFICIAL_GIT || fields.get("rev") !== NSH_STABLE_REVISION ||
     ["branch", "tag", "path", "registry"].some(field => fields.has(field)))) {

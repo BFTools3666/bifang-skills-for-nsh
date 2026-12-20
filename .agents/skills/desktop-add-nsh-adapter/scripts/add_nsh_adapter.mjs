@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { normalizeNshOptions, nshDependencies, nshPackageScripts, renderNshAdapterFiles } from './nsh_adapter_files.mjs';
-import { readNshWorkspaceDependencies } from './nsh_runtime_policy.mjs';
+import { isNshRuntimeDependency, readNshWorkspaceDependencies } from './nsh_runtime_policy.mjs';
 import { optionsFromPlan } from './nsh_selection.mjs';
 
 /** 拒绝目标及父级符号链接，避免写入范围逃逸。 */
@@ -93,7 +93,7 @@ export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedL
   const originalCargo = cargo;
   if (/gui-framework\s*=/u.test(cargo)) throw new Error('existing NSH dependencies/framework conflict');
   if (readNshWorkspaceDependencies(cargo).size ||
-      metadata.packages.some(pkg => pkg.dependencies.some(dep => dep.name.startsWith('nsh-')))) {
+      metadata.packages.some(pkg => pkg.dependencies.some(isNshRuntimeDependency))) {
     throw new Error('existing NSH dependency conflict');
   }
   const newDependencies = nshDependencies(options);
