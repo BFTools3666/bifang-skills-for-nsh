@@ -1,5 +1,9 @@
 [
   {
+    "file": "references/tsx-and-nshm.md",
+    "triggers": ["TSX", "NSHM", "nsh.lock", "native_module", "原生模块", "原生桥接", "请求编排", "事件订阅", "跨桥调用"]
+  },
+  {
     "file": "references/runtime-and-capabilities.md",
     "triggers": ["NSH 0.10", "NSH 0.10.1", "升级 NSH", "升级NSH", "NSH 升级", "NSH升级", "nsh upgrade", "TestStep::PressButton", "linkedSignal", "异步 computed"]
   },

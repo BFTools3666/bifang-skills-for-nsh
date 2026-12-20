@@ -77,7 +77,7 @@
     },
     {
       "id": "nsh.adapter",
-      "keywords": ["Native Shell", "NSH Mixed", "NSH 0.10.1", "nsh upgrade", "linkedSignal", "异步 computed", "Loading", "ComboboxRef", "SliderRef", "sharedElement", "sharedBounds", "dragValue", "多平台", "全端应用", "NSH 初始化", "nsh-extra", "camera", "location", "photos", "push", "speech", "share", "相机", "定位", "相册", "推送", "分享", "语音识别", "T01", "异步刷新", "隐藏窗口", "旧请求", "请求去重", "T02", "预取", "宿主负载"],
+      "keywords": ["Native Shell", "NSH Mixed", "TSX", "NSHM", "nsh.lock", "native_module", "原生模块", "原生桥接", "请求编排", "事件订阅", "跨桥调用", "NSH 0.10.1", "nsh upgrade", "linkedSignal", "异步 computed", "Loading", "ComboboxRef", "SliderRef", "sharedElement", "sharedBounds", "dragValue", "多平台", "全端应用", "NSH 初始化", "nsh-extra", "camera", "location", "photos", "push", "speech", "share", "相机", "定位", "相册", "推送", "分享", "语音识别", "T01", "异步刷新", "隐藏窗口", "旧请求", "请求去重", "T02", "预取", "宿主负载"],
       "title": "NSH Mixed 适配器生成器",
       "phase": "implement",
       "skill": ".agents/skills/desktop-add-nsh-adapter/SKILL.md",
@@ -222,7 +222,7 @@
     },
     {
       "id": "nsh.app-update",
-      "keywords": ["NSH 应用更新", "整包升级", "安装包更新", "OTA", "OTA 打包", "nshpkg", "nsh publish", "密钥管理", "Key 管理", "Key管理", "密钥轮换", "在线更新", "强制升级", "nsh/updater", "nsh/extensions", "扩展包", "HostProfile", "application update"],
+      "keywords": ["NSH 应用更新", "应用升级", "升级逻辑", "整包更新", "全量更新", "热更新", "强更", "强制更新", "首发整包", "宿主能力", "整包升级", "安装包更新", "OTA", "OTA 打包", "nshpkg", "nsh publish", "密钥管理", "Key 管理", "Key管理", "密钥轮换", "在线更新", "强制升级", "nsh/updater", "nsh/extensions", "扩展包", "HostProfile", "application update"],
       "title": "NSH 应用更新、整包与 OTA",
       "phase": "implement",
       "skill": ".agents/skills/bifang-nsh-app-update/SKILL.md",

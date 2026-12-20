@@ -17,6 +17,8 @@ description: 在已确认的 NSH 宿主针对桌面、移动或 Web 构建本地
 
 对发布候选，解析所选成员的标签到完整提交，使用该提交的文件树。先从该版本的 Workspace 登记、Cargo 清单和项目构建脚本确定输入。完整检出或暂存指定路径时，保持成员与外部 Cargo `path` 依赖的相对位置，一并恢复用到的共享资源、资源生成脚本、Workspace Cargo 配置及受管状态。集中布局的状态位于 `.harness/projects/<成员 ID>/`。构建脚本若比较历史标签，还需保留它读取的标签与提交历史。在还原目录运行 `cargo metadata --format-version 1`，核对应用及本地依赖的 `manifest_path`，再从该目录运行项目构建入口。锁文件按项目声明处理。
 
+有本地 NSHM 时，按 [TSX 与 NSHM 开发标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/tsx-and-nshm.md) 同时核对 `nsh.json` 和 `nsh.lock`。从构建副本确认路径模块及其传递依赖齐全，用目标产物核对实际注册的模块和运行时组件。
+
 ## 从本地提交构建
 
 运行 `build --root <Workspace> --project <成员 ID> --local nsh.package --commit <SHA> --stage release --target <目标>` 预览。构建使用该提交的文件树和 `release` 阶段配置，沿用同样的输入、工具链和制品收集规则。本地提交快照包含已提交文件。自定义 `package:<目标>` 声明了 Node 依赖时，Harness 先按提交中的锁文件执行 `pnpm install --frozen-lockfile`。使用 Git 历史或其他外部输入的自定义脚本须通过自己已登记的入口准备这些输入。

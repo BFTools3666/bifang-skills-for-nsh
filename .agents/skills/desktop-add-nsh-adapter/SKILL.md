@@ -1,9 +1,11 @@
 ---
 name: desktop-add-nsh-adapter
-description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web 或 TUI 时使用。由完整能力计划选择目标，生成 Rust Core 边界、TSX 入口和定向验证脚本。
+description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web 或 TUI 时使用。按计划生成 TSX 入口与定向验证脚本，提供 TSX 与 NSHM 开发标准及 Rust Core 边界。
 ---
 
 # 接入 NSH Mixed 适配器
+
+新项目按 [TSX 与 NSHM 开发标准](references/tsx-and-nshm.md) 划分端内逻辑、原生接口与共享核心，确定状态归属和交付方式。
 
 数据量增加或内存上涨时查[宿主负载与预取](references/host-performance.md)。
 

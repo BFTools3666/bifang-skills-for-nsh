@@ -29,7 +29,7 @@ Harness 的模板和运行入口统一使用官方 NSH 0.10.1。Cargo 固定提�
 
 所有模板目标共用 TSX UI、窄 Rust native module 和共享 Rust core。`<project-id>_nsh/nsh.json` 的 `rust: "."` 指向自身 Cargo 清单，`App.tsx` 为 Mixed 模式入口。桥接 crate 只直接依赖共享 core 和 `nsh-core`。官方 runner 提供 `nsh/base`、其他运行时模块及所需平台宿主。[官方 Mixed 指南](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh/references/mixed.md)
 
-官方 `nsh init --template mixed` 默认把 Rust 扩展放在 `ext/<name>-native/`，通过 `nsh.json.dependencies` 的 path 接入。Harness 的 Workspace 成员布局用于共享 core。可复用扩展使用官方 `nshm` 和 `#[native_module]`。按项目依赖规则验证扩展的 NSH 0.10 API 和所需目标，再锁定依赖。直接接入 Cargo crate 时检查依赖图中的 NSH 版本与来源。 [nshm](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/nshm.md)
+新项目按 [TSX 与 NSHM 开发标准](tsx-and-nshm.md) 确定原生边界。需要独立模块时，在生成的 Mixed 应用中通过 `nsh.json` 的 `dependencies` 登记 Rust NSHM，复核模块锁、注册名与所选目标的链接结果。 [nshm](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/nshm.md)
 
 运行时按需加载的签名扩展包走 `nsh/extensions`。宿主声明 `extensions.api` 和 `extensions.roots`，准备好应用 API 后调用 `Extensions.activate(api)`，逐个处理激活结果。扩展与宿主共享 VM、权限和存储，只加载可信代码，存储键按扩展 ID 区分。扩展自身不能附带新的 Rust 代码。开发时可向 `npm run dev:desktop -- --extension <扩展目录>` 传入扩展。签发与更新见 [NSH 应用更新](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-app-update/SKILL.md#签名扩展包)。[官方扩展包指南](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/extensions.md)
 

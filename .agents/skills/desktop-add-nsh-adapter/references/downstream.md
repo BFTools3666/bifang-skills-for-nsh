@@ -9,7 +9,7 @@ description: 维护当前 NSH Mixed 项目、运行时 pin、目标和应用接�
 
 异步读取、事件风暴或可见性变化时查[读取调度与释放](async-consistency.md)。
 
-从 Cargo 和应用的 nsh.json 确认当前运行时及已选目标。用户界面走 NSH TSX 和窄 Rust native module，业务继续归共享 Rust core。桌面 profile 约束可选的窗口生命周期、单实例、托盘和恢复 URL。
+从 Cargo 和应用的 `nsh.json` 确认运行时及目标。按 [TSX 与 NSHM 开发标准](tsx-and-nshm.md) 划分职责。端内请求编排与视图计算留在 TSX，Rust 负责核心规则、高负载计算与系统资源。按需用 NSHM 暴露原生能力。桌面 profile 约束可选的窗口生命周期、单实例、托盘和恢复 URL。
 
 Rust 工作区与核心的实现、Cargo 输出及测试遵循 [共用 Rust 标准](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/SKILL.md)。界面使用项目能力地图所载的 NSH 开发与设计指南。
 
@@ -19,7 +19,7 @@ Rust 工作区与核心的实现、Cargo 输出及测试遵循 [共用 Rust 标�
 
 核对 NSH 0.10.1 的 Cargo pin、CLI 修订号和唯一的 `nsh-core` 来源，再按当前目标选择测试。 [NSH 0.10 开发标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md#nsh-010-开发标准)
 
-涉及联机应用更新、整包或 OTA 时，从项目能力地图加载 `nsh.app-update`，用已发布宿主确认实际更新能力。
+涉及联机应用更新、整包或 OTA 时，从项目能力地图加载 `nsh.app-update`，按首发整包的安装态验证更新能力。
 
 创建时选了后端，应用目录的 `backend.ts` 向开发地址发送相对 API 请求，`nsh.json` 的 `capabilities.network.http` 限定协议、主机、端口和路径。暂未接入的项目可在确定 API 合同后添加客户端及对应权限。变更地址时同时调整客户端和权限，Web 目标还要在服务端放行该 Web 来源。用实际设备或目标发出请求核对联通。
 
