@@ -10,7 +10,7 @@ Harness 的模板和运行入口统一使用官方 NSH 0.10.1。根工作区声�
 
 在成员目录运行 `npm run nsh:check -- -v`，再用官方 `nsh check <应用目录> -v` 和所选目标测试复核原始日志。对项目根和实际生成的 `.nsh/rust-describe`、`.nsh/rust` 分别运行 `cargo metadata --locked --format-version 1` 与 `cargo tree --locked -d`。确认每张依赖图只有一个来自 crates.io 的 `nsh-core`，锁文件没有未选用的 NSH `[[patch.unused]]`。若仍有警告，核对根清单、Cargo 配置中的来源覆盖和生成器的输入。保留完整日志，不改写生成文件、不屏蔽诊断、不为消除警告添加依赖。
 
-Harness、NSH 或 Rust Skills 的相关改动推送到 `main` 后，GitHub Actions 自动触发 [NSH 从零回归](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。CI 按 Harness 和所有已登记能力包的远端提交识别快照。同一快照只执行一次全量回归，用 `node test/nsh-remote.mjs` 从空能力包缓存重新建项。其余仓库等待执行仓库通过并核对报告。到推送仓库的 Actions 页面核对 `push`、提交 SHA 和快照，按摘要链接查看全量任务的 `verification/results.json` 和原始日志。原生日志、运行器锁文件和完整依赖图都要通过，故意引入的未使用依赖必须能触发诊断。回归样例只用于隔离测试。
+Harness、NSH 或 Rust Skills 的相关改动推送到 `main` 后，GitHub Actions 自动触发 [NSH 从零回归](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。CI 按 Harness 和所有已登记能力包的远端提交识别快照。同一快照只执行一次全量回归，用 `node test/nsh-remote.mjs` 从空能力包缓存重新建项。其余仓库等待执行仓库通过并核对报告。空白 CI 运行器只降低普通依赖的开发构建优化级别和调试信息量，保留 NSH 按包指定的设置。项目清单、发布配置和警告检查保持不变。到推送仓库的 Actions 页面核对 `push`、提交 SHA 和快照，按摘要链接查看全量任务的 `verification/results.json` 和原始日志。原生日志、运行器锁文件和完整依赖图都要通过，故意引入的未使用依赖必须能触发诊断。回归样例只用于隔离测试。
 
 开发和设计使用官方 `nsh` 和 `nsh-design-guides`。可用 `npx skills add longbridge/nsh@v0.10.1 --skill nsh --skill nsh-design-guides` 取得固定版。 [官方开发 Skill](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh/SKILL.md) · [官方设计指南](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh-design-guides/SKILL.md)
 
