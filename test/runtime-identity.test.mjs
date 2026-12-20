@@ -7,10 +7,10 @@ import {
 } from '../.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs';
 
 const root = process.cwd();
-const pin = `version = "${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", rev = "${NSH_STABLE_REVISION}"`;
+const pin = `version = "=${NSH_STABLE_VERSION}"`;
 const manifest = `[workspace.dependencies]\nnsh-core = { ${pin} }\n`;
-const core = { name: 'nsh-core', source: 'git+' + NSH_OFFICIAL_GIT + '?rev=' + NSH_STABLE_REVISION,
-  req: '^' + NSH_STABLE_VERSION };
+const core = { name: 'nsh-core', source: 'registry+https://github.com/rust-lang/crates.io-index',
+  req: '=' + NSH_STABLE_VERSION };
 const local = { name: 'nsh-local-module', path: path.join(root, 'demo_nsh/ext/nsh-local-module'), source: null, req: '*' };
 
 function check(dependency, nested = core) {
@@ -47,4 +47,27 @@ test('runtime crates stay pinned under aliases, path substitutions and local mod
     assert.throws(() => assertNshWorkspacePin(manifest + `alias = { package = "${name}", path = "ext/local" }`), /仅支持官方/u);
     assert.throws(() => assertNshWorkspacePin(manifest + `[workspace.dependencies.alias]\npackage = "${name}"\nversion = "9"`), /仅支持官方/u);
   }
+});
+
+test('release runners reject broad requirements, Git checkouts and alternate sources even at the same version', () => {
+  const git = 'git+' + NSH_OFFICIAL_GIT + '?rev=' + NSH_STABLE_REVISION;
+  for (const invalid of [{ source: git }, { source: 'registry+https://mirror.invalid' },
+    { req: '^' + NSH_STABLE_VERSION }, { path: '/some/checkout' }]) {
+    assert.throws(() => check(local, { ...core, ...invalid }), /仅支持官方/u);
+  }
+  for (const source of ['git = "' + NSH_OFFICIAL_GIT + '", rev = "' + NSH_STABLE_REVISION + '"',
+    'registry = "other"', 'path = "../nsh-core"']) {
+    assert.throws(() => assertNshWorkspacePin(manifest.replace(pin, pin + ', ' + source)), /仅支持官方/u);
+  }
+});
+
+test('workspace and config patches cannot silently replace registry runtime packages', () => {
+  for (const patch of [
+    '[patch.crates-io]\nnsh-core = { path = "../local" }',
+    '[patch.crates-io.probe]\npackage = "nsh-base"\npath = "local"',
+    '[patch."https://github.com/rust-lang/crates.io-index"]\nprobe = { package = "nsh-engine", path = "local" }',
+    '[replace]\n"nsh-core:0.10.1" = { path = "local" }',
+    '[patch]\ncrates-io = { nsh-updater = { path = "local" } }',
+  ]) assert.throws(() => assertNshWorkspacePin(manifest + patch), /仅支持官方/u);
+  assert.doesNotThrow(() => assertNshWorkspacePin(manifest + '[patch.crates-io]\nordinary = { path = "ordinary" }'));
 });

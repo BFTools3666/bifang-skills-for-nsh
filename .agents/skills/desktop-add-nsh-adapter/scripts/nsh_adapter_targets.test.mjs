@@ -97,11 +97,12 @@ test('official CLI requires the exact v0.10.1 release revision', () => {
   }
 });
 
-test('the NSH workspace accepts the release commit and rejects the annotated tag object', () => {
+test('the NSH workspace uses the exact release from the public registry', () => {
   const manifest = '[workspace.dependencies]\n' + nshDependencies({ ...base, nshTargets: ['web'], targetPlatforms: ['web'] });
   assert.doesNotThrow(() => assertNshWorkspacePin(manifest));
-  const tag = manifest.replace(/rev = "[a-f0-9]+"/u, 'rev = "3e4f3efb462c42b49bea9f06c514d068eddc31b2"');
-  assert.throws(() => assertNshWorkspacePin(tag), /仅支持官方/u);
+  assert.match(manifest, /nsh-core = \{ version = "=0\.10\.1" \}/u);
+  assert.doesNotMatch(manifest, /git = |rev = |\[patch/u);
+  assert.throws(() => assertNshWorkspacePin(manifest.replace('=0.10.1', '0.10.1')), /仅支持官方/u);
 });
 
 test('iOS runner uses the SDK for its Rust target and keeps explicit toolchain arguments', () => {
@@ -201,7 +202,7 @@ test('supported NSH targets use only the released v0.10.1 runtime and scripts', 
   const mobileWeb = { ...base, targetPlatforms: ['android', 'web'], nshTargets: ['mobile', 'web'] };
   for (const options of [desktop, mobileWeb]) {
     const dependencies = nshDependencies(options);
-    assert.equal(dependencies, 'nsh-core = { version = "0.10.1", git = "https://github.com/longbridge/nsh.git", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }');
+    assert.equal(dependencies, 'nsh-core = { version = "=0.10.1" }');
     const files = renderNshAdapterFiles(options);
     const config = JSON.parse(files.get('sample_tool_nsh/nsh.json'));
     assert.equal(config.name, options.nameZh);
@@ -294,7 +295,10 @@ test('NSH refuses an implicit target configured for upstream Cargo subprocesses'
   const included = path.join(cargoHome, 'target.toml');
   fs.writeFileSync(included, '"build"."target" = ["wasm32-unknown-unknown"]\n');
   assert.throws(() => assertNshDefaultCargoBuildTarget(member, environment), /host target/u);
-  fs.writeFileSync(included, '[target.wasm32-unknown-unknown]\nrunner = "tools/runner"\n');
+  fs.writeFileSync(included, '[patch.crates-io]\nother = { package = "nsh-core", path = "local" }\n');
+  assert.throws(() => assertNshDefaultCargoBuildTarget(member, environment), /仅支持官方/u);
+  fs.writeFileSync(included, '[target.wasm32-unknown-unknown]\nrunner = "tools/runner"\n[patch.crates-io]\nother = { path = "local" }\n');
+  assert.doesNotThrow(() => assertNshDefaultCargoBuildTarget(member, environment));
   fs.mkdirSync(path.join(member, '.cargo'));
   fs.writeFileSync(path.join(member, '.cargo', 'config'), 'build = { target = "wasm32-unknown-unknown" }\n');
   assert.throws(() => assertNshDefaultCargoBuildTarget(member, environment), /host target/u);

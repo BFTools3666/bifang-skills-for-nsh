@@ -2,9 +2,13 @@
 
 ## NSH 0.10 开发标准
 
-Harness 的模板和运行入口统一使用官方 NSH 0.10.1。Cargo 固定提交 `b799cb02bf7b01ffec81b2d2df6b42fee56f9b74`，CLI 返回 `nsh 0.10.1 (b799cb0)`。安装时以 `NSH_VERSION=v0.10.1` 固定官方发行版，用 `nsh component list` 核对所选目标运行时。上游声明 Rust 1.97，Harness 新项目声明 Rust 1.100.0 并使用宿主全局 Cargo 配置。 [机器版本策略](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs) · [正式发行](https://github.com/longbridge/nsh/releases/tag/v0.10.1) · [安装与组件](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/installation.md)
+Harness 的模板和运行入口统一使用官方 NSH 0.10.1。根工作区声明 `nsh-core = { version = "=0.10.1" }`，CLI 返回 `nsh 0.10.1 (b799cb0)`。安装时以 `NSH_VERSION=v0.10.1` 固定官方发行版，用 `nsh component list` 核对所选目标运行时。上游声明 Rust 1.97，Harness 新项目声明 Rust 1.100.0 并使用宿主全局 Cargo 配置。 [机器版本策略](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs) · [正式发行](https://github.com/longbridge/nsh/releases/tag/v0.10.1) · [安装与组件](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/installation.md)
 
-0.10.1 保持 0.10 的公开 API。若开发宿主编译时报 `non-exhaustive patterns: TestStep::PressButton`，请同步升级 CLI 与项目的 NSH 依赖，再重新构建宿主。使用 Git 依赖时，`rev` 填写标签指向的提交，可用 `git rev-parse 'v0.10.1^{commit}'` 在上游检出目录核对。
+0.10.1 保持 0.10 的公开 API。若开发宿主编译时报 `non-exhaustive patterns: TestStep::PressButton`，请同步升级 CLI 与项目的 NSH 依赖，再重新构建宿主。发布来源可用 crates.io 的 `nsh-core` 包内 `.cargo_vcs_info.json` 核对，`git.sha1` 应为 `b799cb02bf7b01ffec81b2d2df6b42fee56f9b74`，与发行标签、CLI 修订号一致。
+
+官方 CLI 在 Git 来源下会给生成的 Cargo 工作区写入整套源码补丁。当前目标只解析部分包时，Cargo 会报告 `patch was not used in the crate graph`。新项目的官方 NSH 依赖统一从 crates.io 精确锁定到 `=0.10.1`。本地 NSHM 仍用路径接入，所需官方包由受管命令自动登记。
+
+在成员目录运行 `npm run nsh:check -- -v`，再用官方 `nsh check <应用目录> -v` 和所选目标测试复核原始日志。对项目根和实际生成的 `.nsh/rust-describe`、`.nsh/rust` 分别运行 `cargo metadata --locked --format-version 1` 与 `cargo tree --locked -d`。确认每张依赖图只有一个来自 crates.io 的 `nsh-core`，锁文件没有未选用的 NSH `[[patch.unused]]`。若仍有警告，核对根清单、Cargo 配置中的来源覆盖和生成器的输入。保留完整日志，不改写生成文件、不屏蔽诊断、不为消除警告添加依赖。
 
 开发和设计使用官方 `nsh` 和 `nsh-design-guides`。可用 `npx skills add longbridge/nsh@v0.10.1 --skill nsh --skill nsh-design-guides` 取得固定版。 [官方开发 Skill](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh/SKILL.md) · [官方设计指南](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh-design-guides/SKILL.md)
 
@@ -21,7 +25,7 @@ Harness 的模板和运行入口统一使用官方 NSH 0.10.1。Cargo 固定提�
 | 本地化 | `npm run nsh:check` 从 `locales/` 生成 `.nsh/types/nsh/translations.d.ts`，校验翻译键和占位符。使用 `Intl.ListFormat`、`Intl.RelativeTimeFormat` 格式化列表和相对时间。 |
 | 测试 | 用 `npm run nsh:check` 和 `npm run nsh:build` 检查类型、导入与目标依赖，用 `npm run nsh:test -- --test <文件>` 运行定向测试。配置 headless TSX 覆盖率时，在经过同一 Cargo 目录校验的项目入口中使用官方 CLI 的 `--coverage`。需要控制动画时可在 headless 或 Windows 测试使用 `app.clock.pause()` 和 `resume()`。按真实目标验证焦点、退出和交互。 |
 
-升级已有 Mixed 工程时，先更新根 `[workspace.dependencies]` 和成员直接依赖的版本与 `rev`，保留现有 features。按项目锁策略更新并复核依赖图，再通过受管命令重新生成 `.nsh/types`、资源和字节码。QuickJS 采用 `quickjs-jit` 0.15.1，内存耗尽和引擎内部错误无法由 JS `catch` 恢复。用当前宿主重新构建和回归。涉及界面时按 [控件与交互](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/nsh-gui.md#010-控件与交互) 迁移。打包与更新分别核对 `nsh.package` 和 `nsh.app-update`。
+升级 Mixed 工程的框架时，同步更新 CLI 与根 `[workspace.dependencies]` 的精确发行版本，成员继承根声明并保留所需 features。按项目锁策略更新并复核依赖图，再通过受管命令重新生成 `.nsh/types`、资源和字节码。QuickJS 采用 `quickjs-jit` 0.15.1，内存耗尽和引擎内部错误无法由 JS `catch` 恢复。用当前宿主重新构建和回归。涉及界面时按 [控件与交互](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/nsh-gui.md#010-控件与交互) 迁移。打包与更新分别核对 `nsh.package` 和 `nsh.app-update`。
 
 [响应式与加载边界](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/reactivity.md) · [0.10 CLI](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/cli.md) · [0.10 测试](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/testing-and-trace.md) · [本地化 API](https://github.com/longbridge/nsh/blob/v0.10.1/website/modules/nsh-i18n.md)
 

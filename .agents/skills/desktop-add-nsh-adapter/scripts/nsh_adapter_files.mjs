@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { renderNshSponsor } from './nsh_support_pages.mjs';
-import { NSH_OFFICIAL_GIT, NSH_STABLE_REVISION, NSH_STABLE_VERSION, NSH_TARGETS, validateNshPlatforms } from './nsh_runtime_policy.mjs';
+import { NSH_CARGO_VERSION, NSH_TARGETS, validateNshPlatforms } from './nsh_runtime_policy.mjs';
 import { validNshIdentity } from './nsh_identity.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -333,10 +333,10 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   return files;
 }
 
-/** Workspace dependencies use the pinned NSH revision, not a local Cargo cache path. */
+/** Use the exact registry release so the CLI generates its registry-based runner. */
 export function nshDependencies(input) {
   normalizeNshOptions(input);
-  return `nsh-core = { version = "${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", rev = "${NSH_STABLE_REVISION}" }`;
+  return `nsh-core = { version = "${NSH_CARGO_VERSION}" }`;
 }
 
 /** Root scripts call only helpers retained by the selected downstream. */

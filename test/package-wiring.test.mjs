@@ -6,7 +6,7 @@ import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { collectArtifacts, packageTargets, ship, verifyArtifacts } from '../.agents/skills/bifang-package-nsh/release.mjs';
 import { renderNshAdapterFiles } from '../.agents/skills/desktop-add-nsh-adapter/scripts/nsh_adapter_files.mjs';
-import { assertNshCargoRuntime, readNshCargoMetadata, NSH_OFFICIAL_GIT, NSH_STABLE_REVISION, NSH_STABLE_VERSION,
+import { assertNshCargoRuntime, readNshCargoMetadata, NSH_STABLE_REVISION, NSH_STABLE_VERSION,
   NSH_HOST_DESKTOP_PLATFORMS, projectCargoView } from '../.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs';
 import { inspectBackend, renderBackend } from '../.agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs';
 import { prepareNshWorkspaceInputs } from '../.agents/skills/desktop-add-nsh-adapter/assets/runtime/nsh_workspace_inputs.mjs';
@@ -35,7 +35,7 @@ target-platforms = ["${target}"]
 workspace-inputs = ["assets/settings.json"]
 [dependencies]
 demo_core = { path = "../framework/demo_core" }
-nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", rev = "${NSH_STABLE_REVISION}" }
+nsh-core = { version = "=${NSH_STABLE_VERSION}" }
 `);
   write(root, 'src/lib.rs', '');
   write(core, 'Cargo.toml', '[package]\nname = "demo_core"\nversion = "0.1.0"\nworkspace = "../../app"\n');
@@ -256,7 +256,7 @@ name = "demo_nsh"
 version = "0.1.0"
 edition = "2024"
 [dependencies]
-nsh-core = { version = "=${NSH_STABLE_VERSION}", git = "${NSH_OFFICIAL_GIT}", rev = "${NSH_STABLE_REVISION}" }
+nsh-core = { version = "=${NSH_STABLE_VERSION}" }
 `);
   fs.writeFileSync(path.join(member, 'src', 'lib.rs'), '');
   const checker = '.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime/check_nsh_toolchain.mjs';

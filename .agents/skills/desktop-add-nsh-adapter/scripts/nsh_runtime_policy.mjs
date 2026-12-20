@@ -7,6 +7,8 @@ import { spawnSync } from 'node:child_process';
 export const NSH_STABLE_VERSION = '0.10.1';
 export const NSH_STABLE_REVISION = 'b799cb02bf7b01ffec81b2d2df6b42fee56f9b74';
 export const NSH_OFFICIAL_GIT = 'https://github.com/longbridge/nsh.git';
+export const NSH_CARGO_VERSION = '=' + NSH_STABLE_VERSION;
+const NSH_REGISTRY = 'registry+https://github.com/rust-lang/crates.io-index';
 
 // 与固定提交的 crates/（含 gpui 工作区）一起更新。nsh- 前缀也可以由应用自己的 NSHM 使用。
 const officialCrates = new Set([
@@ -25,7 +27,7 @@ export function isNshRuntimeDependency({ name, rename, source }) {
 }
 
 const NSH_CLI_VERSION = `nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`;
-const NSH_RUNTIME_ERROR = `Harness NSH 仅支持官方 v${NSH_STABLE_VERSION} 固定提交 ${NSH_STABLE_REVISION}。请将项目的 NSH 依赖统一到该发行版。`;
+const NSH_RUNTIME_ERROR = `Harness NSH 仅支持官方 v${NSH_STABLE_VERSION}。请使用 crates.io 精确版本 ${NSH_CARGO_VERSION} 和 ${NSH_CLI_VERSION}，检查依赖来源与补丁覆盖。`;
 export const NSH_TARGETS = Object.freeze(['desktop', 'mobile', 'web', 'tui']);
 export const NSH_PLATFORMS = Object.freeze(['windows', 'macos', 'linux', 'android', 'ios', 'web']);
 const desktopPlatforms = Object.freeze(['windows', 'macos', 'linux']);
@@ -117,7 +119,7 @@ function cargoConfigIn(directory) {
   }
 }
 
-/** 读取 Cargo 的 build 或 include 内联表。 */
+/** 读取 Cargo 配置和清单中的内联表。 */
 function inlineCargoFields(value) {
   if (!value.startsWith('{') || !value.endsWith('}')) return null;
   return new Map(statements(value.slice(1, -1), ',').map(statement => {
@@ -126,6 +128,20 @@ function inlineCargoFields(value) {
     if (equals < 0 || keys?.length !== 1) throw new Error('invalid Cargo inline config field');
     return [keys[0], statement.slice(equals + 1).trim()];
   }));
+}
+
+/** metadata --no-deps 只报告声明来源。另查项目和 Cargo 配置里的包替换，包括改名补丁。 */
+function rejectRuntimeOverride(keys, value) {
+  const index = keys[0] === 'patch' ? 2 : keys[0] === 'replace' ? 1 : 0;
+  if (!index) return;
+  if (keys.length <= index) {
+    for (const [key, nested] of inlineCargoFields(value) ?? []) rejectRuntimeOverride([...keys, key], nested);
+    return;
+  }
+  const name = keys[index].split('#').at(-1).split(':')[0];
+  const alias = keys.length === index + 1 ? inlineCargoFields(value)?.get('package') :
+    keys[index + 1] === 'package' ? value : undefined;
+  if (officialCrates.has(name) || alias && officialCrates.has(stringValue(alias, 'package'))) throw new Error(NSH_RUNTIME_ERROR);
 }
 
 /** NSH 子进程会直接运行未传目标的 Cargo 命令，要求配置保留默认宿主。 */
@@ -155,6 +171,7 @@ export function assertNshDefaultCargoBuildTarget(directory, environment = proces
       if (!keys) continue;
       const field = [...section, ...keys];
       const value = statement.slice(equals + 1).trim();
+      rejectRuntimeOverride(field, value);
       if (equalPath(field, ['build', 'target']) || equalPath(field, ['build'])) {
         const target = field.length === 2 ? value : inlineCargoFields(value)?.get('target');
         if (target !== undefined && !/^\[\s*\]$/u.test(target)) throw new Error(message);
@@ -203,11 +220,9 @@ export function assertNshCargoRuntime(root, metadata) {
     [root, path.join(root, name)].includes(path.dirname(pkg.manifest_path)));
   if (!app) throw new Error('NSH member missing');
   const dependencies = workspace.flatMap(pkg => pkg.dependencies).filter(isNshRuntimeDependency);
-  const source = 'git+' + NSH_OFFICIAL_GIT + '?rev=' + NSH_STABLE_REVISION;
-  const pinnedVersions = [`^${NSH_STABLE_VERSION}`, `=${NSH_STABLE_VERSION}`];
   if (!app.dependencies.some(dep => dep.name === 'nsh-core' && !dep.kind && !dep.optional && !dep.target) ||
       dependencies.some(dep => (officialCrates.has(dep.rename) && dep.rename !== dep.name) ||
-        dep.source !== source || !pinnedVersions.includes(dep.req))) {
+        dep.path || dep.source !== NSH_REGISTRY || dep.req !== NSH_CARGO_VERSION)) {
     throw new Error(NSH_RUNTIME_ERROR);
   }
   return app;
@@ -352,7 +367,7 @@ export function stringValue(value, label) {
 /** 读取工作区依赖的固定字段，覆盖内联表、子表、点分键和包别名。 */
 export function readNshWorkspaceDependencies(source) {
   const dependencies = new Map();
-  const pinFields = new Set(["package", "version", "git", "rev", "branch", "tag", "path", "registry"]);
+  const pinFields = new Set(["package", "version", "git", "rev", "branch", "tag", "path", "registry", "registry-index"]);
   const record = (key, field, value) => {
     if (!pinFields.has(field)) return;
     if (!dependencies.has(key)) dependencies.set(key, new Map());
@@ -373,12 +388,14 @@ export function readNshWorkspaceDependencies(source) {
     const keys = keyPath(statement.slice(0, separator));
     if (!section || !keys) continue;
     const fullPath = [...section, ...keys];
-    if (!equalPath(fullPath.slice(0, 2), ["workspace", "dependencies"])) continue;
     const value = statement.slice(separator + 1).trim();
+    rejectRuntimeOverride(fullPath, value);
+    if (!equalPath(fullPath.slice(0, 2), ["workspace", "dependencies"])) continue;
     const [, , key, field] = fullPath;
     if (fullPath.length === 4) record(key, field, value);
     if (fullPath.length !== 3) continue;
     if (!dependencies.has(key)) dependencies.set(key, new Map());
+    if (value.startsWith('"') || value.startsWith("'")) record(key, 'version', value);
     if (!(value.startsWith("{") && value.endsWith("}"))) continue;
     for (const item of statements(value.slice(1, -1), ",")) {
       const equals = item.indexOf("=");
@@ -398,9 +415,8 @@ export function assertNshWorkspacePin(source) {
   const declarations = readNshWorkspaceDependencies(source);
   if (!declarations.has("nsh-core") || [...declarations].some(([key, fields]) =>
     (officialCrates.has(key) && fields.has("package") && fields.get("package") !== key) ||
-    ![NSH_STABLE_VERSION, `=${NSH_STABLE_VERSION}`].includes(fields.get("version")) ||
-    fields.get("git") !== NSH_OFFICIAL_GIT || fields.get("rev") !== NSH_STABLE_REVISION ||
-    ["branch", "tag", "path", "registry"].some(field => fields.has(field)))) {
+    fields.get("version") !== NSH_CARGO_VERSION ||
+    ["git", "rev", "branch", "tag", "path", "registry", "registry-index"].some(field => fields.has(field)))) {
     throw new Error(NSH_RUNTIME_ERROR);
   }
 }

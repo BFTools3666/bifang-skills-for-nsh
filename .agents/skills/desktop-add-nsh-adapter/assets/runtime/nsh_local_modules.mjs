@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { assertWorkspaceDependencies, workspaceDependencyKeys } from '../../../bifang-rust-core/scripts/workspace-dependencies.mjs';
-import { isNshRuntimeDependency, readNshMixedConfig } from './nsh_runtime_policy.mjs';
+import { isNshRuntimeDependency, NSH_CARGO_VERSION, readNshMixedConfig } from './nsh_runtime_policy.mjs';
 import { finishRegistration, lifecycleCommand, localPath, readOwnership, reconcileHost, refreshCargoLock,
   trackLocal } from './nsh_module_lifecycle.mjs';
 
@@ -179,8 +179,7 @@ export async function syncLocalModules({ workspace, project, member, args, env, 
       const additions = new Map();
       for (const key of workspaceDependencyKeys(tools.cargoTables(crateText))) {
         if (registry.has(key) || !official(key)) continue;
-        const { git, rev, version } = registry.get('nsh-core');
-        additions.set(key, { version, git, rev });
+        additions.set(key, { version: NSH_CARGO_VERSION });
       }
       // NSH links the locked module independently. Only a Rust caller needs a second, direct dependency.
       const direct = !!request.direct && crate === path.resolve(member, request.relative);
