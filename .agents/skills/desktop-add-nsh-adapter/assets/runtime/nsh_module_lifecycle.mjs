@@ -44,7 +44,8 @@ const belongs = (dir, host) => path.posix.dirname(path.posix.dirname(dir)) === h
 export function lifecycleCommand({ operation, args, config, packages, tools, member, remember, run, env, hostFile }) {
   const update = operation === 'update';
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: update ? {
-    version: { type: 'string' }, 'dev-dependency': { type: 'string', multiple: true },
+    version: { type: 'string' }, dependency: { type: 'string', multiple: true },
+    'remove-dependency': { type: 'string', multiple: true }, 'dev-dependency': { type: 'string', multiple: true },
     'remove-dev-dependency': { type: 'string', multiple: true },
   } : {} });
   const entries = Object.entries(config.dependencies ?? {});
@@ -52,7 +53,8 @@ export function lifecycleCommand({ operation, args, config, packages, tools, mem
     .filter(([name, dep]) => localPath.test(dep?.path) && packages.some(p => p.name === name && p.module))
     .map(([name]) => name))];
   if (!update && !names.length) throw new Error('nsh:remove 需要本地模块包名');
-  if (Object.keys(values).length && positionals.length !== 1) throw new Error('调整版本或开发依赖时请指定一个本地模块');
+  if (Object.keys(values).length && positionals.length !== 1) throw new Error('调整版本或依赖时请指定一个本地模块');
+  if (values['remove-dependency']?.includes('nsh-core')) throw new Error('本地 Rust NSHM 需要 nsh-core');
   if (!names.length) return names;
   for (const name of names) {
     const dep = config.dependencies?.[name];
@@ -67,7 +69,8 @@ export function lifecycleCommand({ operation, args, config, packages, tools, mem
       const pkg = tools.cargoTables(text).find(t => t.header === 'package');
       if (pkg?.entries.find(e => e.key === 'name')?.value !== name) throw new Error('本地模块名称冲突：' + name);
       writeChanged(file, tools.editLocalCargoPackage(text, { version: values.version,
-        add: values['dev-dependency'], remove: values['remove-dev-dependency'] }));
+        add: values.dependency, remove: values['remove-dependency'],
+        addDev: values['dev-dependency'], removeDev: values['remove-dev-dependency'] }));
     }
   }
   // Do not let the CLI overwrite inherited entries or raise unrelated runtime pins on a bare update.
@@ -111,15 +114,19 @@ export function reconcileHost({ state, workspace, member, memberText, config, pa
       path.resolve(member, p.path) === location);
     const rows = tools.cargoDeclarations(memberText, 'dependencies', name);
     if (line && rows.length && !rows.some(row => row.line === line)) throw new Error('受管依赖已被修改：' + name);
-    if (rows.length === 2 && line) {
-      const duplicate = rows.find(row => row.line !== line && matchesPath(row.entry, member, location));
-      if (duplicate) memberText = tools.withoutCargoDeclaration(memberText, 'dependencies', name, duplicate.line);
-    }
     if (!present && line && rows.length) {
       memberText = tools.withoutCargoDeclaration(memberText, 'dependencies', name, line);
     }
     return present;
   });
+  for (const [name, dep] of Object.entries(config.dependencies ?? {})) {
+    if (!localPath.test(dep?.path)) continue;
+    const rows = tools.cargoDeclarations(memberText, 'dependencies', name);
+    if (rows.length !== 2 || !rows.some(({ entry }) => entry.value?.workspace === true ||
+        (entry.path[1] === 'workspace' && entry.value === true))) continue;
+    const duplicate = rows.find(row => matchesPath(row.entry, member, path.resolve(member, dep.path)));
+    if (duplicate) memberText = tools.withoutCargoDeclaration(memberText, 'dependencies', name, duplicate.line);
+  }
   return memberText;
 }
 
@@ -130,13 +137,14 @@ export function trackLocal({ state, workspace, crate, name, tools, beforeRoot, b
   for (const key of [name, ...additions.keys()]) {
     if (prior.has(key)) continue;
     const [row] = tools.cargoDeclarations(rootText, 'workspace.dependencies', key);
+    if (!row) continue;
     state.dependencies.push({ name: key, line: row.line, ...(key === name ? { dir } : {}) });
   }
-  if (!state.bindings.some(b => b.name === name && b.dir === dir)) {
-    const [row] = tools.cargoDeclarations(memberText, 'dependencies', name);
-    const inherited = tools.cargoDeclarations(beforeHost, 'dependencies', name).some(r => r.line === row.line);
-    state.bindings.push({ name, dir, line: inherited ? '' : row.line });
-  }
+  const binding = state.bindings.find(b => b.name === name && b.dir === dir);
+  const [row] = tools.cargoDeclarations(memberText, 'dependencies', name);
+  const created = row && !tools.cargoDeclarations(beforeHost, 'dependencies', name).some(r => r.line === row.line);
+  if (!binding) state.bindings.push({ name, dir, line: created ? row.line : '' });
+  else if (created) binding.line = row.line;
 }
 
 /** Remove detached members on a trial basis. Cargo still reports crates reachable from any workspace member. */
@@ -152,11 +160,11 @@ export function finishRegistration({ workspace, project, env, rootFile, hostFile
   for (const dir of detached) if (directories.has(path.resolve(workspace, dir))) detached.delete(dir);
   rootText = tools.withoutWorkspaceMembers(rootText, detached);
   state.members = state.members.filter(dir => !detached.has(dir));
-  state.dependencies = state.dependencies.filter(({ name, line, dir }) => {
+  state.dependencies = state.dependencies.filter(({ name, line }) => {
     const rows = tools.cargoDeclarations(rootText, 'workspace.dependencies', name);
     if (!rows.length) return false;
     if (rows.length !== 1 || rows[0].line !== line) throw new Error('工作区依赖已被修改：' + name);
-    if (keys.has(name) || dir && directories.has(path.resolve(workspace, dir))) return true;
+    if (keys.has(name)) return true;
     rootText = tools.withoutCargoDeclaration(rootText, 'workspace.dependencies', name, line);
     return false;
   });
@@ -166,7 +174,7 @@ export function finishRegistration({ workspace, project, env, rootFile, hostFile
   for (const { name, file, version } of selected) {
     if (!final.packages.some(p => p.name === name && p.manifest_path === file && p.version === version &&
         final.workspace_members.includes(p.id)) ||
-        !app.dependencies.some(d => d.name === name && d.path === path.dirname(file) && !d.kind && !d.target)) {
+        app.dependencies.some(d => (d.rename ?? d.name) === name && d.path !== path.dirname(file))) {
       throw new Error('Cargo 未正确解析本地 NSHM 或锁定版本不符：' + name);
     }
   }

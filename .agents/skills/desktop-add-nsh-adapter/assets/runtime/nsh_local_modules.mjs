@@ -16,21 +16,23 @@ const official = name => isNshRuntimeDependency({ name });
 
 function options(args) {
   const { values } = parseArgs({ args, options: {
-    path: { type: 'string' }, init: { type: 'boolean' },
+    path: { type: 'string' }, init: { type: 'boolean' }, 'host-dependency': { type: 'boolean' },
+    dependency: { type: 'string', multiple: true, default: [] },
     'dev-dependency': { type: 'string', multiple: true, default: [] },
   } });
+  const deps = [...new Set(values.dependency)];
   const dev = [...new Set(values['dev-dependency'])];
-  if (!localPath.test(values.path) || dev.length && !values.init ||
-      dev.some(key => !/^[a-zA-Z0-9_-]+$/u.test(key) || key === 'nsh-core')) {
-    throw new Error('用法：npm run nsh:add -- --path ext/<crate> [--init [--dev-dependency <crate>]]');
+  if (!localPath.test(values.path) || (dev.length || deps.length) && !values.init ||
+      [...deps, ...dev].some(key => !/^[a-zA-Z0-9_-]+$/u.test(key) || key === 'nsh-core')) {
+    throw new Error('用法：npm run nsh:add -- --path ext/<crate> [--host-dependency] [--init [--dependency <crate>] [--dev-dependency <crate>]]');
   }
-  return { relative: 'ext/' + path.basename(values.path), init: values.init, dev };
+  return { relative: 'ext/' + path.basename(values.path), init: values.init, direct: values['host-dependency'], deps, dev };
 }
 
-function newCrate(name, core, dev) {
+function newCrate(name, deps, dev) {
   const cargo = ['[package]', 'name = ' + JSON.stringify(name), 'version = "0.1.0"', 'edition.workspace = true',
     'rust-version.workspace = true', 'publish = false', '', '[dependencies]', 'nsh-core.workspace = true',
-    core + '.workspace = true'];
+    ...deps.map(key => key + '.workspace = true')];
   if (dev.length) cargo.push('', '[dev-dependencies]', ...dev.map(key => key + '.workspace = true'));
   return {
     'Cargo.toml': cargo.join('\n') + '\n',
@@ -81,13 +83,13 @@ function transaction(lock, files, action) {
   }
 }
 
-function register({ member, lockFile, request, env, tools, create, core, run }) {
-  const { relative, init, dev } = request;
+function register({ member, lockFile, request, env, tools, create, run }) {
+  const { relative, init, deps, dev } = request;
   const dir = tools.ordinaryPath(member, relative);
   const file = tools.ordinaryPath(dir, 'Cargo.toml');
   const config = readNshMixedConfig(member);
   const exists = stat(dir);
-  if (init && !exists) create(dir, newCrate(path.basename(dir), core, dev));
+  if (init && !exists) create(dir, newCrate(path.basename(dir), deps, dev));
   const manifest = checkFile(file);
   if (!manifest) throw new Error('未找到本地 Rust NSHM：' + file + '。新建模块时加 --init');
   const pkg = tools.cargoTables(manifest).find(s => s.header === 'package');
@@ -96,7 +98,9 @@ function register({ member, lockFile, request, env, tools, create, core, run }) 
     throw new Error('本地 NSHM 名称无效或与官方运行时冲突：' + name);
   }
   const previous = config.dependencies?.[name];
-  if (init && exists && (!previous || !dev.every(key => manifest.includes('\n' + key + '.workspace = true\n')))) {
+  const declared = (table, key) => tools.cargoDeclarations(manifest, table, key).some(r => r.line === key + '.workspace = true');
+  if (init && exists && (!previous || !deps.every(key => declared('dependencies', key)) ||
+      !dev.every(key => declared('dev-dependencies', key)))) {
     throw new Error('--init 不覆盖已有模块，接入现有 crate 请仅使用 --path');
   }
   if (previous !== undefined) {
@@ -116,8 +120,22 @@ function register({ member, lockFile, request, env, tools, create, core, run }) 
   }
 }
 
+// Include newly added modules before Cargo can resolve their inherited paths, regardless of declaration order.
+function inheritedKeys(workspace, rootText, member, config, tools) {
+  const files = new Set(tools.workspaceCargoMembers(rootText).map(dir => tools.ordinaryPath(workspace, dir + '/Cargo.toml')));
+  for (const dep of Object.values(config.dependencies ?? {})) {
+    if (localPath.test(dep?.path)) files.add(tools.ordinaryPath(member, dep.path + '/Cargo.toml'));
+  }
+  const keys = new Set();
+  for (const file of files) {
+    if (!stat(file)) continue;
+    for (const key of workspaceDependencyKeys(tools.cargoTables(read(file)), { inheritedOnly: true })) keys.add(key);
+  }
+  return keys;
+}
+
 /** All local module operations and checks reconcile the same workspace state under a single lock. */
-export async function syncLocalModules({ workspace, project, member, core, args, env, run = spawnSync,
+export async function syncLocalModules({ workspace, project, member, args, env, run = spawnSync,
   operation = args ? 'add' : 'check' }) {
   const request = operation === 'add' && options(args);
   const load = file => import(pathToFileURL(path.join(workspace, '.harness', file)));
@@ -134,7 +152,7 @@ export async function syncLocalModules({ workspace, project, member, core, args,
     const state = readOwnership(stateFile);
     const changed = ['update', 'remove'].includes(operation) ? lifecycleCommand({ operation, args,
       config: readNshMixedConfig(member), packages: locked(lockFile), tools, member, remember, run, env, hostFile }) : [];
-    if (request) register({ member, lockFile, request, env, tools, create, core, run });
+    if (request) register({ member, lockFile, request, env, tools, create, run });
     const config = readNshMixedConfig(member);
     const packages = locked(lockFile);
     if (!Array.isArray(packages) || (!Object.keys(config.dependencies ?? {}).length && packages.length) || changed.some(name =>
@@ -143,6 +161,7 @@ export async function syncLocalModules({ workspace, project, member, core, args,
     }
     let rootText = read(rootFile);
     let memberText = reconcileHost({ state, workspace, member, memberText: read(hostFile), config, packages, tools });
+    const inherited = inheritedKeys(workspace, rootText, member, config, tools);
     const manifests = [];
     const selected = [];
     for (const [name, dep] of Object.entries(config.dependencies ?? {})) {
@@ -163,7 +182,10 @@ export async function syncLocalModules({ workspace, project, member, core, args,
         const { git, rev, version } = registry.get('nsh-core');
         additions.set(key, { version, git, rev });
       }
-      const plan = tools.planLocalCargoDependency({ root: workspace, member, crate, rootText, memberText, crateText, additions });
+      // NSH links the locked module independently. Only a Rust caller needs a second, direct dependency.
+      const direct = !!request.direct && crate === path.resolve(member, request.relative);
+      const plan = tools.planLocalCargoDependency({ root: workspace, member, crate, rootText, memberText, crateText, additions,
+        direct, referenced: inherited.has(name) });
       if (plan.name !== name) throw new Error('本地 NSHM 包名与 nsh.json 不符：' + name);
       trackLocal({ state, workspace, crate, tools, beforeRoot: rootText, beforeHost: memberText, additions, ...plan });
       rootText = plan.rootText;

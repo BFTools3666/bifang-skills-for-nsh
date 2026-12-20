@@ -68,8 +68,7 @@ async function main() {
   if (command?.[0] === 'add') {
     if (!layout || layout.workspace !== cargoRoot) throw new Error('nsh:add 需要受管的 Cargo Workspace 成员');
     const { syncLocalModules } = await import('./nsh_local_modules.mjs');
-    await syncLocalModules({ workspace: cargoRoot, project: root, member, env,
-      core: metadata.metadata['bifang-harness']['project-id'] + '_core', args: command.slice(1) });
+    await syncLocalModules({ workspace: cargoRoot, project: root, member, env, args: command.slice(1) });
   } else if (command) {
     const cwd = command[0] === 'package' ? member : root;
     const execution = spawnSync('nsh', command, { cwd, env: nshIosEnvironment(command, env), stdio: 'inherit' });

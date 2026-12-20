@@ -13,7 +13,7 @@ description: 维护当前 NSH Mixed 项目、运行时 pin、目标和应用接�
 
 Rust 工作区与核心的实现、Cargo 输出及测试遵循 [共用 Rust 标准](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/SKILL.md)。界面使用项目能力地图所载的 NSH 开发与设计指南。
 
-在 NSH 成员目录运行 `npm run nsh:add -- --path ext/<模块名> --init` 新建本地 Rust NSHM。接入现有模块时省略 `--init`。在成员目录用 `npm run nsh:update -- <包名>` 更新，用 `npm run nsh:remove -- <包名>` 解除接入并保留源码。工具会同步 Cargo 工作区，只清理自动登记且已无引用的依赖。用 `npm run nsh:check` 复核类型和 Cargo 接线。
+在 NSH 成员目录运行 `npm run nsh:add -- --path ext/<模块名> --init` 新建本地 Rust NSHM。接入现有模块时省略 `--init`。空模块只依赖 `nsh-core`。NSH 根据 `nsh.json` 和 `nsh.lock` 单独链接模块。仅在应用 Rust 代码直接使用模块时给 `nsh:add` 加 `--host-dependency`。在成员目录用 `npm run nsh:update -- <包名>` 更新，用 `npm run nsh:remove -- <包名>` 解除接入并保留源码。工具会同步 Cargo 工作区，只清理自动登记且已无引用的依赖。用 `npm run nsh:check` 复核类型和 Cargo 接线。
 
 在项目根用 `npm run nsh:check` 和 `npm run nsh:build` 检查类型及打包诊断，并按目标运行项目声明的开发及定向测试脚本。这些入口先校验全局 Cargo 输出目录，再将有效路径传给 NSH。直接调用 NSH CLI 时，如果环境未导出 `CARGO_TARGET_DIR`，即使 Cargo 用户配置已设置 `build.target-dir`，生成的 runner 也可能写入应用的 `target/`。项目能力地图提供对应官方资料和宿主 Skill。
 

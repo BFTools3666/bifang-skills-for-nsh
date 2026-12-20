@@ -14,11 +14,12 @@
 ## 模块接入
 
 - **先选交付方式。** TSX NSHM 随代码打包。Rust NSHM 由宿主编译链接。运行时签名扩展 `nsh/extensions` 另有激活协议，不能引入新的原生代码。只有使用现有宿主能力的 TSX 和资源改动才可走应用 OTA。[官方 NSHM 指南](https://nsh.dev/docs/nshm/)
-- **自动接入。** 在 NSH 成员目录运行 `npm run nsh:add -- --path ext/<模块名> --init` 新建本地 Rust NSHM。接入现有模块时省略 `--init`。受管入口调用官方 `nsh add`，自动登记根 `members` 和 `[workspace.dependencies]`，并把应用依赖改为 `workspace = true`。不需要手改 Cargo 清单。
-- **控制依赖。** 路径相对于含 `nsh.json` 的 Mixed 应用目录，使用 `ext/` 的直接子目录。新建的模块继承 `nsh-core` 与项目 Core，初始注册函数为空。需要测试依赖时，在新建命令后按需重复传入 `--dev-dependency <crate>`。可选根工作区已登记的依赖或当前发行版中的官方运行时包。官方包沿用 `nsh-core` 的版本和来源。
-- **更新模块。** 在成员目录用 `npm run nsh:update -- <包名>` 重新解析本地 Rust NSHM。支持多个包名，省略包名时只更新应用直接接入的本地 Rust 模块。单个模块可追加 `--version x.y.z`、`--dev-dependency <crate>` 或 `--remove-dev-dependency <crate>`，依赖选项可重复。仅移除标准继承声明，保留自定义选项。核对模块版本、注册名和 `nsh.lock`。
+- **自动接入。** 在 NSH 成员目录运行 `npm run nsh:add -- --path ext/<模块名> --init` 新建本地 Rust NSHM。接入现有模块时省略 `--init`。受管入口调用官方 `nsh add`，将模块登记到根 `members`。空模块只依赖 `nsh-core`。NSH 根据 `nsh.json` 和 `nsh.lock` 单独链接模块。仅在应用 Rust 代码直接使用模块时给 `nsh:add` 加 `--host-dependency`。出现 Rust 消费者时，工具自动登记根 `[workspace.dependencies]` 和相应的 `workspace = true` 引用。无需手改 Cargo 清单。
+- **控制依赖。** 路径相对于含 `nsh.json` 的 Mixed 应用目录，使用 `ext/` 的直接子目录。模块实现确实要调用项目 Core 时，执行 `npm run nsh:update -- <包名> --dependency <项目ID>_core`。测试专用依赖用 `--dev-dependency <crate>`。新建时也可在 `--init` 后指定这些依赖，按需重复传入。可选已登记的工作区依赖、已接入的本地模块或当前发行版中的官方运行时包。官方包沿用 `nsh-core` 的版本和来源。
+- **排查未使用依赖。** 用 `npm run nsh:check -- -v` 查看模块与应用的原始诊断，并在根目录运行 `cargo check --workspace`。出现 `cargo::unused_dependencies` 或 `cargo::unused_workspace_dependencies` 时，核对 `members`、实际调用方、锁文件、生成的类型与链接结果。仅由 NSH 链接的模块无需应用 crate 直接依赖，根依赖表只保留有继承者的自动登记项。禁止用占位导入、虚假调用、降低 lint 级别或过滤输出消除警告。
+- **更新模块。** 在成员目录用 `npm run nsh:update -- <包名>` 重新解析本地 Rust NSHM。支持多个包名，省略包名时只更新应用直接接入的本地 Rust 模块。单个模块可追加 `--version x.y.z`。移除普通依赖用 `--remove-dependency <crate>`，移除测试依赖用 `--remove-dev-dependency <crate>`。仅移除标准继承声明，保留自定义选项。核对模块版本、注册名和 `nsh.lock`。
 - **移除模块。** 先清理调用方，再用 `npm run nsh:remove -- <包名>` 解除接入，可列出多个包名。保留 `ext/` 下的源码。重接时运行 `nsh:add` 并省略 `--init`。
-- **共享依赖。** 随接入变更一并提交工作区根的 `.harness/nsh-modules.json` 记录及其删除。只回收工具自动登记且整个工作区已无引用的成员和依赖。检查包括其他模块、共享库、平台条件、可选依赖、构建及开发依赖。项目原有声明保留，最后一个使用者退出后再清理。由 Cargo 刷新已有的根锁文件。受管操作遇到来源冲突、登记被改动、锁不匹配或解析失败时停止并还原本次写入。
+- **共享依赖。** 随接入变更一并提交工作区根的 `.harness/nsh-modules.json` 记录及其删除。成员和依赖分开回收。最后一个 Rust 消费者解除引用后回收自动登记的路径，仍在应用模块锁里的库保留在 `members`。检查包括其他模块、共享库、平台条件、可选依赖、构建及开发依赖。项目原有声明保留，最后一个使用者退出后再清理。由 Cargo 刷新已有的根锁文件。受管操作遇到来源冲突、登记被改动、锁不匹配或解析失败时停止并还原本次写入。
 - **检查结果。** 已经从应用目录运行官方 `nsh add`、`nsh update` 或 `nsh remove` 时，回到成员目录运行 `npm run nsh:check` 自动完成登记和清理。最后一个模块移除后也要运行。核对 `nsh.json`、`nsh.lock`、实际包名和注册名，确认依赖图中只有一份 `nsh-core`。自定义名称可带 `nsh-` 前缀，不能占用官方包名或冒用别名。重复登记同一路径不会添加第二份依赖。
 - **从声明到调用。** Rust 库根用 `#[native_module]` 注册唯一导入名和最小导出集。用 `JsObject`、`PropEnum` 等描述稳定数据。运行受管的 `npm run nsh:check` 后，TSX 按注册名导入并复用 `.nsh/types/` 生成的类型。修改 Rust 签名后重新生成，禁止手改声明。外部输入仍校验结构、值域和错误。超出 JS 安全整数范围或要求十进制精度的值跨桥使用无损表示。
 - **核对构建输入。** 从 TSX 的实际导入追到注册项和目标产物。仅查宿主 Cargo 依赖树会遗漏并列链接的模块。分别确认模块版本和应用构建号。原生接口变化时更新模块版本并刷新 `nsh.lock`。版本检查、变更范围、测试与打包暂存要包含本地模块、锁文件、传递依赖和共享资源，保持相对路径。在干净的构建输入中验证解析和调用。

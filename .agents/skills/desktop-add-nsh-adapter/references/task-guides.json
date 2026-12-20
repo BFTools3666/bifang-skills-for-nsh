@@ -1,7 +1,7 @@
 [
   {
     "file": "references/tsx-and-nshm.md",
-    "triggers": ["TSX", "NSHM", "nsh:add", "nsh add", "nsh:update", "nsh:remove", "nsh update", "nsh remove", "NSHM 更新", "NSHM 移除", "NSHM 依赖清理", "NSHM 依赖同步", "NSHM 更新与移除", "模块移除时的依赖清理", "Cargo 工作区依赖同步", "Cargo 工作区依赖登记", "nsh.lock", "native_module", "原生模块", "原生桥接", "请求编排", "事件订阅", "跨桥调用"]
+    "triggers": ["TSX", "NSHM", "nsh:add", "nsh add", "nsh:update", "nsh:remove", "nsh update", "nsh remove", "NSHM 空模块", "空模块接入", "未使用依赖", "空模块接入时未使用依赖的警告", "cargo::unused_dependencies", "cargo::unused_workspace_dependencies", "unused dependency", "unused workspace dependency", "NSHM 更新", "NSHM 移除", "NSHM 依赖清理", "NSHM 依赖同步", "NSHM 更新与移除", "模块移除时的依赖清理", "Cargo 工作区依赖同步", "Cargo 工作区依赖登记", "nsh.lock", "native_module", "原生模块", "原生桥接", "请求编排", "事件订阅", "跨桥调用"]
   },
   {
     "file": "references/runtime-and-capabilities.md",
