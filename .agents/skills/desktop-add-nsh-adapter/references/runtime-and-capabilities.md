@@ -10,6 +10,8 @@ Harness 的模板和运行入口统一使用官方 NSH 0.10.1。根工作区声�
 
 在成员目录运行 `npm run nsh:check -- -v`，再用官方 `nsh check <应用目录> -v` 和所选目标测试复核原始日志。对项目根和实际生成的 `.nsh/rust-describe`、`.nsh/rust` 分别运行 `cargo metadata --locked --format-version 1` 与 `cargo tree --locked -d`。确认每张依赖图只有一个来自 crates.io 的 `nsh-core`，锁文件没有未选用的 NSH `[[patch.unused]]`。若仍有警告，核对根清单、Cargo 配置中的来源覆盖和生成器的输入。保留完整日志，不改写生成文件、不屏蔽诊断、不为消除警告添加依赖。
 
+上游升级回归在 [Harness 源码仓](https://github.com/BFTools3666/bifang-harness) 执行。提交前用 `BIFANG_TEST_PACKS_DIR=.. node test/nsh-regression.test.mjs --full` 检查本地配套源码。推送后用 `node test/nsh-remote.mjs --output <新目录>` 从远端主线和空能力包缓存重新建项。原生日志、运行器锁文件和完整依赖图都要通过，故意引入的未使用依赖必须能触发诊断。回归样例只用于隔离测试。
+
 开发和设计使用官方 `nsh` 和 `nsh-design-guides`。可用 `npx skills add longbridge/nsh@v0.10.1 --skill nsh --skill nsh-design-guides` 取得固定版。 [官方开发 Skill](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh/SKILL.md) · [官方设计指南](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh-design-guides/SKILL.md)
 
 根 Cargo 声明 `interfaces = ["nsh"]`、`nsh-targets` 和具体 `target-platforms`。运行受管命令前，对齐项目的直接 NSH 依赖、Cargo 锁文件、nshm 锁和本机 CLI，再用所选目标验证构建与实际运行。 [NSH 兼容性合同](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/compatibility.md)

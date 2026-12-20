@@ -1,0 +1,54 @@
+// All keys, signed packages and manifests live in the disposable Rust test directory.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const app = path.resolve(import.meta.dirname, '../../..');
+const dest = path.resolve(process.argv[2]);
+assert.deepEqual(fs.readdirSync(dest), []);
+const load = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+const info = load(path.join(app, 'nsh.json'));
+const lock = load(path.join(app, 'nsh.lock')).packages.find(p => p.module === 'nsh-probe');
+assert.ok(lock);
+const keys = fs.mkdtempSync(path.join(dest, 'keys-'));
+const key = name => path.join(keys, name);
+const cli = (...args) => execFileSync('nsh', args, { cwd: app, stdio: 'pipe' });
+try {
+  for (const name of ['root', 'release', 'manifest', 'other']) cli('keygen', key(name));
+  cli('certify', '--root', key('root.secret'), '--key', key('release.pub'), '--apps', info.id,
+    '--days', '1', '--out', key('release.cert'));
+  const pub = name => fs.readFileSync(key(name + '.pub'), 'utf8').trim();
+  const { id, version, build, name } = info;
+  const updater = {
+    url: 'https://updates.invalid/latest.json', publicKey: pub('manifest'), packages: { roots: [pub('root')] },
+  };
+  fs.writeFileSync(path.join(dest, 'config.json'), JSON.stringify({ id, version, build, ...updater }));
+  fs.copyFileSync(path.join(app, 'App.tsx'), path.join(dest, 'App.tsx'));
+  fs.writeFileSync(path.join(dest, 'nsh.json'), JSON.stringify({ id, version, build, name, updater }));
+  for (const next of [2, 3]) {
+    const dir = path.join(dest, String(next));
+    fs.mkdirSync(dir);
+    const pkg = path.join(dir, 'app.nshpkg');
+    cli('publish', '.', '--app-version', '0.1.' + (next - 1), '--build', String(next), '--out', pkg,
+      '--key', key('release.secret'), '--cert', key('release.cert'));
+    cli('verify', pkg, '--root', key('root.pub'));
+    const bytes = fs.readFileSync(pkg);
+    const bad = path.join(dir, 'bad.nshpkg');
+    const corrupt = Buffer.from(bytes);
+    corrupt[Math.floor(bytes.length / 2)] ^= 1;
+    fs.writeFileSync(bad, corrupt);
+    assert.throws(() => cli('verify', pkg, '--root', key('other.pub')), error => error.status > 0);
+    assert.throws(() => cli('verify', bad, '--root', key('root.pub')), error => error.status > 0);
+    cli('update-manifest', '--entry', dest, '--package', pkg, '--key', key('manifest.secret'), '--out', dir);
+    const feed = load(path.join(dir, 'latest.json'));
+    assert.equal(feed.id, id);
+    assert.equal(feed.package.build, next);
+    assert.equal(feed.package.size, bytes.length);
+    assert.equal(feed.package.sha256, createHash('sha256').update(bytes).digest('hex'));
+    assert.equal(feed.package.requires?.[lock.name]?.version, lock.version, 'the shipped entry must use the NSHM');
+  }
+} finally {
+  fs.rmSync(keys, { recursive: true, force: true });
+}

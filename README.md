@@ -12,6 +12,12 @@ NSH 知识、受管模板及运行入口统一使用正式版 0.10.1，CLI 校�
 
 原生桌面、Android、iOS 设备与模拟器、Web 统一由 Harness 的 `build` 构建并收集成品。成员可通过 `package:<目标>` 保留项目签名与资源准备步骤。TUI 使用运行和测试入口验收。[NSH 打包指南](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/SKILL.md) · [目标指引表单](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/references/package-form.json)
 
+## 升级回归
+
+上游升级回归在 [Harness 源码仓](https://github.com/BFTools3666/bifang-harness) 执行。提交前用 `BIFANG_TEST_PACKS_DIR=.. node test/nsh-regression.test.mjs --full` 检查本地配套源码。推送后用 `node test/nsh-remote.mjs --output <新目录>` 从远端主线和空能力包缓存重新建项。原生日志、运行器锁文件和完整依赖图都要通过，故意引入的未使用依赖必须能触发诊断。回归样例只用于隔离测试。
+
+本仓单测用 `node --test test/*.test.mjs .agents/skills/desktop-add-nsh-adapter/scripts/*.test.mjs`。`test/` 下的运行器检查与签名样例由上游回归使用，下游工程不安装这些测试资源。
+
 ## 在 Harness 中使用
 
 在 [bifang-harness](https://github.com/BFTools3666/bifang-harness) 检出目录执行。
