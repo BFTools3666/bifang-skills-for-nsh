@@ -15,8 +15,8 @@ try {
   const separator = args.indexOf('--');
   const selectors = separator < 0 ? args : args.slice(0, separator);
   const command = separator < 0 ? null : args.slice(separator + 1);
-  if (selectors.length > 1 || (command && !['build', 'check', 'run', 'test', 'package'].includes(command[0]))) {
-    throw new Error('use [native target] -- <build|check|run|test|package> to run NSH');
+  if (selectors.length > 1 || (command && !['build', 'check', 'run', 'test', 'package', 'add'].includes(command[0]))) {
+    throw new Error('use [native target] -- <build|check|run|test|package|add> to run NSH');
   }
   const root = fs.realpathSync(process.cwd());
   if (command?.[0] === 'package') {
@@ -33,6 +33,17 @@ try {
   const manifest = nshCargoManifest(root).file;
   assertNshWorkspacePin(fs.readFileSync(manifest, 'utf8'));
   const cargoRoot = path.dirname(manifest);
+  const layout = findNshWorkspaceMember(root);
+  // A raw local add can make Cargo discover a crate before its inherited dependencies are registered.
+  if (command?.[0] === 'check' && layout && layout.workspace === cargoRoot && command[1] === path.basename(root)) {
+    const member = path.join(root, command[1]);
+    const config = readNshMixedConfig(member);
+    if (Object.values(config.dependencies ?? {}).some(dep => typeof dep?.path === 'string')) {
+      checkNshCli(root);
+      const { syncLocalModules } = await import('./nsh_local_modules.mjs');
+      await syncLocalModules({ workspace: cargoRoot, project: root, member, env: process.env });
+    }
+  }
   const cargo = prepareCargoBuild({ projectRoot: cargoRoot, manifestPath: manifest, buildDirectory: root });
   const metadata = readNshCargoMetadata(root, { environment: cargo.environment });
   const app = assertNshCargoRuntime(root, metadata);
@@ -49,7 +60,12 @@ try {
     throw new Error('use this helper followed by -- and the NSH command to forward the configured system Cargo directory');
   }
   checkNshCli(root, { env });
-  if (command) {
+  if (command?.[0] === 'add') {
+    if (!layout || layout.workspace !== cargoRoot) throw new Error('nsh:add 需要受管的 Cargo Workspace 成员');
+    const { syncLocalModules } = await import('./nsh_local_modules.mjs');
+    await syncLocalModules({ workspace: cargoRoot, project: root, member, env,
+      core: metadata.metadata['bifang-harness']['project-id'] + '_core', args: command.slice(1) });
+  } else if (command) {
     const cwd = command[0] === 'package' ? member : root;
     const execution = spawnSync('nsh', command, { cwd, env: nshIosEnvironment(command, env), stdio: 'inherit' });
     if (execution.error) throw execution.error;

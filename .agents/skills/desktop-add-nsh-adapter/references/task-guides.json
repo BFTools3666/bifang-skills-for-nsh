@@ -1,7 +1,7 @@
 [
   {
     "file": "references/tsx-and-nshm.md",
-    "triggers": ["TSX", "NSHM", "nsh.lock", "native_module", "原生模块", "原生桥接", "请求编排", "事件订阅", "跨桥调用"]
+    "triggers": ["TSX", "NSHM", "nsh:add", "nsh add", "Cargo 工作区依赖登记", "nsh.lock", "native_module", "原生模块", "原生桥接", "请求编排", "事件订阅", "跨桥调用"]
   },
   {
     "file": "references/runtime-and-capabilities.md",

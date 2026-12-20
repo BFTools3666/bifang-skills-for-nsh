@@ -373,6 +373,7 @@ export function nshPackageScripts(id, targets = ['desktop'], platforms = ['macos
     ...(targetScripts['dev:desktop'] || targetScripts['dev:tui'] ? { dev: targetScripts['dev:desktop'] ?? targetScripts['dev:tui'] } : {}),
     ...targetScripts,
     test: scopedTests + ' rust',
+    ...(runtime.startsWith('.harness/') ? { 'nsh:add': nsh + ' add' } : {}),
     'nsh:check': nsh + ' check ' + member,
     'nsh:build': nsh + ' build ' + member,
     'nsh:test': nshTests,
