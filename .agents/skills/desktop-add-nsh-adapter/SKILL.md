@@ -13,7 +13,7 @@ description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web
 
 Harness 入口 `load --select nsh.adapter`。从 Harness 的创建详情表单确认各成员的共用配置和本包提供的 NSH 目标、平台及可生成的桌面功能。系统托盘可按选择接入。桌面开机启动在后续开发中按目标平台实现。
 
-在 NSH 成员目录运行 `npm run nsh:add -- --path ext/<模块名> --init` 新建本地 Rust NSHM。接入现有模块时省略 `--init`。 工作区自动登记路径依赖。用 `npm run nsh:check` 复核类型和 Cargo 接线。
+在 NSH 成员目录运行 `npm run nsh:add -- --path ext/<模块名> --init` 新建本地 Rust NSHM。接入现有模块时省略 `--init`。在成员目录用 `npm run nsh:update -- <包名>` 更新，用 `npm run nsh:remove -- <包名>` 解除接入并保留源码。工具会同步 Cargo 工作区，只清理自动登记且已无引用的依赖。用 `npm run nsh:check` 复核类型和 Cargo 接线。
 
 新建受管项目用 Harness 的 `form create --workspace-members` 和 `create --workspace-members`。创建后在成员目录运行生成的 `npm run nsh:check`、`npm run nsh:build` 和定向测试。版本门禁与共用 Rust Skill 随工程安装，通过生成的项目入口执行。
 

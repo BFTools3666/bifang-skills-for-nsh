@@ -10,13 +10,13 @@ import {
   nshCargoManifest, readNshCargoMetadata, readNshMixedConfig,
 } from './nsh_runtime_policy.mjs';
 
-try {
+async function main() {
   const args = process.argv.slice(2);
   const separator = args.indexOf('--');
   const selectors = separator < 0 ? args : args.slice(0, separator);
   const command = separator < 0 ? null : args.slice(separator + 1);
-  if (selectors.length > 1 || (command && !['build', 'check', 'run', 'test', 'package', 'add'].includes(command[0]))) {
-    throw new Error('use [native target] -- <build|check|run|test|package|add> to run NSH');
+  if (selectors.length > 1 || (command && !['build', 'check', 'run', 'test', 'package', 'add', 'update', 'remove'].includes(command[0]))) {
+    throw new Error('use [native target] -- <build|check|run|test|package|add|update|remove> to run NSH');
   }
   const root = fs.realpathSync(process.cwd());
   if (command?.[0] === 'package') {
@@ -34,14 +34,19 @@ try {
   assertNshWorkspacePin(fs.readFileSync(manifest, 'utf8'));
   const cargoRoot = path.dirname(manifest);
   const layout = findNshWorkspaceMember(root);
-  // A raw local add can make Cargo discover a crate before its inherited dependencies are registered.
-  if (command?.[0] === 'check' && layout && layout.workspace === cargoRoot && command[1] === path.basename(root)) {
-    const member = path.join(root, command[1]);
+  // Reconcile before Cargo reads newly inherited dependencies or duplicate lines written by the official CLI.
+  const changing = ['update', 'remove'].includes(command?.[0]);
+  if (changing && (!layout || layout.workspace !== cargoRoot)) throw new Error('本地模块变更需要受管的 Cargo Workspace 成员');
+  if (changing || (command?.[0] === 'check' && layout && layout.workspace === cargoRoot && command[1] === path.basename(root))) {
+    const member = path.join(root, path.basename(root));
     const config = readNshMixedConfig(member);
-    if (Object.values(config.dependencies ?? {}).some(dep => typeof dep?.path === 'string')) {
+    if (changing || Object.values(config.dependencies ?? {}).some(dep => typeof dep?.path === 'string') ||
+        fs.existsSync(path.join(cargoRoot, '.harness/nsh-modules.json'))) {
       checkNshCli(root);
       const { syncLocalModules } = await import('./nsh_local_modules.mjs');
-      await syncLocalModules({ workspace: cargoRoot, project: root, member, env: process.env });
+      await syncLocalModules({ workspace: cargoRoot, project: root, member, env: process.env,
+        operation: command[0], args: changing ? command.slice(1) : undefined });
+      if (changing) return;
     }
   }
   const cargo = prepareCargoBuild({ projectRoot: cargoRoot, manifestPath: manifest, buildDirectory: root });
@@ -71,6 +76,10 @@ try {
     if (execution.error) throw execution.error;
     process.exitCode = execution.status ?? 1;
   }
+}
+
+try {
+  await main();
 } catch (error) {
   process.stderr.write(`NSH: ${error.message}\n`);
   process.exitCode = 1;

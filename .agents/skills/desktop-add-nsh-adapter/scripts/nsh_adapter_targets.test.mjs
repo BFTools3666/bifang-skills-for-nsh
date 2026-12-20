@@ -211,8 +211,10 @@ test('supported NSH targets use only the released v0.10.1 runtime and scripts', 
     const scripts = nshPackageScripts(options.projectId, options.nshTargets, options.targetPlatforms);
     const managed = '.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime';
     const installed = nshPackageScripts(options.projectId, options.nshTargets, options.targetPlatforms, managed);
-    assert.equal(installed['nsh:add'], 'node ' + managed + '/check_nsh_toolchain.mjs -- add');
-    assert.equal(scripts['nsh:add'], undefined);
+    for (const action of ['add', 'update', 'remove']) {
+      assert.equal(installed['nsh:' + action], 'node ' + managed + '/check_nsh_toolchain.mjs -- ' + action);
+      assert.equal(scripts['nsh:' + action], undefined);
+    }
     assert.equal(scripts['nsh:check'], preflight + 'check sample_tool_nsh');
     assert.equal(scripts['nsh:test'], nshTests);
     assert.equal(scripts.test, scopedTests + ' rust');

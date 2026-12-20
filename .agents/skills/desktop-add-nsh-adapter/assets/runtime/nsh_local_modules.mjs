@@ -4,14 +4,13 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { assertWorkspaceDependencies } from '../../../bifang-rust-core/scripts/workspace-dependencies.mjs';
-import {
-  assertNshCargoRuntime, assertNshWorkspacePin, isNshRuntimeDependency, readNshCargoMetadata, readNshMixedConfig,
-} from './nsh_runtime_policy.mjs';
+import { assertWorkspaceDependencies, workspaceDependencyKeys } from '../../../bifang-rust-core/scripts/workspace-dependencies.mjs';
+import { isNshRuntimeDependency, readNshMixedConfig } from './nsh_runtime_policy.mjs';
+import { finishRegistration, lifecycleCommand, localPath, readOwnership, reconcileHost, refreshCargoLock,
+  trackLocal } from './nsh_module_lifecycle.mjs';
 
 const read = file => fs.readFileSync(file, 'utf8');
 const stat = file => fs.lstatSync(file, { throwIfNoEntry: false });
-const localPath = /^(?:\.\/)?ext\/[A-Za-z0-9][A-Za-z0-9_-]*\/?$/u;
 const locked = file => stat(file) ? JSON.parse(read(file)).packages : [];
 const official = name => isNshRuntimeDependency({ name });
 
@@ -52,7 +51,11 @@ function transaction(lock, files, action) {
   const before = new Map();
   const created = [];
   try {
-    for (const file of files) before.set(file, checkFile(file));
+    const remember = file => {
+      if (!before.has(file)) before.set(file, checkFile(file));
+      return before.get(file);
+    };
+    for (const file of files) remember(file);
     return action((dir, sources) => {
       for (const folder of [path.dirname(dir), dir, path.join(dir, 'src')]) {
         if (stat(folder)?.isDirectory()) continue;
@@ -64,7 +67,7 @@ function transaction(lock, files, action) {
         fs.writeFileSync(file, text, { flag: 'wx' });
         before.set(file, null);
       }
-    });
+    }, remember);
   } catch (error) {
     for (const [file, original] of before) {
       if (checkFile(file) === original) continue;
@@ -113,64 +116,64 @@ function register({ member, lockFile, request, env, tools, create, core, run }) 
   }
 }
 
-/** Shell out only for explicit add. A managed check also reconciles an earlier official local add. */
-export async function syncLocalModules({ workspace, project, member, core, args, env, run = spawnSync }) {
-  const request = args && options(args);
+/** All local module operations and checks reconcile the same workspace state under a single lock. */
+export async function syncLocalModules({ workspace, project, member, core, args, env, run = spawnSync,
+  operation = args ? 'add' : 'check' }) {
+  const request = operation === 'add' && options(args);
   const load = file => import(pathToFileURL(path.join(workspace, '.harness', file)));
   const { ordinaryPath } = await load('lifecycle-io.mjs');
   const tools = { ...await load('workspace-cargo.mjs'), ordinaryPath };
   const rootFile = ordinaryPath(workspace, 'Cargo.toml');
+  const cargoLock = ordinaryPath(workspace, 'Cargo.lock');
   const hostFile = ordinaryPath(workspace, path.relative(workspace, path.join(member, 'Cargo.toml')));
   const configFile = ordinaryPath(member, 'nsh.json');
   const lockFile = ordinaryPath(member, 'nsh.lock');
+  const stateFile = ordinaryPath(workspace, '.harness/nsh-modules.json');
   const lock = ordinaryPath(workspace, '.harness/workspace-add.lock');
-  transaction(lock, [rootFile, hostFile, configFile, lockFile], create => {
+  transaction(lock, [rootFile, hostFile, configFile, lockFile, stateFile, cargoLock], (create, remember) => {
+    const state = readOwnership(stateFile);
+    const changed = ['update', 'remove'].includes(operation) ? lifecycleCommand({ operation, args,
+      config: readNshMixedConfig(member), packages: locked(lockFile), tools, member, remember, run, env, hostFile }) : [];
     if (request) register({ member, lockFile, request, env, tools, create, core, run });
     const config = readNshMixedConfig(member);
     const packages = locked(lockFile);
+    if (!Array.isArray(packages) || (!Object.keys(config.dependencies ?? {}).length && packages.length) || changed.some(name =>
+      (operation === 'remove') === Object.hasOwn(config.dependencies ?? {}, name))) {
+      throw new Error('nsh ' + operation + ' 结果与请求不一致');
+    }
     let rootText = read(rootFile);
-    let memberText = read(hostFile);
+    let memberText = reconcileHost({ state, workspace, member, memberText: read(hostFile), config, packages, tools });
     const manifests = [];
     const selected = [];
     for (const [name, dep] of Object.entries(config.dependencies ?? {})) {
       if (!localPath.test(dep?.path)) continue;
       const crate = ordinaryPath(member, dep.path);
       const file = ordinaryPath(crate, 'Cargo.toml');
-      if (!stat(file)) continue;
-      if (official(name) || !packages.some(pkg => pkg.name === name && pkg.module && pkg.path === dep.path)) {
+      const exists = stat(file);
+      const resolved = packages.find(pkg => pkg.name === name && pkg.module && pkg.path === dep.path);
+      if (!exists && !resolved && !state.bindings.some(b => b.name === name)) continue;
+      if (official(name) || !resolved || !exists) {
         throw new Error('请先核对本地 NSHM 来源、模块及 nsh.lock：' + name);
       }
       const crateText = checkFile(file);
       const registry = tools.workspaceRegistry(rootText);
       const additions = new Map();
-      for (const { header, entries } of tools.cargoTables(crateText)) {
-        if (!/^(?:dev-|build-)?dependencies$/u.test(header)) continue;
-        for (const { key } of entries) {
-          if (registry.has(key) || !official(key)) continue;
-          const { git, rev, version } = registry.get('nsh-core');
-          additions.set(key, { version, git, rev });
-        }
+      for (const key of workspaceDependencyKeys(tools.cargoTables(crateText))) {
+        if (registry.has(key) || !official(key)) continue;
+        const { git, rev, version } = registry.get('nsh-core');
+        additions.set(key, { version, git, rev });
       }
       const plan = tools.planLocalCargoDependency({ root: workspace, member, crate, rootText, memberText, crateText, additions });
       if (plan.name !== name) throw new Error('本地 NSHM 包名与 nsh.json 不符：' + name);
+      trackLocal({ state, workspace, crate, tools, beforeRoot: rootText, beforeHost: memberText, additions, ...plan });
       rootText = plan.rootText;
       memberText = plan.memberText;
       manifests.push({ file, text: crateText });
-      selected.push({ name, file });
+      selected.push({ name, file, version: resolved.version });
     }
-    if (!selected.length) return;
-    assertNshWorkspacePin(rootText);
     assertWorkspaceDependencies([...manifests, { file: hostFile, text: memberText }]);
-    if (rootText !== read(rootFile)) fs.writeFileSync(rootFile, rootText);
-    if (memberText !== read(hostFile)) fs.writeFileSync(hostFile, memberText);
-    const metadata = readNshCargoMetadata(project, { environment: env });
-    const app = assertNshCargoRuntime(project, metadata);
-    for (const { name, file } of selected) {
-      if (!metadata.packages.some(p => p.name === name && p.manifest_path === file && metadata.workspace_members.includes(p.id)) ||
-          !app.dependencies.some(d => d.name === name && d.path === path.dirname(file) && !d.kind && !d.target)) {
-        throw new Error('Cargo 未正确解析本地 NSHM：' + name);
-      }
-    }
-    if (request) console.log('NSHM 工作区登记已核验：' + selected.map(p => p.name).join(', '));
+    finishRegistration({ workspace, project, env, rootFile, hostFile, stateFile, state, rootText, memberText, selected, tools });
+    if (remember(cargoLock) !== null) refreshCargoLock(workspace, env);
+    if (operation !== 'check') console.log('NSHM 工作区已同步，当前模块：' + (selected.map(p => p.name).join(', ') || '无'));
   });
 }
