@@ -14,7 +14,7 @@ NSH 知识、受管模板及运行入口统一使用正式版 0.10.1，CLI 校�
 
 ## 升级回归
 
-上游升级回归在 [Harness 源码仓](https://github.com/BFTools3666/bifang-harness) 执行。提交前用 `BIFANG_TEST_PACKS_DIR=.. node test/nsh-regression.test.mjs --full` 检查本地配套源码。推送后用 `node test/nsh-remote.mjs --output <新目录>` 从远端主线和空能力包缓存重新建项。原生日志、运行器锁文件和完整依赖图都要通过，故意引入的未使用依赖必须能触发诊断。回归样例只用于隔离测试。
+Harness、NSH 或 Rust Skills 的相关改动推送到 `main` 后，GitHub Actions 自动触发 [NSH 从零回归](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。CI 用 `node test/nsh-remote.mjs` 从远端主线和空能力包缓存重新建项。到推送仓库的 Actions 页面核对 `push`、提交 SHA 和测试结果。失败时查看 `verification/results.json` 和原始日志。原生日志、运行器锁文件和完整依赖图都要通过，故意引入的未使用依赖必须能触发诊断。回归样例只用于隔离测试。
 
 本仓单测用 `node --test test/*.test.mjs .agents/skills/desktop-add-nsh-adapter/scripts/*.test.mjs`。`test/` 下的运行器检查与签名样例由上游回归使用，下游工程不安装这些测试资源。
 
