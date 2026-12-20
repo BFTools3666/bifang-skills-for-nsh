@@ -14,7 +14,9 @@ NSH 知识、受管模板及运行入口统一使用正式版 0.10.1，CLI 校�
 
 ## 升级回归
 
-Harness、NSH 或 Rust Skills 的相关改动推送到 `main` 后，GitHub Actions 自动触发 [NSH 从零回归](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。CI 按 Harness 和所有已登记能力包的远端提交识别快照。同一快照只执行一次全量回归，用 `node test/nsh-remote.mjs` 从空能力包缓存重新建项。其余仓库等待执行仓库通过并核对报告。空白 CI 运行器只降低普通依赖的开发构建优化级别和调试信息量，保留 NSH 按包指定的设置。项目清单和发布配置保持不变。若出现 macOS 链接器的 `__eh_frame section too large` 警告，检查 CI 的依赖优化级别，保留原始警告。到推送仓库的 Actions 页面核对 `push`、提交 SHA 和快照，按摘要链接查看全量任务的 `verification/results.json` 和原始日志。原生日志、运行器锁文件和完整依赖图都要通过，故意引入的未使用依赖必须能触发诊断。回归样例只用于隔离测试。
+Harness、NSH 或 Rust Skills 的相关改动推送到 `main` 后，GitHub Actions 自动触发 [NSH 从零回归](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。CI 按 Harness 和所有已登记能力包的远端提交识别快照。同一快照只执行一次全量回归，用 `node test/nsh-remote.mjs` 从空能力包缓存重新建项。复用仓库登记待核对的提交后立即释放 Linux 运行器。推送任务登记成功后，查看提交上的 `NSH / verified snapshot` 状态。定时任务每次只查询一轮，核对执行仓库、快照、运行次数和报告后写回成功或失败，全部处理完后自动停用。
+
+空白 CI 运行器只降低普通依赖的开发构建优化级别和调试信息量，保留 NSH 按包指定的设置。项目清单和发布配置保持不变。若出现 macOS 链接器的 `__eh_frame section too large` 警告，检查 CI 的依赖优化级别，保留原始警告。到推送仓库的 Actions 页面核对 `push`、提交 SHA 和快照，按摘要链接查看全量任务的 `verification/results.json` 和原始日志。原生日志、运行器锁文件和完整依赖图都要通过，故意引入的未使用依赖必须能触发诊断。回归样例只用于隔离测试。
 
 本仓单测用 `node --test test/*.test.mjs .agents/skills/desktop-add-nsh-adapter/scripts/*.test.mjs`。`test/` 下的运行器检查与签名样例由上游回归使用，下游工程不安装这些测试资源。
 
