@@ -5,7 +5,7 @@
   },
   {
     "file": "references/runtime-and-capabilities.md",
-    "triggers": ["NSH 0.10", "NSH 0.10.1", "升级 NSH", "升级NSH", "NSH 升级", "NSH升级", "NSH 框架升级", "NSH框架升级", "NSH 运行时升级", "NSH 从零验证", "NSH 本地回归", "NSH 提交前检查", "NSH 回归耗时", "NSH 从零回归", "NSH从零验证", "NSH CLI 回归", "NSH 回归", "补丁包未选用", "补丁警告", "patch was not used", "was not used in the crate graph", "NSH crates.io", "NSH运行时升级", "nsh upgrade", "TestStep::PressButton", "linkedSignal", "异步 computed"]
+    "triggers": ["NSH 0.10", "NSH 0.10.1", "升级 NSH", "升级NSH", "NSH 升级", "NSH升级", "NSH 框架升级", "NSH框架升级", "NSH 运行时升级", "NSH 从零验证", "NSH 本地回归", "NSH 提交前检查", "NSH 回归耗时", "NSH 文档提交", "NSH 从零回归", "NSH从零验证", "NSH CLI 回归", "NSH 回归", "补丁包未选用", "补丁警告", "patch was not used", "was not used in the crate graph", "NSH crates.io", "NSH运行时升级", "nsh upgrade", "TestStep::PressButton", "linkedSignal", "异步 computed"]
   },
   {
     "file": "references/nsh-gui.md",
