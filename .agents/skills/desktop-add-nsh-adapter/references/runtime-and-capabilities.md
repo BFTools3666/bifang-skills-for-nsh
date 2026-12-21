@@ -10,9 +10,9 @@ Harness 的模板和运行入口统一使用官方 NSH 0.10.1。根工作区声�
 
 在成员目录运行 `npm run nsh:check -- -v`，再用官方 `nsh check <应用目录> -v` 和所选目标测试复核原始日志。对项目根和实际生成的 `.nsh/rust-describe`、`.nsh/rust` 分别运行 `cargo metadata --locked --format-version 1` 与 `cargo tree --locked -d`。确认每张依赖图只有一个来自 crates.io 的 `nsh-core`，锁文件没有未选用的 NSH `[[patch.unused]]`。若仍有警告，核对根清单、Cargo 配置中的来源覆盖和生成器的输入。保留完整日志，不改写生成文件、不屏蔽诊断、不为消除警告添加依赖。
 
-Harness、NSH 或 Rust Skills 的相关改动推送到 `main` 后，GitHub Actions 自动触发 [NSH 从零回归](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。CI 按 Harness 和所有已登记能力包的远端提交识别快照。同一快照只执行一次全量回归，用 `node test/nsh-remote.mjs` 从空能力包缓存重新建项。复用仓库登记待核对的提交后立即释放 Linux 运行器。推送任务登记成功后，查看提交上的 `NSH / verified snapshot` 状态。定时任务每次只查询一轮，核对执行仓库、快照、运行次数和报告后写回成功或失败，全部处理完后自动停用。
+在 [Harness 源码仓](https://github.com/BFTools3666/bifang-harness) 根目录运行 `node test/nsh-remote.mjs`，即可在本机从最新远端主线和空能力包缓存创建测试项目。需要保留报告时，追加 `--output <新目录>`，查看其中的 `verification/results.json` 和 `verification/logs/`。
 
-空白 CI 运行器只降低普通依赖的开发构建优化级别和调试信息量，保留 NSH 按包指定的设置。项目清单和发布配置保持不变。若出现 macOS 链接器的 `__eh_frame section too large` 警告，检查 CI 的依赖优化级别，保留原始警告。到推送仓库的 Actions 页面核对 `push`、提交 SHA 和快照，按摘要链接查看全量任务的 `verification/results.json` 和原始日志。原生日志、运行器锁文件和完整依赖图都要通过，故意引入的未使用依赖必须能触发诊断。回归样例只用于隔离测试。
+验证尚未推送的改动时，将配套能力包与 Harness 放在同一父目录，运行 `BIFANG_TEST_PACKS_DIR=.. node test/nsh-regression.test.mjs --full`。保留原始警告，检查运行器锁文件和依赖图。只有故意引入未使用依赖的对照用例应触发该警告。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
 
 开发和设计使用官方 `nsh` 和 `nsh-design-guides`。可用 `npx skills add longbridge/nsh@v0.10.1 --skill nsh --skill nsh-design-guides` 取得固定版。 [官方开发 Skill](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh/SKILL.md) · [官方设计指南](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh-design-guides/SKILL.md)
 
