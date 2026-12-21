@@ -14,9 +14,9 @@ NSH 知识、受管模板及运行入口统一使用正式版 0.10.1，CLI 校�
 
 ## 升级回归
 
-维护 Harness、NSH 或 Rust 源码时，Harness 在 `branch sync` 或本地能力包校验成功后自动安装 `pre-commit`。跨仓修改先分别暂存，再依次提交。涉及 NSH 时，三个暂存区只改文档、知识索引或 Skill 说明，提交前仅验证检索和加载。模板、脚本、依赖或执行配置有改动时，自动从零创建项目并检查依赖图和原始警告。相同快照可跨仓复用通过记录，轻量结果不能代替全量回归。任一检查失败都会阻止提交。
+维护 Harness、NSH 或 Rust 源码时，Harness 在 `branch sync` 或本地能力包校验成功后自动安装 `pre-commit`。跨仓修改先分别暂存，再依次提交。只改 NSH 文档、知识索引或 Skill 说明时，提交前合并三个暂存区的影响范围，仅对受影响的检索词、角色及关联 Skill 验证检索和加载。任一文件无法确定范围时，自动回退到完整检索和加载。模板、脚本、依赖或执行配置有改动时，自动从零创建项目并检查依赖图和原始警告。相同快照可跨仓复用通过记录，轻量结果不能代替全量回归。任一检查失败都会阻止提交。
 
-报告保存在 Harness 源码仓的 `.git/bifang-nsh-check/verification/results.json`，其中 `mode` 为 `knowledge` 表示只做检索和加载，为 `full` 表示全量回归。用 `timingsMs.total` 查看耗时。全量回归还可用 `commands[].durationMs` 定位慢命令，并在同级 `logs/` 查看原始日志。计时单位为毫秒。空模块、共享依赖和配套测试并行执行，各项耗时会重叠。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
+报告保存在 Harness 源码仓的 `.git/bifang-nsh-check/verification/results.json`，其中 `mode` 为 `knowledge` 表示只做检索和加载，为 `full` 表示全量回归。文档检查的 `scope` 为 `affected` 时，可在 `roles` 和 `skills` 查看关联项，为 `all` 时可从 `fallback` 查看回退原因。用 `timingsMs.total` 查看耗时。全量回归还可用 `commands[].durationMs` 定位慢命令，并在同级 `logs/` 查看原始日志。计时单位为毫秒。空模块、共享依赖和配套测试并行执行，各项耗时会重叠。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
 
 本仓单测用 `node --test test/*.test.mjs .agents/skills/desktop-add-nsh-adapter/scripts/*.test.mjs`。`test/` 下的运行器检查与签名样例由上游回归使用，下游工程不安装这些测试资源。
 
