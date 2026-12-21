@@ -10,9 +10,9 @@ Harness 的模板和运行入口统一使用官方 NSH 0.10.1。根工作区声�
 
 在成员目录运行 `npm run nsh:check -- -v`，再用官方 `nsh check <应用目录> -v` 和所选目标测试复核原始日志。对项目根和实际生成的 `.nsh/rust-describe`、`.nsh/rust` 分别运行 `cargo metadata --locked --format-version 1` 与 `cargo tree --locked -d`。确认每张依赖图只有一个来自 crates.io 的 `nsh-core`，锁文件没有未选用的 NSH `[[patch.unused]]`。若仍有警告，核对根清单、Cargo 配置中的来源覆盖和生成器的输入。保留完整日志，不改写生成文件、不屏蔽诊断、不为消除警告添加依赖。
 
-在 [Harness 源码仓](https://github.com/BFTools3666/bifang-harness) 根目录运行 `node test/nsh-remote.mjs`，即可在本机从最新远端主线和空能力包缓存创建测试项目。需要保留报告时，追加 `--output <新目录>`，查看其中的 `verification/results.json` 和 `verification/logs/`。
+维护 Harness、NSH 或 Rust 源码时，Harness 在 `branch sync` 或本地能力包校验成功后自动安装 `pre-commit`。涉及 NSH 的提交会按暂存区内容从空缓存创建项目，检查依赖图和原始警告。跨仓修改先分别暂存，再依次提交。相同源码和工具版本复用通过记录，失败会阻止提交。
 
-验证尚未推送的改动时，将配套能力包与 Harness 放在同一父目录，运行 `BIFANG_TEST_PACKS_DIR=.. node test/nsh-regression.test.mjs --full`。保留原始警告，检查运行器锁文件和依赖图。只有故意引入未使用依赖的对照用例应触发该警告。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
+报告保存在 Harness 源码仓的 `.git/bifang-nsh-check/verification/results.json`，原始日志在同级 `logs/`。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
 
 开发和设计使用官方 `nsh` 和 `nsh-design-guides`。可用 `npx skills add longbridge/nsh@v0.10.1 --skill nsh --skill nsh-design-guides` 取得固定版。 [官方开发 Skill](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh/SKILL.md) · [官方设计指南](https://github.com/longbridge/nsh/blob/v0.10.1/skills/nsh-design-guides/SKILL.md)
 

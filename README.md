@@ -14,9 +14,9 @@ NSH 知识、受管模板及运行入口统一使用正式版 0.10.1，CLI 校�
 
 ## 升级回归
 
-在 [Harness 源码仓](https://github.com/BFTools3666/bifang-harness) 根目录运行 `node test/nsh-remote.mjs`，即可在本机从最新远端主线和空能力包缓存创建测试项目。需要保留报告时，追加 `--output <新目录>`，查看其中的 `verification/results.json` 和 `verification/logs/`。
+维护 Harness、NSH 或 Rust 源码时，Harness 在 `branch sync` 或本地能力包校验成功后自动安装 `pre-commit`。涉及 NSH 的提交会按暂存区内容从空缓存创建项目，检查依赖图和原始警告。跨仓修改先分别暂存，再依次提交。相同源码和工具版本复用通过记录，失败会阻止提交。
 
-验证尚未推送的改动时，将配套能力包与 Harness 放在同一父目录，运行 `BIFANG_TEST_PACKS_DIR=.. node test/nsh-regression.test.mjs --full`。保留原始警告，检查运行器锁文件和依赖图。只有故意引入未使用依赖的对照用例应触发该警告。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
+报告保存在 Harness 源码仓的 `.git/bifang-nsh-check/verification/results.json`，原始日志在同级 `logs/`。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
 
 本仓单测用 `node --test test/*.test.mjs .agents/skills/desktop-add-nsh-adapter/scripts/*.test.mjs`。`test/` 下的运行器检查与签名样例由上游回归使用，下游工程不安装这些测试资源。
 
