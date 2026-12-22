@@ -29,7 +29,6 @@ export function isNshRuntimeDependency({ name, rename, source }) {
 const NSH_CLI_VERSION = `nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`;
 const NSH_RUNTIME_ERROR = `Harness NSH 仅支持官方 v${NSH_STABLE_VERSION}。请使用 crates.io 精确版本 ${NSH_CARGO_VERSION} 和 ${NSH_CLI_VERSION}，检查依赖来源与补丁覆盖。`;
 export const NSH_TARGETS = Object.freeze(['desktop', 'mobile', 'web', 'tui']);
-export const NSH_PLATFORMS = Object.freeze(['windows', 'macos', 'linux', 'android', 'ios', 'web']);
 const desktopPlatforms = Object.freeze(['windows', 'macos', 'linux']);
 export const NSH_HOST_DESKTOP_PLATFORMS = Object.freeze({ win32: 'windows', darwin: 'macos', linux: 'linux' });
 export const NSH_TARGET_PLATFORMS = Object.freeze({
