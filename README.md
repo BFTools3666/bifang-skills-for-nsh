@@ -20,7 +20,7 @@ NSH 知识、受管模板及运行入口统一使用正式版 0.10.1，CLI 校�
 
 报告保存在 Harness 源码仓的 `.git/bifang-nsh-check/verification/results.json`，其中 `mode` 为 `knowledge` 表示只做检索和加载，为 `full` 表示全量回归。文档检查的 `scope` 为 `affected` 时，可在 `roles` 和 `skills` 查看关联项，为 `all` 时可从 `fallback` 查看回退原因。`timingsMs.total` 记录回归运行器耗时。衡量实际提交耗时时，从启动 `git commit` 计到命令结束。全量回归还可用 `commands[].durationMs` 定位慢命令，并在同级 `logs/` 查看原始日志。计时单位为毫秒。空模块、共享依赖和配套测试并行执行，各项耗时会重叠。详见[NSH 从零验证](https://github.com/BFTools3666/bifang-harness/blob/main/GUIDE.md#nsh-从零验证)。
 
-本仓单测用 `node --test test/*.test.mjs .agents/skills/desktop-add-nsh-adapter/scripts/*.test.mjs`。`test/` 下的运行器检查与签名样例由上游回归使用，下游工程不安装这些测试资源。
+本仓单测用 `node --test test/*.test.mjs .agents/skills/desktop-add-nsh-adapter/scripts/*.test.mjs`。`test/` 下的运行器检查、签名样例、[空模块用例](test/blank-module.mjs)和[检索对照](test/guide-cases.mjs)由上游回归使用，下游工程不安装这些测试资源。新增或调整检索词时，在同一提交更新检索对照。
 
 ## 在 Harness 中使用
 
