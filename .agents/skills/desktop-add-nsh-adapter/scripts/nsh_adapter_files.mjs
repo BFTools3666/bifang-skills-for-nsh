@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { renderNshSponsor } from './nsh_support_pages.mjs';
-import { NSH_CARGO_VERSION, NSH_TARGETS, validateNshPlatforms } from './nsh_runtime_policy.mjs';
+import { NSH_CARGO_VERSION, NSH_TARGETS, nshScheme, validateNshPlatforms } from './nsh_runtime_policy.mjs';
 import { validNshIdentity } from './nsh_identity.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -140,7 +140,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
 
   let desktopTest = '';
   if (desktop) {
-    const scheme = 'app-' + id.replaceAll('_', '-');
+    const scheme = nshScheme(id);
     files.set(member + '/desktop.tsx', fill(readAsset('desktop.tsx'), {
       '__DESKTOP_OPTIONAL_IMPORTS__': [
         ...(tray ? ['import { Tray } from "nsh/desktop";', 'import trayIcon from ' + '"./assets/tray.svg";'] : []),
@@ -312,7 +312,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     ...(desktop ? { window: { title: nameZh, defaultSize: { width: 1024, height: 700 }, ...(tray ? { closeOnPress: false } : {}) } } : {}),
     ...(desktop ? { application: { quitMode: tray ? 'explicit' : 'lastWindowClosed' } } : {}),
     ...(desktop && profile.single_instance === 'enabled' ? { singleInstance: true } : {}),
-    ...(deepLink ? { schemes: ['app-' + id.replaceAll('_', '-')] } : {}),
+    ...(deepLink ? { schemes: [nshScheme(id)] } : {}),
     capabilities: {
       ...(backendHttpGrants.length ? { network: { http: backendHttpGrants } } : {}),
       ...(mobile ? { statusBar: true } : {}),
@@ -334,10 +334,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
 }
 
 /** Use the exact registry release so the CLI generates its registry-based runner. */
-export function nshDependencies(input) {
-  normalizeNshOptions(input);
-  return `nsh-core = { version = "${NSH_CARGO_VERSION}" }`;
-}
+export const nshDependencies = `nsh-core = { version = "${NSH_CARGO_VERSION}" }`;
 
 /** Root scripts call only helpers retained by the selected downstream. */
 export function nshPackageScripts(id, targets = ['desktop'], platforms = ['macos'],

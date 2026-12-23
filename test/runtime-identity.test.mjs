@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {
@@ -66,8 +67,26 @@ test('workspace and config patches cannot silently replace registry runtime pack
     '[patch.crates-io]\nnsh-core = { path = "../local" }',
     '[patch.crates-io.probe]\npackage = "nsh-base"\npath = "local"',
     '[patch."https://github.com/rust-lang/crates.io-index"]\nprobe = { package = "nsh-engine", path = "local" }',
-    '[replace]\n"nsh-core:0.10.1" = { path = "local" }',
+    `[replace]\n"nsh-core:${NSH_STABLE_VERSION}" = { path = "local" }`,
     '[patch]\ncrates-io = { nsh-updater = { path = "local" } }',
   ]) assert.throws(() => assertNshWorkspacePin(manifest + patch), /仅支持官方/u);
   assert.doesNotThrow(() => assertNshWorkspacePin(manifest + '[patch.crates-io]\nordinary = { path = "ordinary" }'));
+});
+
+test('guides pin upstream links to the supported release', () => {
+  const pack = path.resolve(import.meta.dirname, '..');
+  const files = fs.readdirSync(path.join(pack, '.agents'), { recursive: true })
+    .filter(file => file.endsWith('.md')).map(file => path.join(pack, '.agents', file));
+  let links = 0;
+  for (const file of [path.join(pack, 'README.md'), ...files]) {
+    const text = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(text, /https:\/\/nsh\.dev\/docs\//u, file);
+    for (const [link, version] of text.matchAll(/longbridge\/nsh(?:\/(?:blob|releases\/tag)\/|@)v?([\w.-]+)/gu)) {
+      assert.equal(version, NSH_STABLE_VERSION, file + ' ' + link);
+      links++;
+    }
+  }
+  assert.ok(links > 0);
+  const runtime = files.find(file => path.basename(file) === 'runtime-and-capabilities.md');
+  assert.ok(fs.readFileSync(runtime, 'utf8').includes(`nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`));
 });

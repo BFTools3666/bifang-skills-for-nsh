@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-export const NSH_STABLE_VERSION = '0.10.1';
-export const NSH_STABLE_REVISION = 'b799cb02bf7b01ffec81b2d2df6b42fee56f9b74';
+export const NSH_STABLE_VERSION = '0.11.0';
+export const NSH_STABLE_REVISION = '02c8f4fbae450c705340178e1ce34e49a44961c8';
 export const NSH_OFFICIAL_GIT = 'https://github.com/longbridge/nsh.git';
 export const NSH_CARGO_VERSION = '=' + NSH_STABLE_VERSION;
 const NSH_REGISTRY = 'registry+https://github.com/rust-lang/crates.io-index';
@@ -28,6 +28,20 @@ export function isNshRuntimeDependency({ name, rename, source }) {
 
 const NSH_CLI_VERSION = `nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`;
 const NSH_RUNTIME_ERROR = `Harness NSH 仅支持官方 v${NSH_STABLE_VERSION}。请使用 crates.io 精确版本 ${NSH_CARGO_VERSION} 和 ${NSH_CLI_VERSION}，检查依赖来源与补丁覆盖。`;
+/** 恢复深链接使用的固定 URL Scheme。 */
+export const nshScheme = projectId => 'app-' + projectId.replaceAll('_', '-');
+
+/** 从 nsh.json 和页面文件判断已启用的桌面附加能力，接入扫描与工程检查共用。 */
+export function nshDesktopOptions(config, projectId, hasPage) {
+  return [
+    ['nsh.single-instance', config?.singleInstance === true],
+    ['nsh.deep-link', Boolean(projectId) && Array.isArray(config?.schemes) && config.schemes.includes(nshScheme(projectId))],
+    ['nsh.tray', config?.application?.quitMode === 'explicit'],
+    ['nsh.about', hasPage('about.tsx')],
+    ['nsh.sponsor', hasPage('sponsor.tsx')],
+  ];
+}
+
 export const NSH_TARGETS = Object.freeze(['desktop', 'mobile', 'web', 'tui']);
 const desktopPlatforms = Object.freeze(['windows', 'macos', 'linux']);
 export const NSH_HOST_DESKTOP_PLATFORMS = Object.freeze({ win32: 'windows', darwin: 'macos', linux: 'linux' });
@@ -39,7 +53,7 @@ export const NSH_TARGET_PLATFORMS = Object.freeze({
 });
 
 /** 目标类别必须唯一且来自正式目标集合。 */
-export function validateNshTargets(targets) {
+function validateNshTargets(targets) {
   if (!Array.isArray(targets) || !targets.length) throw new Error('NSH target selection missing');
   if (new Set(targets).size !== targets.length || targets.some(target => !NSH_TARGETS.includes(target))) throw new Error('invalid NSH targets');
 }

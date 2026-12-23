@@ -3,7 +3,7 @@ import path from 'node:path';
 import { addNshAdapter } from './add_nsh_adapter.mjs';
 import { validNshIdentity } from './nsh_identity.mjs';
 import { optionsFromPlan } from './nsh_selection.mjs';
-import { NSH_TARGETS, assertNshCargoRuntime, readNshCargoMetadata, readNshMixedConfig } from './nsh_runtime_policy.mjs';
+import { NSH_TARGETS, assertNshCargoRuntime, nshDesktopOptions, readNshCargoMetadata, readNshMixedConfig } from './nsh_runtime_policy.mjs';
 
 const managedRuntime = '.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime';
 const stages = ['dev', 'test', 'beta', 'release'];
@@ -125,13 +125,7 @@ export async function check({ root, plan, skillResource }) {
   const directory = path.dirname(member.manifest_path);
   const config = readNshMixedConfig(directory);
   const desktop = selected.includes('desktop');
-  const mapped = [
-    ['nsh.single-instance', config.singleInstance === true],
-    ['nsh.deep-link', (config.schemes ?? []).includes('app-' + facts['project-id'].replaceAll('_', '-'))],
-    ['nsh.tray', config.application?.quitMode === 'explicit'],
-    ['nsh.about', fs.existsSync(path.join(directory, 'about.tsx'))],
-    ['nsh.sponsor', fs.existsSync(path.join(directory, 'sponsor.tsx'))],
-  ];
+  const mapped = nshDesktopOptions(config, facts['project-id'], page => fs.existsSync(path.join(directory, page)));
   for (const [option, configured] of mapped) {
     if (configured !== active.has(option)) throw new Error('选择与现有 NSH 设置不同：' + option);
   }
