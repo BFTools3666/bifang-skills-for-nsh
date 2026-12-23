@@ -10,7 +10,7 @@ import { isNshRuntimeDependency, readNshWorkspaceDependencies } from './nsh_runt
 import { optionsFromPlan } from './nsh_selection.mjs';
 
 /** 拒绝目标及父级符号链接，避免写入范围逃逸。 */
-export function assertNshPath(file) {
+function assertNshPath(file) {
   for (let current = path.resolve(file); ; current = path.dirname(current)) {
     try { if (fs.lstatSync(current).isSymbolicLink()) throw new Error('symbolic link path is not allowed'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     if (path.dirname(current) === current) break;
@@ -96,12 +96,10 @@ export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedL
       metadata.packages.some(pkg => pkg.dependencies.some(isNshRuntimeDependency))) {
     throw new Error('existing NSH dependency conflict');
   }
-  const newDependencies = nshDependencies(options);
   if ((cargo.match(/^members\s*=\s*\[[^\n]*\]/gmu) ?? []).length !== 1 || (cargo.match(/^interfaces\s*=\s*\[[^\n]*\]/gmu) ?? []).length !== 1) throw new Error('requires single-line members and interfaces arrays');
   cargo = cargo.replace(/^members\s*=\s*\[[^\n]*\]/mu,`members = ${JSON.stringify([...metadata.workspace_members.map(member=>metadata.packages.find(pkg=>pkg.id===member)).map(pkg=>path.relative(root,path.dirname(pkg.manifest_path)).split(path.sep).join('/')),`${options.projectId}_nsh`])}`);
   cargo = cargo.replace(/^interfaces\s*=\s*\[[^\n]*\]/mu,`interfaces = ["nsh"]\nnsh-targets = ${JSON.stringify(options.nshTargets)}`);
-  if (!new RegExp(`^${options.projectId}_core\\s*=`, 'mu').test(cargo)) cargo = cargo.replace('[workspace.dependencies]',`[workspace.dependencies]\n${options.projectId}_core = { path = "${options.projectId}_core" }`);
-  cargo = cargo.includes('[workspace.dependencies]') ? cargo.replace('[workspace.dependencies]',`[workspace.dependencies]\n${newDependencies}`) : `${cargo}\n[workspace.dependencies]\n${newDependencies}\n`;
+  cargo = cargo.includes('[workspace.dependencies]') ? cargo.replace('[workspace.dependencies]',`[workspace.dependencies]\n${nshDependencies}`) : `${cargo}\n[workspace.dependencies]\n${nshDependencies}\n`;
   if (!new RegExp(`^${options.projectId}_core\\s*=`, 'mu').test(cargo)) cargo = cargo.replace('[workspace.dependencies]',`[workspace.dependencies]\n${options.projectId}_core = { path = "${options.projectId}_core" }`);
   const mirrors = facts['version-mirrors'] ?? [];
   if(!Array.isArray(mirrors) || mirrors.some(value=>typeof value!=='string') || new Set(mirrors).size!==mirrors.length) throw new Error('invalid version mirrors');

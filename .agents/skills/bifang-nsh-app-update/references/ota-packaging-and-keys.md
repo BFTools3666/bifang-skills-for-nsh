@@ -1,6 +1,6 @@
 # NSH OTA 打包与密钥管理
 
-按 Harness 的通用规则，从本轮项目的源码版本、运行配置、目标整包、制品记录及经授权的密钥来源解析输入。构建、签发、验签及交接统一使用配置字段、制品标识和密钥引用。禁止指定任何本机文件。当前受管模板使用 NSH 0.10.1，签发 CLI 与项目的运行时保持一致。 [Harness 应用更新与整包升级](https://github.com/BFTools3666/bifang-harness/blob/main/WORKFLOWS.md#应用更新与整包升级)
+按 Harness 的通用规则，从本轮项目的源码版本、运行配置、目标整包、制品记录及经授权的密钥来源解析输入。构建、签发、验签及交接统一使用配置字段、制品标识和密钥引用。禁止指定任何本机文件。当前受管模板使用 NSH 0.11.0，签发 CLI 与项目的运行时保持一致。 [Harness 应用更新与整包升级](https://github.com/BFTools3666/bifang-harness/blob/main/WORKFLOWS.md#应用更新与整包升级)
 
 ## 打包和分发
 
@@ -9,13 +9,21 @@
 3. **验包和清单。** 对最终交付的包执行 `nsh verify`，用 `--root` 按目标整包、渠道及其内置信任根分别验证，并应用适用的吊销数据。仅检查包自身签名时，证据标明核验范围。使用 `nsh update-manifest` 的 `--package` 或项目等效入口，把同一包绑定到清单，核对来源、应用 ID、版本、构建号、最低运行时、大小及 SHA-256。按客户端实际清单策略签发并验证清单签名。若流程包含重新签名，重新计算摘要并复核最终制品。
 4. **交付和生效。** 把构建、授权发布和设备激活分别记录。沿用本次获授权的渠道和分发范围，先确认包和适用说明可从实际分发源读取，再让匹配的清单和签名生效。用安装后的客户端查询、下载并验签，完整退出后冷启动，再核对实际运行版本和构建号。覆盖不兼容运行时、重复或过旧构建、不可信签发及内容篡改。
 
+### 压缩、增量下载与吊销
+
+NSH 0.11 可用 zstd 压缩 `.nshpkg`。清单的大小和 `sha256` 校验实际下载文件。按包吊销时使用 `nsh verify` 输出的包标识，它基于解压后的包内容计算，压缩包的文件摘要不能代替这个标识。[签名覆盖范围](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/signed-packages.md#what-a-package-holds)
+
+生成清单时，`nsh update-manifest --package <新包> --previous-package <旧包>` 可重复传入同一应用、构建号更低的旧包。补丁收益不足或包解压后过大时可能只生成整包条目。分发时同时保留完整 `.nshpkg`。
+
+逐项核对 `package.deltas`。`base` 和 `result` 分别对应 `nsh verify` 输出的旧包和新包标识，`sha256` 和 `size` 对应实际下载的 `.nshpatch`。验证基线匹配时重建并验签，基线缺失或补丁不可用时回退到完整包。桌面原生整包归档的差分参数是 `--previous`。[OTA 增量下载](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/ota-updates.md#smaller-downloads) · [原生整包差分](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/app-updates.md#smaller-downloads)
+
 ## 复核宿主能力
 
 `nsh publish` 从各分块的导入和 `nsh.lock` 推导 `requires`（Rust nshm 名称、最低兼容版本和可选标记）与 `parts`（如 `plot`、`extra-camera`）。核对签名包头和 `nsh update-manifest --package` 输出，分发服务须保留这些字段。仅动态导入的可选模块允许缺失，已链接不兼容版本仍会拒绝。计算出的模块名、整包命名空间导入和应用自有 Rust 接口需另查实际依赖与兼容性，逐条处理发布警告。
 
-验证时分别覆盖缺少必需模块、可选模块缺失时的回退、版本不兼容和缺少运行时组件。运行时版本满足最低要求仍可能拒绝更新。扩展包同时核对 `extensions.roots`、宿主 ID 和 API 版本，保持扩展自己的试运行及回滚记录。[清单与宿主选择](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/ota-updates.md#a-service-that-chooses-the-package)
+验证时分别覆盖缺少必需模块、可选模块缺失时的回退、版本不兼容和缺少运行时组件。运行时版本满足最低要求仍可能拒绝更新。扩展包同时核对 `extensions.roots`、宿主 ID 和 API 版本，保持扩展自己的试运行及回滚记录。[清单与宿主选择](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/ota-updates.md#a-service-that-chooses-the-package)
 
-失败撤回时核对分发状态和已经接受该构建设备的回滚保护。需要修复时，用已验证的源码生成更高构建号的修复包，再按同一信任链和真实宿主验收。 [NSH 官方 OTA 指南](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/ota-updates.md)
+失败撤回时核对分发状态和已经接受该构建设备的回滚保护。需要修复时，用已验证的源码生成更高构建号的修复包，再按同一信任链和真实宿主验收。 [NSH 官方 OTA 指南](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/ota-updates.md)
 
 ## 密钥用途与保管
 
@@ -32,6 +40,6 @@
 
 - **发行密钥轮换。** 可由原有可信根为新发行公钥签发覆盖相应应用和签发期的证书，在代表性宿主上验签和激活，再按项目规则退役旧密钥。
 - **信任锚轮换。** 分别规划 OTA 根与清单公钥的轮换。先用整包交付并核实新的信任锚，验证新签发的清单和包可激活，再按项目计划切换签发身份并退役原密钥。
-- **吊销。** 按选定协议，以发行密钥 ID 或包摘要吊销。支持根签名吊销列表的项目可用 `nsh revoke`，延续现有条目并递增序号，再验证代表性客户端已拉取并应用新列表。从分发源撤回制品、客户端拒绝被吊销制品及修复包交付分别验收。
+- **吊销。** 按选定协议，以发行密钥 ID 或 `nsh verify` 输出的包标识吊销。支持根签名吊销列表的项目可用 `nsh revoke`，延续现有条目并递增序号，再验证代表性客户端已拉取并应用新列表。从分发源撤回制品、客户端拒绝被吊销制品及修复包交付分别验收。
 
-[NSH 官方签名包指南](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/signed-packages.md) · [NSH CLI](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/cli.md#nsh-publish)
+[NSH 官方签名包指南](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/signed-packages.md) · [NSH CLI](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/cli.md#nsh-publish)

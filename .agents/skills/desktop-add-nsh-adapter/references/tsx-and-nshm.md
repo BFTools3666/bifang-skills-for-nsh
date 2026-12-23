@@ -13,9 +13,9 @@
 
 ## 模块接入
 
-- **先选交付方式。** TSX NSHM 随代码打包。Rust NSHM 由宿主编译链接。运行时签名扩展 `nsh/extensions` 另有激活协议，不能引入新的原生代码。只有使用现有宿主能力的 TSX 和资源改动才可走应用 OTA。[官方 NSHM 指南](https://nsh.dev/docs/nshm/)
+- **先选交付方式。** TSX NSHM 随代码打包。Rust NSHM 由宿主编译链接。运行时签名扩展 `nsh/extensions` 另有激活协议，不能引入新的原生代码。只有使用现有宿主能力的 TSX 和资源改动才可走应用 OTA。[官方 NSHM 指南](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/nshm.md)
 - **自动接入。** 在 NSH 成员目录运行 `npm run nsh:add -- --path ext/<模块名> --init` 新建本地 Rust NSHM。接入现有模块时省略 `--init`。受管入口调用官方 `nsh add`，将模块登记到根 `members`。空模块只依赖 `nsh-core`。NSH 根据 `nsh.json` 和 `nsh.lock` 单独链接模块。仅在应用 Rust 代码直接使用模块时给 `nsh:add` 加 `--host-dependency`。出现 Rust 消费者时，工具自动登记根 `[workspace.dependencies]` 和相应的 `workspace = true` 引用。无需手改 Cargo 清单。
-- **控制依赖。** 路径相对于含 `nsh.json` 的 Mixed 应用目录，使用 `ext/` 的直接子目录。模块实现确实要调用项目 Core 时，执行 `npm run nsh:update -- <包名> --dependency <项目ID>_core`。测试专用依赖用 `--dev-dependency <crate>`。新建时也可在 `--init` 后指定这些依赖，按需重复传入。可选已登记的工作区依赖、已接入的本地模块或当前发行版中的官方运行时包。官方包沿用 `nsh-core` 的 crates.io 精确版本 `=0.10.1`。
+- **控制依赖。** 路径相对于含 `nsh.json` 的 Mixed 应用目录，使用 `ext/` 的直接子目录。模块实现确实要调用项目 Core 时，执行 `npm run nsh:update -- <包名> --dependency <项目ID>_core`。测试专用依赖用 `--dev-dependency <crate>`。新建时也可在 `--init` 后指定这些依赖，按需重复传入。可选已登记的工作区依赖、已接入的本地模块或当前发行版中的官方运行时包。官方包沿用根清单中 `nsh-core` 的精确版本。独立发布 Rust NSHM 时，在模块目录用 `nsh compat record` 生成随 crate 提交的 `nsh-api/`，用 `nsh compat check` 对照同一兼容版本线的已发布 API。[模块兼容性](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/cli.md#nsh-compat-check)
 - **排查未使用依赖。** 用 `npm run nsh:check -- -v` 查看模块与应用的原始诊断，并在根目录运行 `cargo check --workspace`。出现 `cargo::unused_dependencies` 或 `cargo::unused_workspace_dependencies` 时，核对 `members`、实际调用方、锁文件、生成的类型与链接结果。仅由 NSH 链接的模块无需应用 crate 直接依赖，根依赖表只保留有继承者的自动登记项。禁止用占位导入、虚假调用、降低 lint 级别或过滤输出消除警告。
 - **更新模块。** 在成员目录用 `npm run nsh:update -- <包名>` 重新解析本地 Rust NSHM。支持多个包名，省略包名时只更新应用直接接入的本地 Rust 模块。单个模块可追加 `--version x.y.z`。移除普通依赖用 `--remove-dependency <crate>`，移除测试依赖用 `--remove-dev-dependency <crate>`。仅移除标准继承声明，保留自定义选项。核对模块版本、注册名和 `nsh.lock`。
 - **移除模块。** 先清理调用方，再用 `npm run nsh:remove -- <包名>` 解除接入，可列出多个包名。保留 `ext/` 下的源码。重接时运行 `nsh:add` 并省略 `--init`。
@@ -26,9 +26,9 @@
 
 ## TSX 状态与请求
 
-- 组件体只运行一次。在 JSX 绑定或闭包里读取响应式值，避免提前解构出快照。用 `signal` 保存局部状态，`computed` 派生展示值，`resource` 管理异步读取。区分首次加载、空结果、刷新和失败。副作用依附明确的生命周期，通过 `cleanup` 释放。[编码指南](https://nsh.dev/docs/coding-guides/)
+- 组件体只运行一次。在 JSX 绑定或闭包里读取响应式值，避免提前解构出快照。用 `signal` 保存局部状态，`computed` 派生展示值，`resource` 管理异步读取。区分首次加载、空结果、刷新和失败。副作用依附明确的生命周期，通过 `cleanup` 释放。[编码指南](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/coding-guides.md)
 - 按会话代次、查询范围和影响结果的参数隔离缓存。同一范围合并在途读取，切换范围时清理过期数据，迟到的成功和失败都不能写入当前视图。共享订阅由最小公共上层持有，子组件读取同一份状态。退订先使当前代次失效，再取消原生任务，已排队的回调也要核对代次。退订操作应能安全重复执行。分别记录订阅状态和数据源状态。[读取调度与释放](async-consistency.md)
-- 公开读取可在已授予的网络范围内直连，限定超时、响应大小和重定向，不附带私有凭据。需凭据或特权的操作由受信任层校验并执行，TSX 只传操作意图与必要参数。按协议、主机、端口、路径和方法收紧 `capabilities.network.http`。同一路径的不同操作仍由服务端逐项授权。Web 另验实际来源和预检。[网络权限](https://nsh.dev/docs/networking/)
+- 公开读取可在已授予的网络范围内直连，限定超时、响应大小和重定向，不附带私有凭据。需凭据或特权的操作由受信任层校验并执行，TSX 只传操作意图与必要参数。按协议、主机、端口、路径和方法收紧 `capabilities.network.http`。同一路径的不同操作仍由服务端逐项授权。Web 另验实际来源和预检。[网络权限](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/networking.md)
 
 ## 验收
 

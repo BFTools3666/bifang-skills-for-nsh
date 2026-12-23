@@ -89,17 +89,6 @@ nsh-core = { version = "=${NSH_STABLE_VERSION}" }
   assert.equal(signed.prepare, undefined);
   assert.deepEqual(route('android', { source: 'commit' }).prepare,
     { command: 'pnpm', args: ['install', '--frozen-lockfile'] });
-  const stagedRoute = stage => route('android', { source: 'commit', stage });
-  write(root, 'backend.ts', `function currentStage() {
-  const stage = (globalThis as { process?: { env?: Record<string, string> } }).process?.env?.BIFANG_STAGE;
-  if (stage) return stage;
-  return 'dev';
-}`);
-  assert.equal(stagedRoute('dev').command, 'pnpm');
-  assert.throws(() => stagedRoute('test'), /回退到 dev.*再构建 test/u);
-  assert.throws(() => stagedRoute('release'), /回退到 dev.*再构建 release/u);
-  write(root, 'backend.ts', 'function currentStage() { return Scaffold.backendStage(); }');
-  assert.equal(stagedRoute('release').command, 'pnpm');
   fs.rmSync(path.join(workspace, 'workspace.json'));
   assert.throws(() => ship({ root, target, version: '0.1.0', plan: { steps: [] }, workspaceRoot: workspace }),
     /app \/ (macos|windows|linux).*源码 Workspace.*workspace\.json/u);

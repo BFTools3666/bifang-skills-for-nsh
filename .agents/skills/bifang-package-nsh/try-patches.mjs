@@ -15,11 +15,7 @@ export const patchFramework = {
 };
 
 // Trial uses no checkout. Only a package script can request an isolated source copy.
-export function tryPatches(source, revision, patches) {
-  return applySeries(source, revision, patches);
-}
-
-function applySeries(source, revision, patches, output) {
+export function tryPatches(source, revision, patches, output) {
   const cwd = fs.realpathSync(source);
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'nsh-patches-'));
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
@@ -67,7 +63,7 @@ export async function withPatchedNsh(source, build, env = process.env) {
   });
   const output = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'nsh-patched-'));
   try {
-    const tree = applySeries(source, NSH_STABLE_REVISION, inputs, output);
+    const tree = tryPatches(source, NSH_STABLE_REVISION, inputs, output);
     const result = await build(output, evidence.target, tree);
     fs.writeFileSync(receipt, JSON.stringify(evidence), { flag: 'wx' });
     return result;

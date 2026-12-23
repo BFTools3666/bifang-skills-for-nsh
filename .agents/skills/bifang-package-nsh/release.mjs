@@ -57,22 +57,13 @@ function installedChecker(root, member) {
   return installed;
 }
 
-export function ship({ root, target, version, plan, stage, source, workspaceRoot }, { run = spawnSync } = {}) {
+export function ship({ root, target, version, plan, source, workspaceRoot }, { run = spawnSync } = {}) {
   const workspace = findNshWorkspaceMember(root);
   if (workspaceRoot && !workspace) {
     throw new Error(`NSH 打包（${path.basename(root)} / ${target}）的源码 Workspace 缺少有效成员清单 ${path.join(workspaceRoot, 'workspace.json')}`);
   }
   const meta = readNshCargoMetadata(root);
   const member = assertNshCargoRuntime(root, meta);
-  if (stage === 'test' || stage === 'release') {
-    const backend = path.join(path.dirname(member.manifest_path), 'backend.ts');
-    if (fs.lstatSync(backend, { throwIfNoEntry: false })?.isFile()) {
-      const binding = fs.readFileSync(backend, 'utf8');
-      if (binding.includes('}).process?.env?.BIFANG_STAGE') && /\breturn\s+['"]dev['"]\s*;/u.test(binding)) {
-        throw new Error(`现有 NSH backend.ts 依赖 Node 进程环境，缺失阶段时会回退到 dev。请接入使用 BIFANG_STAGE 编译的原生模块后再构建 ${stage}`);
-      }
-    }
-  }
   const selection = meta.metadata['bifang-harness'];
   const extraInputs = selection['workspace-inputs'];
   if (!workspace && extraInputs !== undefined) throw new Error('NSH 的 workspace-inputs 仅适用于 Monorepo 成员');
