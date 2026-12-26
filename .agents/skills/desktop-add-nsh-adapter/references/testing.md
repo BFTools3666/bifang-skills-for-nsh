@@ -1,6 +1,6 @@
 # NSH 定向测试
 
-模板的开发、构建和测试脚本继承宿主全局 Cargo 配置，按实际构建工作目录核对有效的共享输出目录，并将核验后的 `CARGO_TARGET_DIR` 传给 NSH CLI 和生成的 Rust runner。NSH 0.11.0 的 runner 构建在缺少该环境变量时回退到应用的 `target/`，即使 Cargo 用户配置已有 `build.target-dir`。`npm run dev` 使用当前系统已选的 desktop 或 TUI。只有移动或 Web 时显式选择 `dev:ios`、`dev:android` 或 `dev:web`。iOS 模拟器可传 `npm run dev:ios -- --device <名称或UDID>`。`npm run nsh:check` 检查 Rust/TSX 类型，`npm run nsh:build` 编译资源与字节码。自动化诊断使用 `npm run --silent nsh:check -- --format json`，按 `code`、`file`、`line`、`column` 定位诊断。除 `nsh-warning` 外也要处理 `nsh-unknown-key` 和 `nsh-invalid-value`，保留原始代码。
+模板的开发、构建和测试脚本继承宿主全局 Cargo 配置，按实际构建工作目录核对有效的共享输出目录，并将核验后的 `CARGO_TARGET_DIR` 传给 NSH CLI 和生成的 Rust runner。NSH 0.11.1 的 runner 构建在缺少该环境变量时回退到应用的 `target/`，即使 Cargo 用户配置已有 `build.target-dir`。`npm run dev` 使用当前系统已选的 desktop 或 TUI。只有移动或 Web 时显式选择 `dev:ios`、`dev:android` 或 `dev:web`。iOS 模拟器可传 `npm run dev:ios -- --device <名称或UDID>`。`npm run nsh:check` 检查 Rust/TSX 类型，`npm run nsh:build` 编译资源与字节码。自动化诊断使用 `npm run --silent nsh:check -- --format json`，按 `code`、`file`、`line`、`column` 定位诊断。除 `nsh-warning` 外也要处理 `nsh-unknown-key` 和 `nsh-invalid-value`，保留原始代码。
 
 受管测试入口在启动前拒绝无选择器、无效或零命中选择器。Rust 传成员范围内的包和精确用例，NSH 传具体文件及必要 filter。共享业务库的测试在 Workspace 根用 `cargo test -p <id>_domain --lib <精确用例名> -- --exact` 运行，核对命中数。
 

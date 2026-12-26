@@ -1,4 +1,6 @@
 // 检索词、角色与应加载指南的对照。Harness 的提交检查按此核对本包的检索和加载结果。
+import { NSH_STABLE_VERSION as version } from '../.agents/skills/desktop-add-nsh-adapter/scripts/nsh_runtime_policy.mjs';
+
 const ui = [
   'NSHM 空模块', 'NSHM空模块接入', 'NSHM空模块接入时未使用依赖的警告', 'cargo::unused_dependencies',
   'cargo::unused_workspace_dependencies', 'unused dependency', 'unused workspace dependency',
@@ -8,10 +10,11 @@ const ui = [
   'TSX 开发', 'NSHM 开发', '原生模块', '请求编排', '事件订阅', 'nsh compat record', 'nsh compat check',
 ];
 const framework = ['NSH 从零验证', 'NSH 从零回归', 'NSH 本地回归', 'NSH 提交前检查', 'NSH 回归耗时', 'NSH 文档提交', 'NSH CLI 回归测试', 'NSH CLI 补丁包未选用', 'NSH 补丁警告', 'patch was not used in the crate graph', 'NSH crates.io',
-  'NSH 升级', 'NSH升级', 'NSH 框架升级', '升级 NSH', 'NSH 0.11', 'NSH 0.11.0', 'NSH0.11', '升级NSH到0.11.0', 'NSH 工具链', 'nsh vendor'];
+  'NSH 升级', 'NSH升级', 'NSH 框架升级', '升级 NSH', 'NSH 0.11', `NSH ${version}`, 'NSH0.11', `NSH${version}`, `升级NSH到${version}`,
+  `升级NSH相关知识到${version}`, 'NSH 工具链', 'nsh vendor'];
 const platform = ['MediaSession', 'UrlScheme'];
 const testing = ['nsh test --changed', 'nsh-unknown-key', 'nsh-invalid-value'];
-const gui = ['ShortcutInput', 'sharedScope', 'sharedResize', 'onColumnMove'];
+const gui = ['AlertDialog.show', 'RichEditor', 'DataTable', 'ShortcutInput', 'sharedScope', 'sharedResize', 'onColumnMove'];
 const updates = ['升级', '应用升级', '升级逻辑', '强更'];
 const combined = ['TSX、NSHM 和升级逻辑', '验证升级、NSHM以及TSX的开发标准', 'TSX NSHM 升级逻辑',
   '从零创建一个NSH测试项目，验证升级、NSHM以及TSX的开发标准能否被正确检索、加载和执行'];
@@ -46,7 +49,7 @@ const matrix = [
   ['tester', 'NSHM TSX OTA', [dev, update, ota, qa]],
   ['operations', 'OTA 打包', [update, ota, qa]],
   ['operations', 'nshpkg --previous-package', [update, ota]],
-  ['operations', 'asset:/', ['skills/bifang-package-nsh/SKILL.md']],
+  ...['asset:/', 'nsh symbolicate'].map(q => ['operations', q, ['skills/bifang-package-nsh/SKILL.md']]),
   ...['开发新功能', '无关问题', '升级依赖', '升级 Harness'].map(q => ['developer', q, []]),
 ];
 

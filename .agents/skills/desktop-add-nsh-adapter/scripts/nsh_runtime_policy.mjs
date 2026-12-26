@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-export const NSH_STABLE_VERSION = '0.11.0';
-export const NSH_STABLE_REVISION = '02c8f4fbae450c705340178e1ce34e49a44961c8';
+export const NSH_STABLE_VERSION = '0.11.1';
+export const NSH_STABLE_REVISION = '9b9260cd8ce04e797729e424c6188f79715bce85';
 export const NSH_OFFICIAL_GIT = 'https://github.com/longbridge/nsh.git';
 export const NSH_CARGO_VERSION = '=' + NSH_STABLE_VERSION;
 const NSH_REGISTRY = 'registry+https://github.com/rust-lang/crates.io-index';
