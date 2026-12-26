@@ -9,7 +9,7 @@ description: 在已确认的 NSH 宿主针对桌面、移动或 Web 构建本地
 
 构建联机 `test` 和 `release` 包时，NSH 的 Rust 模块在编译时读取 `BIFANG_STAGE`，向 TSX 提供所选的后端阶段。
 
-从 Harness 的 `form package` 确认本轮打包配置，按 [NSH 打包指引表单](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/references/package-form.json) 核对目标专属要求。使用匹配 Cargo pin 的 NSH CLI、项目入口及目标 SDK。历史标签按其锁定的能力包和 Cargo pin 准备工具链。接入后端时，各阶段服务地址按 Workspace 共用规则确定，并核对 `backend.config.json` 与 `nsh.json` 网络权限一致。完成直接相关的测试并核对打包参数。 [表单 Skill](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-workflow-forms/SKILL.md) · [NSH 0.11 打包工具指南](https://github.com/longbridge/nsh/blob/v0.11.0/skills/nsh/references/tooling.md#packaging)
+从 Harness 的 `form package` 确认本轮打包配置，按 [NSH 打包指引表单](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/references/package-form.json) 核对目标专属要求。使用匹配 Cargo pin 的 NSH CLI、项目入口及目标 SDK。历史标签按其锁定的能力包和 Cargo pin 准备工具链。接入后端时，各阶段服务地址按 Workspace 共用规则确定，并核对 `backend.config.json` 与 `nsh.json` 网络权限一致。完成直接相关的测试并核对打包参数。 [表单 Skill](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-workflow-forms/SKILL.md) · [NSH 0.11 打包工具指南](https://github.com/longbridge/nsh/blob/v0.11.1/skills/nsh/references/tooling.md#packaging)
 
 ## 从发布标签构建
 
@@ -29,9 +29,11 @@ Harness 为本次调用分配空输出目录，执行构建，收集符合目标
 
 默认命令通过项目已安装的 `check_nsh_toolchain.mjs` 运行 `nsh package --target <目标> --app-version <版本> --out <本次输出目录>`。该入口检查 Cargo pin、CLI 版本并定位扁平或嵌套的 Mixed 应用。Harness 在打包前严格读取并应用宿主全局 Cargo 配置，按脚本指定的清单与构建目录核对同一共享目标路径，再仅将已核对的宿主路径透传给 NSH CLI（因 `nsh` CLI 未读取 `config.toml` 时会回退本地 `target/`）。暂存标签源码时也执行这项检查。
 
-桌面辅助程序在 `nsh.json` 的 `assets` 或对应平台的 `assets` 中声明，运行时用 `process.spawn` 或 `process.run` 传入 `asset:/` 路径。macOS 指定 `--sign` 后还会用应用身份重签随包程序与库。在最终制品核对架构、权限、签名和启动，打包应用忽略 `NSH_APP_DIR`。[辅助程序与资源](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/packaging.md#programs-and-other-files)
+非 Web 端用 `nsh package` 打包 TSX 应用时，源码映射 `<Name>-<target>.map` 位于包旁。按版本、构建号和目标单独保管，避免公开分发源码。用同次构建的映射运行 `nsh symbolicate <映射文件> <日志文件>` 还原错误位置。签名 OTA 使用对应包内的映射或 `nsh publish --source-map file` 生成的映射。[定位打包后的错误](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/dev-server-and-debugging.md#errors-from-a-packaged-app) · [命令参数](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/cli.md#nsh-symbolicate)
 
-macOS 默认命令不传 `--sign`，只生成未签名的 `.app`，不生成自更新归档。项目需要本机临时签名时可显式传 `--sign -`。需要整包自更新时，在 `nsh.json` 配置 `updater`，按分发要求用指定身份签名并核对最终归档。后置签名或公证的项目从最终 `.app` 重新归档，重新计算大小与摘要。应用签名、归档校验与更新清单签名分别记录。[官方 macOS 签名规则](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/packaging.md#unsigned-packages)
+桌面辅助程序在 `nsh.json` 的 `assets` 或对应平台的 `assets` 中声明，运行时用 `process.spawn` 或 `process.run` 传入 `asset:/` 路径。macOS 指定 `--sign` 后还会用应用身份重签随包程序与库。Windows 打包会复制文件符号链接指向的内容，检查解包后文件在脱离源码目录时仍可用。在最终制品核对架构、权限、签名和启动，打包应用忽略 `NSH_APP_DIR`。[辅助程序与资源](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/packaging.md#programs-and-other-files)
+
+macOS 默认命令不传 `--sign`，只生成未签名的 `.app`，不生成自更新归档。项目需要本机临时签名时可显式传 `--sign -`。需要整包自更新时，在 `nsh.json` 配置 `updater`，按分发要求用指定身份签名并核对最终归档。后置签名或公证的项目从最终 `.app` 重新归档，重新计算大小与摘要。应用签名、归档校验与更新清单签名分别记录。[官方 macOS 签名规则](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/packaging.md#unsigned-packages)
 
 已有资源准备、签名或公证步骤的成员，在成员根 `package.json` 用 `package:<目标>` 指向项目打包脚本。例如 `package:android` 存在时，Harness 在成员根执行 `pnpm run package:android`。脚本及其子进程须严格沿用 Harness 传入的宿主全局 Cargo 配置，严禁私自修改 `CARGO_TARGET_DIR`、`--target-dir` 或项目 `.cargo/config(.toml)` 中的构建目录。脚本从 `BIFANG_BUILD_OUTPUT` 读取本次输出目录，把最终交付件放在其顶层。可将这个路径传给包装器的 `--out`，也可将已签名的成品从原生工具目录复制过来。项目签名材料和口令使用项目原有凭据入口。
 
@@ -49,14 +51,14 @@ prepareNshWorkspaceInputs({ sourceWorkspace, stagedWorkspace, member: 'example',
 
 成员单独保存受管层时，从成员 `.harness/bifang/skills/desktop-add-nsh-adapter/assets/runtime/` 导入。直接调用生成器、未使用受管层时，运行脚本位于成员 `.agents/skills/desktop-add-nsh-adapter/scripts/`。辅助函数将遗漏的普通文件补入暂存目录，保持相对位置和原内容，拒绝缺失的源码、非普通文件和内容已改变的暂存副本。已有自定义脚本需更新所用 NSH 能力并接入该入口，才能检查它们自行创建的暂存目录。只使用 Harness 提供的源码时，`stagedWorkspace` 可以省略。
 
-需要 Linux 安装包时，项目脚本可向 NSH 打包入口传 `--format deb` 或 `--format rpm`。Mac App Store 交付用 `--format pkg`，同时提供 `--sign`、`--profile` 和 `--installer-sign`，并在应用配置中声明沙箱、App Store 类别与图标。该商店包会移除应用的 `updater` 配置。[官方打包指南](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/packaging.md)
+需要 Linux 安装包时，项目脚本可向 NSH 打包入口传 `--format deb` 或 `--format rpm`。Mac App Store 交付用 `--format pkg`，同时提供 `--sign`、`--profile` 和 `--installer-sign`，并在应用配置中声明沙箱、App Store 类别与图标。该商店包会移除应用的 `updater` 配置。[官方打包指南](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/packaging.md)
 
 | 目标 | Harness 收集内容 | 端侧核对 |
 | --- | --- | --- |
 | macOS | 默认 .app，按实际输出收集 DMG、PKG 和更新归档 | 在 macOS 构建，核对架构、签名和渠道要求的公证。 |
 | Windows | ZIP 和安装包 | 在 Windows 构建，核对架构、安装和启动。 |
 | Linux | tar.gz、AppImage、Flatpak、DEB 或 RPM | 在 Linux 构建，核对归档布局、架构和运行依赖。 |
-| Android | APK 或 AAB | 核对应用 ID、版本码、最低 API、原生库 ABI、解压方式和签名身份。NSH 默认使用调试签名，正式分发或升级包应使用项目匹配的签名入口。 |
+| Android | APK 或 AAB | 核对应用 ID、版本码、最低 API、原生库 ABI、解压方式和签名身份。目标 API 低于 33 时，返回手势按返回键处理，验收时不要求预测返回动画。NSH 默认使用调试签名，正式分发或升级包应使用项目匹配的签名入口。 |
 | iOS 模拟器 | .app | 在 macOS 使用模拟器 SDK，记录所选模拟器上的安装和运行。 |
 | iOS 设备 | .app 和 IPA | 在 macOS 使用设备 SDK。默认产物为未签名 .app，签名 IPA 由项目入口提供相应签名身份和描述文件。 |
 | Web | 含 index.html 的完整静态站点目录 | 站点可以是本次输出目录或其中的一级子目录。核对入口、路由和资源加载。 |

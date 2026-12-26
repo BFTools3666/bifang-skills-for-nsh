@@ -87,6 +87,8 @@ test('guides pin upstream links to the supported release', () => {
     }
   }
   assert.ok(links > 0);
-  const runtime = files.find(file => path.basename(file) === 'runtime-and-capabilities.md');
-  assert.ok(fs.readFileSync(runtime, 'utf8').includes(`nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`));
+  const runtime = fs.readFileSync(files.find(file => path.basename(file) === 'runtime-and-capabilities.md'), 'utf8');
+  assert.ok(runtime.includes(`nsh ${NSH_STABLE_VERSION} (${NSH_STABLE_REVISION.slice(0, 7)})`));
+  assert.ok(runtime.includes(NSH_STABLE_REVISION));
+  assert.ok(runtime.includes(`nsh-core = { ${pin} }`));
 });

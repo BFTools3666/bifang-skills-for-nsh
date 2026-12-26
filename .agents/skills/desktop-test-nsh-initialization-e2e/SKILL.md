@@ -16,6 +16,6 @@ npm run nsh:test -- --test <id>_nsh/App.test.tsx
 npm run nsh:test -- --test <id>_nsh/App.platform.test.tsx
 ```
 
-NSH 0.11 的调试构建会报告组件体或 effect 中的信号写入。先检查应用代码中的派生状态和事件写入，再用最小控件用例区分来源。记录复现条件，继续验证选中状态、键盘焦点与语言持久化。[响应式诊断](https://github.com/longbridge/nsh/blob/v0.11.0/website/docs/reactivity.md)
+NSH 0.11 的调试构建会报告组件体或 effect 中的信号写入。先检查应用代码中的派生状态和事件写入，再用最小控件用例区分来源。记录复现条件，继续验证选中状态、键盘焦点与语言持久化。[响应式诊断](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/reactivity.md)
 
 测试文件以实际生成或维护的文件为准。JSON 诊断、选择器和官方测试参数见 [NSH 定向测试](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/testing.md)。`nsh:build` 另查打包器对文本、资源与权限的诊断。测试输入法与键盘焦点时，`app.type`、`app.clear` 和 `app.submit` 保持原输入方式。需要键盘模式时发送真实按键步骤，如 `app.keyboard.press("enter")`。可用 `app.layoutTree()` 排查层级和尺寸。macOS 滚动区的 `app.layout()` 返回视觉变换前的布局坐标。桌面用当前宿主核对多窗口、打开和关闭、再次启动及已选托盘/深链。TUI 用专属测试和 `dev:tui` 在真实终端核对键盘与退出。移动在真实运行的模拟器或设备验导航和安全区，Web 在浏览器验实际页面。需要验安装或 URL 系统关联时，使用对应 `nsh.package` 产物。结束时还原验证改动的偏好或注册，记录真实运行环境、命令和观察结果。

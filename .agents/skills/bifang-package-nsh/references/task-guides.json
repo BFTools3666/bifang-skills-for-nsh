@@ -1,7 +1,7 @@
 [
   {
     "file": "SKILL.md",
-    "triggers": ["asset:/"]
+    "triggers": ["asset:/", "nsh symbolicate"]
   },
   {
     "file": "references/framework-patches.md",
