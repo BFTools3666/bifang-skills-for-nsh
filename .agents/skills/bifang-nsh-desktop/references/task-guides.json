@@ -1,0 +1,6 @@
+[
+  {
+    "file": "SKILL.md",
+    "triggers": ["标题栏避让原生窗控", "自绘标题栏保留系统按钮", "保留原生窗控", "标题栏避让系统按钮", "标题栏拖动区域与按钮点击", "NSH 标题栏按钮无法点击", "NSH 自绘标题栏", "NSH 自定义标题栏", "NSH custom title bar", "custom title bar with native window controls", "titleBar.controls", "win.titleBar()", "windowDrag"]
+  }
+]

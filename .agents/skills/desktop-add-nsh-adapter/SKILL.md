@@ -5,7 +5,7 @@ description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web
 
 # 接入 NSH Mixed 适配器
 
-新项目按 [TSX 与 NSHM 开发标准](references/tsx-and-nshm.md) 划分端内逻辑、原生接口与共享核心，确定状态归属和交付方式。
+新建或维护 Mixed 项目时，按 [TSX 优先开发](references/mixed-tsx-first.md) 安排客户端业务逻辑。现有数据与权限足够时，优先在 TS 处理流程、读取和派生计算。按 [TSX 与 NSHM 开发标准](references/tsx-and-nshm.md) 核对原生接口、状态归属和交付方式。
 
 数据量增加或内存上涨时查[宿主负载与预取](references/host-performance.md)。
 

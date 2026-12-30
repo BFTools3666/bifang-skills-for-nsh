@@ -1,5 +1,7 @@
 # bifang-skills-for-nsh
 
+Mixed 项目优先用 TS 实现当前宿主能力范围内的客户端业务逻辑。用 `load --select nsh.adapter --task "Mixed 项目 TSX 优先"` 加载 [开发与迁移](.agents/skills/desktop-add-nsh-adapter/references/mixed-tsx-first.md)，应用更新见 [NSH 应用更新](.agents/skills/bifang-nsh-app-update/SKILL.md)。
+
 新项目按 [TSX 与 NSHM 开发标准](.agents/skills/desktop-add-nsh-adapter/references/tsx-and-nshm.md) 划分请求编排、状态归属和原生模块。用 `load --select nsh.adapter --task "TSX NSHM"` 加载。
 
 应用更新、整包升级与 OTA 使用随适配器安装的 [`nsh.app-update`](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-app-update/SKILL.md)。签名 OTA 的构建、验签和轮换见 [OTA 打包与密钥管理](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-app-update/references/ota-packaging-and-keys.md)。
@@ -41,7 +43,7 @@ node scripts/harness.mjs form create --phase details --select nsh.web --packs-di
 node scripts/harness.mjs form create --phase review --select nsh.web --packs-dir ..
 ```
 
-按汇总表单在工程目录外准备请求文件，填写项目身份、`targetPlatforms: ["web"]` 和本次选定的 Logo。临时演练可用三张方形 PNG 测试图。在以下示例中，请求的 `projectId` 是 `nsh_probe`，`request` 是请求的绝对路径，`project_root` 是临时目录下以 `nsh_probe` 结尾的工程路径。
+按汇总表单在工程目录外准备请求文件，填写项目身份、`targetPlatforms: ["web"]` 和本次选定的 Logo。临时演练可用三张方形 PNG 测试图。在以下示例中，请求的 `projectId` 是 `example_app`，`request` 是请求的绝对路径，`project_root` 是临时目录下以 `example_app` 结尾的工程路径。
 
 ```sh
 node scripts/harness.mjs create --root "$project_root" --request "$request" \
@@ -60,7 +62,7 @@ node scripts/harness.mjs verify --root "$project_root" --packs-dir ..
 cd "$project_root"
 npm run nsh:check
 npm run nsh:build
-npm run nsh:test -- --test nsh_probe_nsh/App.test.tsx
+npm run nsh:test -- --test example_app_nsh/App.test.tsx
 ```
 
 官方 `nsh init` 用于独立的 NSH 工程。验证 Harness 的版本门禁时，从 Harness 生成的工程根运行上面的项目脚本。脚本所需的共用 Rust Skill 由 Harness 随工程安装。
