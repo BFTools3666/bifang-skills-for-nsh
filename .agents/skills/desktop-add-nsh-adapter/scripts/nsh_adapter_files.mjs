@@ -306,6 +306,11 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     '',
   ].join('\n');
   files.set(member + '/Cargo.toml', manifest);
+  // NSH 0.12 的默认调试 runner 在 macOS 超出 ld 的 16 MiB __eh_frame 上限。
+  if (options.targetPlatforms.includes('macos')) {
+    files.set('.cargo/config.toml', ['nsh-core', 'nsh-base', 'nsh-platform-macos']
+      .map(name => '[profile.dev.package.' + name + ']\nopt-level = 1\n').join('\n'));
+  }
   const applicationId = 'com.' + id.split('_').map(part => 'p' + part).join('.') + '.app';
   files.set(member + '/nsh.json', JSON.stringify({
     name: nameZh, localizedNames: { en: nameEn }, id: applicationId, version, build: 1, rust: '.', appearance: 'system', theme: 'theme.json',

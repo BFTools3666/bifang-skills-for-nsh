@@ -19,7 +19,7 @@ Rust 工作区与核心的实现、Cargo 输出及测试遵循 [共用 Rust 标�
 
 接入官方扩展、自启、系统通知或全局快捷键时，查看[平台权限和目标验收](platform-capabilities.md)。
 
-官方 NSH 依赖从 crates.io 精确锁定。用 `npm run nsh:check -- -v` 检查补丁包未选用警告，复核 CLI 修订号和唯一的 `nsh-core` 来源。 [NSH 开发标准](runtime-and-capabilities.md#nsh-011-开发标准)
+官方 NSH 依赖从 crates.io 精确锁定。用 `npm run nsh:check -- -v` 检查补丁包未选用警告，复核 CLI 修订号和唯一的 `nsh-core` 来源。 [NSH 开发标准](runtime-and-capabilities.md#nsh-012-开发标准)
 
 涉及联机应用更新、整包或 OTA 时，从项目能力地图加载 `nsh.app-update`，按首发整包的安装态验证更新能力。
 

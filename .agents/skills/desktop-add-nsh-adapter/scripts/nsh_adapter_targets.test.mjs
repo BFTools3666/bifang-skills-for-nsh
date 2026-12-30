@@ -194,6 +194,8 @@ test('official_i18n_locales_and_resource_replace_manual_state_machines', () => {
   assert.match(app, /Storage\.on\("change",[\s\S]*?key === "interface-language"[\s\S]*?setLocale\(value/u);
   assert.match(app, /Storage\.setItem\("interface-language", next\);\s+setLocale\(next\)/u);
   assert.doesNotMatch(app, /effect\(\(\) => setLocale|language\.set\(/u);
+  assert.match(app, /LayoutAnimation\.configureNext\(/u);
+  assert.doesNotMatch(app, /reduced?Motion/u);
   const shared = files.get('sample_tool_nsh/App.shared.tsx');
   assert.match(shared, /resource\(\(\) => Scaffold\.status\(\)\)/u);
   assert.match(shared, /import \{ isAvailable \} from "nsh\/desktop"/u);
@@ -204,6 +206,12 @@ test('official_i18n_locales_and_resource_replace_manual_state_machines', () => {
 test('supported NSH targets use only the released runtime and scripts', () => {
   const desktop = { ...base, targetPlatforms: ['macos'], nshTargets: ['desktop'], profile };
   const mobileWeb = { ...base, targetPlatforms: ['android', 'web'], nshTargets: ['mobile', 'web'] };
+  assert.equal(renderNshAdapterFiles(desktop).get('.cargo/config.toml'), [
+    '[profile.dev.package.nsh-core]', 'opt-level = 1', '',
+    '[profile.dev.package.nsh-base]', 'opt-level = 1', '',
+    '[profile.dev.package.nsh-platform-macos]', 'opt-level = 1', '',
+  ].join('\n'));
+  assert.equal(renderNshAdapterFiles(mobileWeb).has('.cargo/config.toml'), false);
   for (const options of [desktop, mobileWeb]) {
     const files = renderNshAdapterFiles(options);
     const config = JSON.parse(files.get('sample_tool_nsh/nsh.json'));
