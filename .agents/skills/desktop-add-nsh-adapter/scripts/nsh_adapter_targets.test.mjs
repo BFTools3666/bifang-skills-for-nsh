@@ -196,7 +196,8 @@ test('official_i18n_locales_and_resource_replace_manual_state_machines', () => {
   assert.doesNotMatch(app, /effect\(\(\) => setLocale|language\.set\(/u);
   const shared = files.get('sample_tool_nsh/App.shared.tsx');
   assert.match(shared, /resource\(\(\) => Scaffold\.status\(\)\)/u);
-  assert.doesNotMatch(shared, /let live|coreStatus\.set/u);
+  assert.match(shared, /import \{ isAvailable \} from "nsh\/desktop"/u);
+  assert.doesNotMatch(shared, /let live|coreStatus\.set|palette\(/u);
 });
 
 /** 未选择 TUI 的工程不暴露终端入口。 */

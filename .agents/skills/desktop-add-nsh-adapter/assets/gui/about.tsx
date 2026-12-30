@@ -1,83 +1,66 @@
-import { appInfo, colorScheme, signal, Text, View } from "nsh";
-import { Button, Collapsible } from "nsh/base";
+import { appInfo, signal, Text, View } from "nsh";
+import { Collapsible } from "nsh/base";
 import { t, type LocaleTag } from "nsh/i18n";
 import { Scaffold } from "__PROJECT_ID__/native";
-import { palette, tokens } from "./tokens";
+import { Button, Card } from "./ui";
 
 const owner = __OWNER__;
 
 /** Bundled support copy is selected by language; release notes come from the paired Rust build. */
 export function AboutPage(props: { language: LocaleTag }) {
   const notesOpen = signal(false);
-  const colors = () => palette(colorScheme());
   const labels = () => (__ABOUT_COPY__);
-  const cardStyle = () => ({
-    width: "100%" as const,
-    padding: tokens.cardPadding,
-    gap: tokens.settingsGap,
-    borderWidth: tokens.borderWidth,
-    borderColor: colors().sidebarBorder,
-    borderRadius: tokens.cardRadius,
-    backgroundColor: colors().surface,
-  });
+  const disclaimerItems = () => labels().disclaimerItems.map((text, index) => ({ id: index + 1, text }));
 
   return (
-    <View style={{ width: "100%", maxWidth: tokens.aboutMaxWidth, alignSelf: "center", gap: tokens.sectionGap }}>
-      <View style={{ gap: tokens.optionGap }}>
-        <Text style={{ color: colors().foreground, fontSize: tokens.title, fontWeight: "600" }}>{t("about", { locale: props.language })}</Text>
-        <Text style={{ color: colors().muted, fontSize: tokens.body }}>v{appInfo().version}</Text>
+    <View class="w-full max-w-[880px] self-center gap-6">
+      <View class="gap-2">
+        <Text class="text-xl font-semibold text-foreground">{t("about", { locale: props.language })}</Text>
+        <Text class="text-sm text-muted-foreground">v{appInfo().version}</Text>
       </View>
 
-      <View style={cardStyle()}>
-        <Text style={{ color: colors().foreground, fontSize: tokens.sectionTitle, fontWeight: "600" }}>{labels().contact}</Text>
-        <View style={{ gap: tokens.optionGap }}>
-          <Text style={{ color: colors().foreground, fontSize: tokens.body, fontWeight: "600", lineHeight: tokens.bodyLineHeight }}>{owner}</Text>
-          <Text style={{ color: colors().muted, fontSize: tokens.body, lineHeight: tokens.bodyLineHeight }}>{labels().contactDetail}</Text>
+      <Card>
+        <Text class="text-base font-semibold text-card-foreground">{labels().contact}</Text>
+        <View class="gap-2">
+          <Text class="text-sm font-semibold leading-6 text-card-foreground">{owner}</Text>
+          <Text class="text-sm leading-6 text-muted-foreground">{labels().contactDetail}</Text>
         </View>
-        <Text style={{ color: colors().muted, fontSize: tokens.body, lineHeight: tokens.bodyLineHeight }}>{labels().thanks}</Text>
-      </View>
+        <Text class="text-sm leading-6 text-muted-foreground">{labels().thanks}</Text>
+      </Card>
 
       <Collapsible
         open={notesOpen()}
-        style={cardStyle()}
+        class="w-full gap-3 rounded-xl border border-border bg-card p-5"
         content={
-          <View style={{ paddingTop: tokens.settingsGap, borderTopWidth: tokens.borderWidth, borderTopColor: colors().sidebarBorder }}>
-            <Text style={{ color: colors().foreground, fontSize: tokens.body, lineHeight: tokens.bodyLineHeight }}>{Scaffold.releaseNotes(props.language === "zh")}</Text>
+          <View class="border-t border-border pt-3">
+            <Text class="text-sm leading-6 text-card-foreground">{Scaffold.releaseNotes(props.language === "zh")}</Text>
           </View>
         }
       >
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: tokens.settingsGap }}>
-          <Text style={{ flex: 1, minWidth: 0, color: colors().foreground, fontSize: tokens.sectionTitle, fontWeight: "600" }}>{labels().releaseNotes}</Text>
+        <View class="flex-row flex-wrap items-center gap-3">
+          <Text class="min-w-0 flex-1 text-base font-semibold text-card-foreground">{labels().releaseNotes}</Text>
           <Button
-            onPress={() => notesOpen.update(open => !open)}
-            accessibilityLabel={labels().releaseNotes}
+            variant="subtle"
+            label={labels().releaseNotes}
             expanded={notesOpen()}
-            focusStyle={{ borderColor: colors().focus }}
-            style={{
-              minHeight: tokens.controlHeight,
-              paddingHorizontal: tokens.controlPaddingHorizontal,
-              paddingVertical: tokens.controlPaddingVertical,
-              borderWidth: tokens.borderWidth,
-              borderColor: colors().selectedBorder,
-              borderRadius: tokens.radius,
-              backgroundColor: colors().selected,
-            }}
-          >
-            <Text style={{ color: colors().foreground, fontSize: tokens.body }}>{labels().releaseNotes}</Text>
-          </Button>
+            onPress={() => notesOpen.update((open) => !open)}
+          />
         </View>
       </Collapsible>
 
-      <View style={cardStyle()}>
-        <Text style={{ color: colors().foreground, fontSize: tokens.sectionTitle, fontWeight: "600" }}>{labels().disclaimer}</Text>
-        <View style={{ gap: tokens.settingsGap }}>
-          {labels().disclaimerItems.map((item, index) =>
-            <View style={{ flexDirection: "row", gap: tokens.optionGap }}>
-              <Text style={{ color: colors().muted, fontSize: tokens.body, lineHeight: tokens.bodyLineHeight }}>{index + 1}.</Text>
-              <Text style={{ flex: 1, minWidth: 0, color: colors().foreground, fontSize: tokens.body, lineHeight: tokens.bodyLineHeight }}>{item}</Text>
-            </View>)}
+      <Card>
+        <Text class="text-base font-semibold text-card-foreground">{labels().disclaimer}</Text>
+        <View class="gap-3">
+          <Each of={disclaimerItems()} key={(item) => item.id}>
+            {(item) => (
+              <View class="flex-row gap-2">
+                <Text class="text-sm leading-6 text-muted-foreground">{item().id}.</Text>
+                <Text class="min-w-0 flex-1 text-sm leading-6 text-card-foreground">{item().text}</Text>
+              </View>
+            )}
+          </Each>
         </View>
-      </View>
+      </Card>
     </View>
   );
 }

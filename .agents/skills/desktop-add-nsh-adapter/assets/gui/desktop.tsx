@@ -1,8 +1,7 @@
-import { colorScheme, effect, Text, View, type JSX } from "nsh";
+import { effect, Text, View, type JSX } from "nsh";
 import { Application, currentWindow, Menu, Window, windows } from "nsh/desktop";
 import { t, type LocaleTag } from "nsh/i18n";
-import { Action } from "./App.shared";
-import { palette, tokens } from "./tokens";
+import { Button } from "./ui";
 __DESKTOP_OPTIONAL_IMPORTS__
 
 let sequence = 0;
@@ -42,17 +41,17 @@ export function DesktopPanel(props: {
   __DEEP_LINK_SETUP__
 
   return (
-    <>
-      {props.showControls && <View style={{ gap: tokens.settingsGap }}>
-        <Text style={{ color: palette(colorScheme()).foreground, fontSize: tokens.body }}>{t("windows", { locale: props.language })}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: tokens.optionGap }}>
-          <Action label={t("new_window", { locale: props.language })} onPress={openWindow} />
-          <Action label={t("show_all", { locale: props.language })} onPress={showAll} />
-          <Action label={t("close_window", { locale: props.language })} onPress={close} />
-          <Action label={t("quit", { locale: props.language })} onPress={quit} />
+    <If when={props.showControls}>
+      <View class="gap-3">
+        <Text class="text-sm text-foreground">{t("windows", { locale: props.language })}</Text>
+        <View class="flex-row flex-wrap gap-2">
+          <Button label={t("new_window", { locale: props.language })} onPress={openWindow} />
+          <Button label={t("show_all", { locale: props.language })} onPress={showAll} />
+          <Button label={t("close_window", { locale: props.language })} onPress={close} />
+          <Button label={t("quit", { locale: props.language })} onPress={quit} />
         </View>
         __DEEP_LINK_NODE__
-      </View>}
-    </>
+      </View>
+    </If>
   );
 }

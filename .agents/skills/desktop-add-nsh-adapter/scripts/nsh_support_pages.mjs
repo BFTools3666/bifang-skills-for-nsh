@@ -7,51 +7,78 @@ export function renderNshSponsor(profile) {
   ];
   const imports = images.map(({ path, variable }) => `import ${variable} from ${JSON.stringify(`./assets/${path}`)};`).join('\n');
   const tiers = profile.sponsor.tiers.map((tier, index) => {
-    const benefits = tier.benefits.map(item => [item.mainKey, item.noteKey].filter(Boolean));
-    return `{ image: tierImage${index}, name: ${JSON.stringify(tier.nameKey)}, alt: ${JSON.stringify(tier.imageAltKey)}, price: ${JSON.stringify(`${tier.currencyCode} ${tier.price}`)}, benefits: ${JSON.stringify(benefits)} }`;
+    const benefits = tier.benefits.map((item, benefitIndex) => ({
+      id: `${index}-${benefitIndex}`,
+      keys: [item.mainKey, item.noteKey].filter(Boolean),
+    }));
+    return `{ id: ${JSON.stringify(tier.nameKey)}, image: tierImage${index}, name: ${JSON.stringify(tier.nameKey)}, alt: ${JSON.stringify(tier.imageAltKey)}, price: ${JSON.stringify(`${tier.currencyCode} ${tier.price}`)}, benefits: ${JSON.stringify(benefits)} }`;
   }).join(',\n  ');
-  const payments = profile.sponsor.payments.map((payment, index) => `{ image: paymentImage${index}, alt: ${JSON.stringify(payment.altKey)} }`).join(',\n  ');
-  return `import { colorScheme, Image, Text, View } from "nsh";
+  const payments = profile.sponsor.payments.map((payment, index) => `{ id: ${JSON.stringify(payment.altKey)}, image: paymentImage${index}, alt: ${JSON.stringify(payment.altKey)} }`).join(',\n  ');
+  return `import { Image, Text, View, type ImageAsset } from "nsh";
 import { t, type LocaleTag } from "nsh/i18n";
-import { palette, tokens } from ${JSON.stringify('./tokens')};
+import { tokens } from ${JSON.stringify('./tokens')};
 ${imports}
 
-const tiers = [
+type SponsorKey = Parameters<typeof t>[0];
+
+interface SponsorBenefit {
+  readonly id: string;
+  readonly keys: readonly SponsorKey[];
+}
+
+interface SponsorTier {
+  readonly id: string;
+  readonly image: ImageAsset;
+  readonly name: SponsorKey;
+  readonly alt: SponsorKey;
+  readonly price: string;
+  readonly benefits: readonly SponsorBenefit[];
+}
+
+interface SponsorPayment {
+  readonly id: string;
+  readonly image: ImageAsset;
+  readonly alt: SponsorKey;
+}
+
+const tiers: readonly SponsorTier[] = [
   ${tiers}
-] as const;
-const payments = [
+];
+const payments: readonly SponsorPayment[] = [
   ${payments}
-] as const;
+];
 
 function Benefit(props: { text: string }) {
-  const colors = () => palette(colorScheme());
   const heading = () => props.text.split("\\n")[0];
   const details = () => props.text.split("\\n").slice(1);
   return (
-    <View style={{ gap: tokens.optionGap / 2 }}>
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: tokens.optionGap }}>
-        <View style={{ width: tokens.optionGap, height: tokens.optionGap, borderRadius: tokens.optionGap / 2, marginTop: tokens.optionGap / 2, backgroundColor: colors().accent }} />
-        <Text style={{ flex: 1, color: colors().foreground, fontSize: tokens.body, fontWeight: "600" }}>{heading()}</Text>
+    <View class="gap-1">
+      <View class="flex-row items-start gap-2">
+        <View class="mt-1.5 h-2 w-2 rounded-full bg-primary" />
+        <Text class="flex-1 text-sm font-semibold text-card-foreground">{heading()}</Text>
       </View>
-      {details().length > 0 && <Text style={{ marginLeft: tokens.optionGap * 2, color: colors().muted, fontSize: tokens.body }}>{details().join("\\n")}</Text>}
+      <If when={details().length > 0}>
+        <Text class="ml-4 text-sm text-muted-foreground">{details().join("\\n")}</Text>
+      </If>
     </View>
   );
 }
 
-function TierCard(props: { tier: typeof tiers[number]; language: LocaleTag; width: number }) {
-  const colors = () => palette(colorScheme());
+function TierCard(props: { tier: SponsorTier; language: LocaleTag; width: number }) {
   const tier = props.tier;
   return (
-    <View style={{ width: props.width, padding: tokens.sponsorCardPadding, gap: tokens.contentGap, borderWidth: tokens.borderWidth, borderColor: colors().sidebarBorder, borderRadius: tokens.cardRadius, backgroundColor: colors().surface }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.contentGap }}>
-        <Image src={tier.image} accessibilityLabel={t(tier.alt, { locale: props.language })} style={{ width: tokens.sponsorIllustration, height: tokens.sponsorIllustration, borderRadius: tokens.radius, objectFit: "contain" }} />
-        <View style={{ flex: 1, minWidth: 0, gap: tokens.optionGap / 2 }}>
-          <Text style={{ color: colors().accent, fontSize: tokens.body, fontWeight: "600" }}>{t(tier.name, { locale: props.language })}</Text>
-          <Text style={{ color: colors().foreground, fontSize: tokens.sponsorPrice, fontWeight: "600" }}>{tier.price}</Text>
+    <View class="gap-4 rounded-xl border border-border bg-card p-5" style={{ width: props.width }}>
+      <View class="flex-row items-center gap-4">
+        <Image src={tier.image} accessibilityLabel={t(tier.alt, { locale: props.language })} class="h-[88px] w-[88px] rounded-(--radius)" style={{ objectFit: "contain" }} />
+        <View class="min-w-0 flex-1 gap-1">
+          <Text class="text-sm font-semibold text-primary">{t(tier.name, { locale: props.language })}</Text>
+          <Text class="text-[28px] font-semibold text-card-foreground">{tier.price}</Text>
         </View>
       </View>
-      <View style={{ gap: tokens.settingsGap }}>
-        {tier.benefits.map((benefit) => <Benefit text={benefit.map(key => t(key, { locale: props.language })).join("\\n")} />)}
+      <View class="gap-3">
+        <Each of={tier.benefits} key={(benefit) => benefit.id}>
+          {(benefit) => <Benefit text={benefit().keys.map(key => t(key, { locale: props.language })).join("\\n")} />}
+        </Each>
       </View>
     </View>
   );
@@ -59,7 +86,6 @@ function TierCard(props: { tier: typeof tiers[number]; language: LocaleTag; widt
 
 /** Bundled illustrations and payment codes remain informational; no tier starts a payment. */
 export function SponsorPage(props: { language: LocaleTag; availableWidth: number }) {
-  const colors = () => palette(colorScheme());
   const labels = () => ({
     title: t("sponsor.title", { locale: props.language }), subtitle: t("sponsor.subtitle_no_service", { locale: props.language }),
     message: t("sponsor.sponsor_message", { locale: props.language }), payment: t("sponsor.payment_instructions", { locale: props.language }),
@@ -75,23 +101,29 @@ export function SponsorPage(props: { language: LocaleTag; availableWidth: number
   );
   const widePayment = () => width() >= tokens.sponsorCardMinWidth * 2 + tokens.sponsorPaymentImage + tokens.sponsorCardPadding * 2;
   return (
-    <View style={{ width: width(), alignSelf: "center", gap: tokens.sectionGap }}>
-      <View style={{ overflow: "hidden", padding: tokens.sponsorCardPadding, gap: tokens.optionGap, alignItems: "center", borderWidth: tokens.borderWidth, borderColor: colors().sidebarBorder, borderRadius: tokens.cardRadius, backgroundColor: colors().surface }}>
-        <Image src={backgroundImage} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, objectFit: "cover", opacity: 0.12, pointerEvents: "none" }} />
-        <Text style={{ color: colors().accent, fontSize: tokens.title, fontWeight: "600", textAlign: "center" }}>{labels().title}</Text>
-        <Text style={{ color: colors().muted, fontSize: tokens.body, textAlign: "center" }}>{labels().subtitle}</Text>
-        <Text style={{ color: colors().foreground, fontSize: tokens.body, textAlign: "center" }}>{labels().message}</Text>
+    <View class="self-center gap-6" style={{ width: width() }}>
+      <View class="items-center gap-2 overflow-hidden rounded-xl border border-border bg-card p-5">
+        <Image src={backgroundImage} class="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ objectFit: "cover" }} />
+        <Text class="text-center text-xl font-semibold text-primary">{labels().title}</Text>
+        <Text class="text-center text-sm text-muted-foreground">{labels().subtitle}</Text>
+        <Text class="text-center text-sm text-card-foreground">{labels().message}</Text>
       </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: tokens.contentGap }}>
-        {tiers.map((tier) => <TierCard tier={tier} language={props.language} width={cardWidth()} />)}
+      <View class="flex-row flex-wrap items-stretch gap-4">
+        <Each of={tiers} key={(tier) => tier.id}>
+          {(tier) => <TierCard tier={tier()} language={props.language} width={cardWidth()} />}
+        </Each>
       </View>
-      <View style={{ padding: tokens.sponsorCardPadding, flexDirection: widePayment() ? "row" : "column", gap: tokens.sectionGap, borderWidth: tokens.borderWidth, borderColor: colors().sidebarBorder, borderRadius: tokens.cardRadius, backgroundColor: colors().surface }}>
-        <Text style={{ flex: widePayment() ? 1 : undefined, color: colors().foreground, fontSize: tokens.body, fontWeight: "600" }}>{labels().payment}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: tokens.contentGap }}>
-          {payments.map((payment) => <View style={{ width: paymentImageSize(), gap: tokens.optionGap }}>
-            <Text style={{ color: colors().muted, fontSize: tokens.body, textAlign: "center" }}>{t(payment.alt, { locale: props.language })}</Text>
-            <Image src={payment.image} accessibilityLabel={t(payment.alt, { locale: props.language })} style={{ width: paymentImageSize(), height: paymentImageSize(), objectFit: "contain" }} />
-          </View>)}
+      <View class={\`gap-6 rounded-xl border border-border bg-card p-5 \${widePayment() ? "flex-row" : "flex-col"}\`}>
+        <Text class={\`text-sm font-semibold text-card-foreground \${widePayment() ? "flex-1" : ""}\`}>{labels().payment}</Text>
+        <View class="flex-row flex-wrap gap-4">
+          <Each of={payments} key={(payment) => payment.id}>
+            {(payment) => (
+              <View class="gap-2" style={{ width: paymentImageSize() }}>
+                <Text class="text-center text-sm text-muted-foreground">{t(payment().alt, { locale: props.language })}</Text>
+                <Image src={payment().image} accessibilityLabel={t(payment().alt, { locale: props.language })} style={{ width: paymentImageSize(), height: paymentImageSize(), objectFit: "contain" }} />
+              </View>
+            )}
+          </Each>
         </View>
       </View>
     </View>

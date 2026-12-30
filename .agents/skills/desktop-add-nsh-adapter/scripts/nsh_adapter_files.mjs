@@ -109,7 +109,9 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     for (const key of omittedLabels) delete messages[key];
     locales[language] = messages;
   }
+  files.set(member + '/theme.json', readAsset('theme.json'));
   files.set(member + '/tokens.ts', readAsset('tokens.ts'));
+  files.set(member + '/ui.tsx', readAsset('ui.tsx'));
   files.set(member + '/App.shared.tsx', fill(readAsset('App.shared.tsx'), { '__PROJECT_ID__': id }));
   files.set(member + '/tsconfig.json', readAsset('tsconfig.json'));
   const backendBaseUrls = backend?.baseUrls;
@@ -126,15 +128,15 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     '__NAME_ZH__': JSON.stringify(nameZh), '__NAME_EN__': JSON.stringify(nameEn),
     '__COMPACT__': String(profile.sidebar_mode === 'compact'),
     '__DESKTOP_IMPORT__': desktop ? 'import { DesktopPanel } from ' + '"./desktop";' : '',
-    '__DESKTOP_PANEL__': desktop ? '{nativeDesktop && <DesktopPanel language={language()} title={title()} showControls={page() === "home"} onSettings={() => page.set("settings")} renderWindow={() => <App secondary />} />}' : '',
+    '__DESKTOP_PANEL__': desktop ? '<If when={nativeDesktop}><DesktopPanel language={language()} title={title()} showControls={page() === "home"} onSettings={() => page.set("settings")} renderWindow={() => <App secondary />} /></If>' : '',
     '__ABOUT_IMPORT__': about ? 'import { AboutPage } from ' + '"./about";' : '',
-    '__ABOUT_NAV__': about ? '{nativeDesktop && <NavAction label={t("about", { locale: language() })} selected={page() === "about"} rail={rail} onPress={() => page.set("about")} />}' : '',
-    '__ABOUT_PAGE__': about ? '{nativeDesktop && page() === "about" && <AboutPage language={language()} />}' : '',
+    '__ABOUT_NAV__': about ? '<If when={nativeDesktop}><NavItem label={t("about", { locale: language() })} selected={page() === "about"} rail={rail} onPress={() => page.set("about")} /></If>' : '',
+    '__ABOUT_PAGE__': about ? '<If when={nativeDesktop && page() === "about"}><AboutPage language={language()} /></If>' : '',
     '__SPONSOR_IMPORT__': sponsor ? 'import { SponsorPage } from ' + '"./sponsor";' : '',
-    '__SPONSOR_NAV__': sponsor ? '{nativeDesktop && <NavAction label={t("sponsor", { locale: language() })} selected={page() === "sponsor"} rail={rail} onPress={() => page.set("sponsor")} />}' : '',
-    '__SPONSOR_PAGE__': sponsor ? '{nativeDesktop && page() === "sponsor" && <SponsorPage language={language()} availableWidth={Math.max(0, windowSize().width - (narrow() ? 0 : Number(sidebarWidth())) - (narrow() ? tokens.contentGap : tokens.contentPadding) * 2)} />}' : '',
+    '__SPONSOR_NAV__': sponsor ? '<If when={nativeDesktop}><NavItem label={t("sponsor", { locale: language() })} selected={page() === "sponsor"} rail={rail} onPress={() => page.set("sponsor")} /></If>' : '',
+    '__SPONSOR_PAGE__': sponsor ? '<If when={nativeDesktop && page() === "sponsor"}><SponsorPage language={language()} availableWidth={Math.max(0, windowSize().width - (narrow() ? 0 : Number(sidebarWidth())) - (narrow() ? tokens.contentGap : tokens.contentPadding) * 2)} /></If>' : '',
     '__LOGO_IMPORT__': logo ? 'import { Image } from "nsh";\nimport logo from ' + '"./assets/logo.png";' : '',
-    '__LOGO_NODE__': logo ? '{nativeDesktop && <Image src={logo} accessibilityLabel={title() + " Logo"} style={{ width: tokens.sidebarBrandMark, height: tokens.sidebarBrandMark, borderRadius: tokens.sidebarBrandRadius }} />}' : '',
+    '__LOGO_NODE__': logo ? '<If when={nativeDesktop}><Image src={logo} accessibilityLabel={title() + " Logo"} class="h-[34px] w-[34px] rounded-[10px]" /></If>' : '',
   };
   files.set(member + '/App.tsx', fill(readAsset('App.tsx'), app));
 
@@ -159,7 +161,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
         'const deepLinkCount = signal(0);',
         'if (win.main) UrlScheme.on("open", ({ url }) => { if (url === ' + JSON.stringify(scheme + '://restore') + ') { win.focus(); deepLinkCount.update(count => count + 1); } });',
       ].join('\n') : '',
-      '__DEEP_LINK_NODE__': deepLink ? '{deepLinkCount() > 0 && <Text style={{ color: palette(colorScheme()).muted }}>{t("deep_link_received", { locale: props.language })}: {deepLinkCount()}</Text>}' : '',
+      '__DEEP_LINK_NODE__': deepLink ? '<If when={deepLinkCount() > 0}><Text class="text-sm text-muted-foreground">{t("deep_link_received", { locale: props.language })}: {deepLinkCount()}</Text></If>' : '',
     }));
     if (tray) files.set(member + '/assets/tray.svg', readAsset('tray.svg'));
     // The official headless API injects startup and runtime URLs without registering an OS handler.
@@ -306,7 +308,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   files.set(member + '/Cargo.toml', manifest);
   const applicationId = 'com.' + id.split('_').map(part => 'p' + part).join('.') + '.app';
   files.set(member + '/nsh.json', JSON.stringify({
-    name: nameZh, localizedNames: { en: nameEn }, id: applicationId, version, build: 1, rust: '.', appearance: 'system',
+    name: nameZh, localizedNames: { en: nameEn }, id: applicationId, version, build: 1, rust: '.', appearance: 'system', theme: 'theme.json',
     ...(mobile ? { statusBar: { foreground: 'auto' } } : {}),
     ...(logo ? { icon: 'assets/logo.png' } : {}),
     ...(desktop ? { window: { title: nameZh, defaultSize: { width: 1024, height: 700 }, ...(tray ? { closeOnPress: false } : {}) } } : {}),
