@@ -16,7 +16,7 @@ npm run nsh:test:tui -- --test <project-id>_nsh/App.test.tsx
 
 生成的 `App.platform.test.tsx` 含模拟移动平台、读取应用退出状态和注入 URL Scheme 的 headless 用例。应用有这个文件时，使用不带宿主目标的 `nsh:test` 执行全文件。原生桌面测试通过 `--nsh-filter` 选取实际支持宿主运行的用例。
 
-在应用目录运行官方 `nsh test --changed[=<基准提交>]`，只跑受 Git 变化影响的测试文件，含已暂存、未暂存和未跟踪文件。省略基准时对比 `HEAD`，工作区干净时改为对比与 `origin/main` 的共同祖先。共用配置、清单、Rust 源码变更或删除非测试文件会触发全量。`--reporter json` 输出结构化结果，与 `--trace` 互斥。这些是官方 CLI 参数，受管 `nsh:test` 仍按上述精确选择器运行。
+在应用目录运行官方 `nsh test --changed[=<基准提交>]`，只跑受 Git 变化影响的测试文件，含已暂存、未暂存和未跟踪文件。省略基准时对比 `HEAD`，工作区干净时改为对比与 `origin/main` 的共同祖先。共用配置、清单、Rust 源码变更或删除非测试文件会触发全量。`--reporter json` 输出结构化结果，与 `--trace` 互斥。需要用真实平台渲染引擎做无头视觉截图验收时，可在应用目录运行官方 `nsh test --target <平台> --headless` 并结合 `app.screenshot(path)` 分别检查浅色与深色主题；需要附着到已运行的 `nsh dev` 窗口实时交互调试时，可使用 `nsh test --attach`。这些是官方 CLI 参数，受管 `nsh:test` 仍按上述精确选择器运行。
 
 官方 `nsh test <目录>` 会发现 TSX 测试并可能先运行 Rust 测试，不能把目录当精确文件。开发只运行本次受影响测试；全量仍须当次人类明确授权，显式传 `--scope full --human-authorization <来源>`。平台模拟只证明模拟交互，原生运行、安装、签名与候选 E2E 各自取证。
 

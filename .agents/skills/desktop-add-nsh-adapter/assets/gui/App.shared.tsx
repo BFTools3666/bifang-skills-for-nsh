@@ -1,42 +1,20 @@
-import { colorScheme, platform, resource, Text, View } from "nsh";
-import { Button as BaseButton } from "nsh/base";
+import { resource, Text, View } from "nsh";
+import { isAvailable } from "nsh/desktop";
 import { t, type LocaleTag } from "nsh/i18n";
 import { Scaffold } from "__PROJECT_ID__/native";
-import { palette, tokens } from "./tokens";
+import { Button } from "./ui";
 
-export const nativeDesktop = platform.idiom !== "terminal" && (platform.os === "macos" || platform.os === "windows" || platform.os === "linux");
-
-export function Action(props: { label: string; onPress: () => void; selected?: boolean }) {
-  const colors = () => palette(colorScheme());
-  return (
-    <BaseButton
-      onPress={props.onPress}
-      selected={props.selected}
-      accessibilityLabel={props.label}
-      focusStyle={nativeDesktop ? { borderColor: colors().focus } : undefined}
-      style={{
-        minHeight: tokens.controlHeight,
-        paddingHorizontal: tokens.controlPaddingHorizontal,
-        paddingVertical: tokens.controlPaddingVertical,
-        borderWidth: nativeDesktop ? tokens.borderWidth : 0,
-        borderColor: "transparent",
-        borderRadius: tokens.radius,
-        backgroundColor: props.selected ? colors().selected : colors().surface,
-      }}
-    >
-      <Text style={{ color: colors().foreground, fontSize: tokens.body }}>{props.label}</Text>
-    </BaseButton>
-  );
-}
+export const nativeDesktop = isAvailable;
+export const Action = Button;
 
 /** Shared product view: desktop, mobile, Web, and terminal entries render this module. */
 export function HomeContent(props: { language: LocaleTag; title: string }) {
   const initialized = resource(() => Scaffold.status());
 
   return (
-    <View style={{ gap: 12 }}>
-      <Text style={{ color: palette(colorScheme()).foreground, fontSize: tokens.title }}>{props.title}</Text>
-      <Text style={{ color: palette(colorScheme()).muted, fontSize: tokens.body }}>
+    <View class="gap-3">
+      <Text class="text-xl font-semibold text-foreground">{props.title}</Text>
+      <Text class="text-sm text-muted-foreground">
         {t(initialized.loading() ? "status_loading" : initialized.error() ? "status_error" : initialized() === true ? "neutral" : "status_uninitialized", { locale: props.language })}
       </Text>
     </View>

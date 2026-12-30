@@ -70,13 +70,15 @@ Rust 组件或 effect 的 `cleanup` 执行时仍可读取其创建的信号与�
 
 | 模板职责 | 官方实现与边界 |
 | --- | --- |
-| 语义控件 | `nsh/base` 的 Button、Radio/RadioGroup、Collapsible；应用 Token 只负责外观，控件拥有焦点、键盘和可访问性。 |
+| 语义控件与 `ui` 层 | `ui.tsx` 包装 `nsh/base` 的 Button、RadioGroup（`axis="horizontal"`）/Radio、Collapsible，统一原生 `transition`、`active:scale-[0.97]`、`focus-visible:`、`selected:`/`checked:`，保留焦点、键盘与可访问语义。 |
+| 主题与样式 | `theme.json`（shadcn `cssVars` 格式，含 `radius` 与 `light`/`dark` 语义色板）由 `nsh.json` `"theme"` 加载；组件使用原生 Tailwind 语义类，零 JS 色板重算。`tokens.ts` 仅保留响应式断点与动态尺寸常数。 |
+| 控制流与安全区 | `<If when={...} else={...}>` 与 `<Each of={...} key={...}>` 避免重建丢状态；移动安全区优先用原生 CSS `env(safe-area-inset-*)`，动态几何计算时再用 `safeArea()`。 |
 | 语言与格式化 | `locales/zh.json`、`locales/en.json` 提供离线文案和官方翻译类型。`t` 查找与回退，`setLocale` 同步当前 surface 的语言和 Intl。NSH Storage 持久化选择，各窗口订阅共享偏好。 |
 | 异步 core 状态 | `resource(() => Scaffold.status())` 管理 loading/value/error、owner 释放与过期结果，不手工维护 Promise 的存活标记。 |
-| 主题与偏好 | `colorScheme`、`setColorScheme`、Storage；持久化失败保持可见。页面临时状态由 TSX signal 持有，不移入业务 core。 |
-| 桌面窗口、菜单 | `nsh/desktop` 的 Window、WindowRef、Menu、Application；声明 `capabilities.application` 与受限的 windows 权限。 |
+| 主题偏好与动效 | `setColorScheme`、Storage 持久化选择，失败保持可见；侧栏折叠等用户触发布局变化在非 `reduceMotion()` 下使用 `LayoutAnimation`。页面临时状态由 TSX signal 持有，不移入业务 core。 |
+| 桌面能力探测与窗口 | `nsh/desktop` 的 `isAvailable` 探测桌面原生能力，`Window`、`WindowRef`、`Menu`、`Application` 管理多窗口与菜单；声明 `capabilities.application` 与受限的 windows 权限。 |
 | 托盘、单实例、链接 | 选中才使用 Tray、singleInstance、schemes 与 UrlScheme；深链接只接受固定恢复 URL，并恢复聚焦。 |
-| 移动导航 | 当前主题底栏基于官方语义 Button 和 safeArea；产品要求系统导航时用 `nsh/mobile` TabBar，验证安全区和选中态。 |
+| 移动导航 | 当前主题底栏基于 `ui.tsx` 的语义 Button 与原生 `env(safe-area-inset-*)`；产品要求系统导航时用 `nsh/mobile` TabBar，验证安全区和选中态。 |
 | 在线更新 | 按项目已选协议加载 [NSH 应用更新 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-app-update/SKILL.md)。离线更新日志继续用随包资源。 |
 
 隐式主窗口关闭时会退出应用，各 `<Window>` 场景独立管理。模板无托盘时用 `application.quitMode: "lastWindowClosed"` 明确最后一窗关闭退出的策略。有托盘时用 `"explicit"`，主窗关闭隐藏，由菜单调用 `Application.quit()`。`Application.on("reopen")` 负责再次启动或 Dock 恢复窗口。[桌面生命周期](https://github.com/longbridge/nsh/blob/v0.11.1/website/modules/nsh-desktop.md#quitting)

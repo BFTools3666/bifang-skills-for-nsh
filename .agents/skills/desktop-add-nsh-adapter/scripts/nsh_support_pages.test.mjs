@@ -40,5 +40,7 @@ test('sponsor generator uses supplied media, currency, and official translation 
   assert.match(source, /USD 7/u);
   assert.match(source, /t\("sponsor\.payment_instructions", \{ locale: props\.language \}\)/u);
   assert.match(source, /"sponsor\.tier_name"|tokens\.sponsorMaxWidth/u);
+  assert.match(source, /<Each of=\{tiers\}/u);
+  assert.doesNotMatch(source, /palette\(/u);
   assert.match(source, /const columns = \(\) => width\(\) >= tokens\.sponsorCardMinWidth \* 3/u);
 });
