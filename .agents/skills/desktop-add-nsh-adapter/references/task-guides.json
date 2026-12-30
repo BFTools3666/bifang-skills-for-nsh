@@ -2,7 +2,7 @@
   {
     "file": "references/mixed-tsx-first.md",
     "topics": ["Mixed"],
-    "triggers": ["NSH Mixed", "Mixed 项目", "TSX 优先", "TSX 业务逻辑", "TSX 作为业务逻辑优先开发", "业务逻辑放在 TSX", "Rust 逻辑迁到 TSX", "TSX 与 Rust 分工", "TSX 端内业务", "TSX 快照截断", "TSX 匿名直连", "TSX-first", "TSX business logic", "Mixed TSX", "Mixed 开发", "Mixed 业务逻辑", "Mixed OTA", "TSX OTA", "TSX 优先开发", "TSX 业务逻辑优先", "业务逻辑迁到 TSX", "TSX-first development"]
+    "triggers": ["NSH Mixed", "Mixed 项目", "TSX 优先", "TSX 业务逻辑", "TSX 作为业务逻辑优先开发", "业务逻辑放在 TSX", "Rust 逻辑迁到 TSX", "TSX 与 Rust 分工", "TSX 端内业务", "TSX 快照截断", "TSX 匿名直连", "Storage.setItem", "TSX-first", "TSX business logic", "Mixed TSX", "Mixed 开发", "Mixed 业务逻辑", "Mixed OTA", "TSX OTA", "TSX 优先开发", "TSX 业务逻辑优先", "业务逻辑迁到 TSX", "TSX-first development"]
   },
   {
     "file": "references/tsx-and-nshm.md",
@@ -10,26 +10,26 @@
   },
   {
     "file": "references/runtime-and-capabilities.md",
-    "triggers": ["NSH 0.11", "NSH 0.11.1", "NSH0.11", "升级 NSH", "升级NSH", "NSH 升级", "NSH升级", "NSH 框架升级", "NSH框架升级", "NSH 运行时升级", "NSH 从零验证", "NSH 本地回归", "NSH 提交前检查", "NSH 回归耗时", "NSH 文档提交", "NSH 从零回归", "NSH从零验证", "NSH CLI 回归", "NSH 回归", "补丁包未选用", "补丁警告", "patch was not used", "was not used in the crate graph", "NSH crates.io", "NSH运行时升级", "nsh upgrade", "NSH 工具链", "NSH工具链", "nsh vendor", "linkedSignal", "异步 computed"]
+    "triggers": ["NSH 0.12", "NSH 0.12.0", "NSH 知识库", "NSH0.12", "升级 NSH", "升级NSH", "NSH 升级", "NSH升级", "NSH 框架升级", "NSH框架升级", "NSH 运行时升级", "NSH 从零验证", "NSH 本地回归", "NSH 提交前检查", "NSH 回归耗时", "NSH 文档提交", "NSH 从零回归", "NSH从零验证", "NSH CLI 回归", "NSH 回归", "补丁包未选用", "补丁警告", "patch was not used", "was not used in the crate graph", "NSH crates.io", "NSH运行时升级", "nsh upgrade", "NSH 工具链", "NSH工具链", "nsh vendor", "linkedSignal", "异步 computed"]
   },
   {
     "file": "references/platform-capabilities.md",
-    "triggers": ["MediaSession", "UrlScheme"]
+    "triggers": ["MediaSession", "Notifications", "系统通知", "fs/promises", "OPFS", "Photos.pickVideo", "WebView", "injectJavaScript", "UrlScheme"]
   },
   {
     "file": "references/testing.md",
-    "triggers": ["nsh test --changed", "nsh-unknown-key", "nsh-invalid-value"]
+    "triggers": ["__eh_frame", "nsh test --changed", "nsh test --attach", "ERR_NSH_TEST_COVERED", "role:splitter", "nsh-unknown-key", "nsh-invalid-value"]
   },
   {
     "file": "references/nsh-gui.md",
-    "triggers": ["ComboboxRef", "SliderRef", "sharedElement", "sharedBounds", "dragValue", "onGestureCancel", "共享元素转场", "FileDialog", "文件对话框", "ShortcutInput", "AlertDialog", "RichEditor", "DataTable", "sharedScope", "sharedResize", "onColumnMove"]
+    "triggers": ["ComboboxRef", "SliderRef", "sharedElement", "sharedBounds", "dragValue", "onGestureCancel", "共享元素转场", "FileDialog", "文件对话框", "ShortcutInput", "AlertDialog", "RichEditor", "selectionMenu", "contextMenu", "LayoutAnimation", "smoothWheel", "wheelMomentum", "onFileDragOver", "spellCheck", "DataTable", "sharedScope", "sharedResize", "onColumnMove"]
   },
   {
     "file": "references/async-consistency.md",
-    "triggers": ["T01", "请求去重", "异步任务与数据一致性", "异步刷新", "异步请求", "旧请求", "旧数据又回来了", "请求乱序", "过期响应", "重复请求", "隐藏窗口", "后台刷新", "恢复刷新", "请求竞态"]
+    "triggers": ["T01", "lifecycle()", "wakeCount", "AbortSignal.any", "请求去重", "异步任务与数据一致性", "异步刷新", "异步请求", "旧请求", "旧数据又回来了", "请求乱序", "过期响应", "重复请求", "隐藏窗口", "后台刷新", "恢复刷新", "请求竞态"]
   },
   {
     "file": "references/host-performance.md",
-    "triggers": ["T02", "大数据量", "性能优化", "数据处理与资源效率", "大量数据", "内存上涨", "内存占用", "资源效率", "重复聚合", "取消计算", "长列表性能"]
+    "triggers": ["T02", "onPrefetch", "ReadonlyListSource", "大数据量", "性能优化", "数据处理与资源效率", "大量数据", "内存上涨", "内存占用", "资源效率", "重复聚合", "取消计算", "长列表性能"]
   }
 ]

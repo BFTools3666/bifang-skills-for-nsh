@@ -5,10 +5,10 @@
 ## 合并检查，复查后再下载
 
 1. 启动、到期、恢复网络、回到前台和手动检查共用一个调度入口。若项目要求前台或联网，条件未满足时只记待查。恢复时重新判断是否到期，多个事件合并成一次检查。手动操作能否跳过间隔由项目决定，仍复用进行中的检查。
-2. 展示候选时保存更新源、版本、构建号和已提供的大小。确认后把 `checkForPackage()`、比较候选和 `downloadPackage()` 串成一个操作。自动检查与扩展更新也须服从同一调度。NSH 0.11.1 拒绝重叠调用，但两次调用间仍可插入新检查。下载会使用最近检查的结果。
+2. 展示候选时保存更新源、版本、构建号和已提供的大小。确认后把 `checkForPackage()`、比较候选和 `downloadPackage()` 串成一个操作。自动检查与扩展更新也须服从同一调度。NSH 0.12.0 会等待进行中的检查，下载或安装期间则拒绝新操作。`downloadPackage()` 使用调用时最近检查的结果，等待检查期间若该候选的摘要改变，下载会被拒绝。框架无法识别调用前已过期的用户确认。
 3. 复查得到 B 时，撤销 A 的操作并重新展示 B，等待新的确认。合并同一候选的重复点击。失败或取消后释放任务，允许重查。公开的 `PackageUpdate` 没有包摘要。若需逐字节绑定，另从可信发布元数据或宿主桥校验不可变标识。
 
-[候选复查与条件撤回示例](examples/update-flow.mjs) 独立演示调用顺序。接入时由宿主桥核实可信身份、执行原子操作并校验宿主能力。[NSH 并发与候选记录](https://github.com/longbridge/nsh/blob/v0.11.1/crates/nsh-core/src/runtime/updater.rs#L701-L753) · [下载入口](https://github.com/longbridge/nsh/blob/v0.11.1/crates/nsh-core/src/runtime/updater.rs#L1974-L1986)
+[候选复查与条件撤回示例](examples/update-flow.mjs) 独立演示调用顺序。普通检查、下载和重启直接使用 `nsh/updater`。示例中的条件撤回等操作需要宿主另行提供。[NSH 并发与候选记录](https://github.com/longbridge/nsh/blob/v0.12.0/website/modules/nsh-updater.md#calls-in-progress) · [下载入口](https://github.com/longbridge/nsh/blob/v0.12.0/crates/nsh-core/src/runtime/updater.rs#L2101-L2115)
 
 ## 分清宿主、运行包与暂存包
 
@@ -26,13 +26,13 @@
 
 ## 撤回与替换
 
-复查期间禁用旧重启操作，丢弃期间的点击。超时、检查异常或没有合适候选均不能单独证明撤回。收到明确撤回后，若宿主提供暂存管理能力，在同一更新锁内核对身份并清理匹配项，或使用原子条件操作。未提供清理能力时，只能使旧操作失效，无法保证离线设备上的暂存包消失。替换候选时保留仍可验证的[补丁基线](ota-delta.md)。分别验证服务端撤回、设备收到吊销和试运行失败回退。
+复查期间禁用旧重启操作，丢弃期间的点击。超时、检查异常或没有合适候选均不能单独证明撤回。收到明确撤回后，若宿主提供暂存管理能力，在同一更新锁内核对身份并清理匹配项，或使用原子条件操作。未提供清理能力时，只能使旧操作失效，无法保证离线设备上的暂存包消失。替换候选时保留仍可验证的[补丁基线](ota-delta.md)。分别验证服务端撤回和试运行失败回退。标准 OTA 不应用吊销列表，见[轮换与吊销](ota-packaging-and-keys.md#轮换与吊销)。
 
-支持主动重启的桌面宿主可在用户再次确认后调用 `restartToPackage()`。成功时当前进程会退出。iOS 和 Android 标准入口等到下次冷启动，回到前台不算冷启动。额外重启能力按宿主单独验证。[启动与试运行](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/ota-updates.md#at-each-start) · [平台重启入口](https://github.com/longbridge/nsh/blob/v0.11.1/crates/nsh-core/src/runtime/updater.rs#L2485-L2509)
+用户确认重启时，先保存草稿并等待写入完成，再调用 `restartToPackage()`。成功会结束本轮运行，Promise 只在失败时返回错误。桌面重新启动应用。iOS 和 Android 在同一进程和视图中从首屏开始，内存状态丢失。同进程另有视图正在运行或已加载该应用时，移动端会报 `ERR_FEATURE_UNAVAILABLE_ON_PLATFORM`，保留暂存包等下次冷启动。启用更新但没有已下载的包时，调用会报 `ERR_NSH_UPDATE_NOT_DOWNLOADED`。[启动与试运行](https://github.com/longbridge/nsh/blob/v0.12.0/website/docs/ota-updates.md#at-each-start) · [平台重启入口](https://github.com/longbridge/nsh/blob/v0.12.0/website/modules/nsh-updater.md#restarttopackage)
 
 ## 最小回归
 
 - 到期时离线，恢复网络与前台事件同时到达，只补查一次。未到期时不补查。展示 A 后复查得到 B，再点击 A，包体与补丁请求均为零。连续确认 B 两次只启动一次下载。失败或取消后可重新检查。
 - 宿主构建 10、运行 OTA 15、候选 16。最低宿主构建 11 时拒绝 16。下限改为 10 但缺少必需模块时仍拒绝。满足全部条件才可暂存 16，此时运行构建仍为 15。
 - A 已暂存，后续检查要求升级原生宿主。验证 A 不重复下载，强更仍可到达。分别在强更缓存到期前后断网，核对失败不续期，恢复后先重查再安装。
-- A 已暂存，复查超时保留 A。B 替换 A 后迟到的 A 撤回事件不能删除 B。复查期间点击 A，B 就绪后仍须新操作才能主动重启。重启后记录实际构建，分别核验健康确认和试运行失败后的回退。
+- A 已暂存，复查超时保留 A。B 替换 A 后迟到的 A 撤回事件不能删除 B。复查期间点击 A，B 就绪后仍须新操作才能主动重启。分别在移动端验证单视图切换、多视图拒绝及下次冷启动。用 `runningPackage()` 记录实际构建，分别核验健康确认和试运行失败后的回退。

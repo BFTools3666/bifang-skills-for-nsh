@@ -1,4 +1,4 @@
-import { appInfo, cleanup, LayoutAnimation, locale, mount, platform, reduceMotion, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type JSX } from "nsh";
+import { appInfo, cleanup, LayoutAnimation, locale, mount, platform, Scroll, setColorScheme, signal, Storage, Text, View, windowSize, type JSX } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { setLocale, t } from "nsh/i18n";
 import { HomeContent, nativeDesktop } from "./App.shared";
@@ -112,7 +112,7 @@ function App(props: { secondary?: boolean } = {}) {
     const next = !collapsed();
     try {
       await Storage.setItem("sidebar-collapsed", String(next));
-      if (!reduceMotion()) LayoutAnimation.configureNext(LayoutAnimation.create(180));
+      LayoutAnimation.configureNext(LayoutAnimation.create(180));
       collapsed.set(next);
       error.set("");
     } catch {

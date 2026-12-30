@@ -1,7 +1,7 @@
 [
   {
     "file": "SKILL.md",
-    "triggers": ["asset:/", "nsh symbolicate"]
+    "triggers": ["asset:/", "nsh symbolicate", "NSH 运行时裁剪", "iOS 透明图标"]
   },
   {
     "file": "references/framework-patches.md",

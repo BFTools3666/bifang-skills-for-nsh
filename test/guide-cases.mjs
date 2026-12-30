@@ -10,13 +10,15 @@ const ui = [
   'TSX 开发', 'NSHM 开发', '原生模块', '请求编排', '事件订阅', 'nsh compat record', 'nsh compat check',
 ];
 const framework = ['NSH 从零验证', 'NSH 从零回归', 'NSH 本地回归', 'NSH 提交前检查', 'NSH 回归耗时', 'NSH 文档提交', 'NSH CLI 回归测试', 'NSH CLI 补丁包未选用', 'NSH 补丁警告', 'patch was not used in the crate graph', 'NSH crates.io',
-  'NSH 升级', 'NSH升级', 'NSH 框架升级', '升级 NSH', 'NSH 0.11', `NSH ${version}`, 'NSH0.11', `NSH${version}`, `升级NSH到${version}`,
-  `升级NSH相关知识到${version}`, 'NSH 工具链', 'nsh vendor'];
-const platform = ['MediaSession', 'UrlScheme'];
-const testing = ['nsh test --changed', 'nsh-unknown-key', 'nsh-invalid-value'];
-const gui = ['AlertDialog.show', 'RichEditor', 'DataTable', 'ShortcutInput', 'sharedScope', 'sharedResize', 'onColumnMove'];
+  'NSH 升级', 'NSH升级', 'NSH 框架升级', '升级 NSH', 'NSH 0.12', `NSH ${version}`, 'NSH0.12', `NSH${version}`, `升级NSH到${version}`,
+  `升级NSH相关知识到${version}`, 'NSH 知识库', `升级NSH知识库 到${version}`, 'NSH 工具链', 'nsh vendor'];
+const platform = ['MediaSession', 'UrlScheme', 'Notifications.show', 'Notifications.on', 'Photos.pickVideo', 'WebView', 'injectJavaScript'];
+const testing = ['__eh_frame section too large', 'nsh test --changed', 'nsh test --attach', 'ERR_NSH_TEST_COVERED', 'role:splitter', 'nsh-unknown-key', 'nsh-invalid-value'];
+const gui = ['AlertDialog.show', 'RichEditor', 'DataTable', 'ShortcutInput', 'sharedScope', 'sharedResize', 'onColumnMove',
+  'selectionMenu', 'contextMenu', 'LayoutAnimation', 'smoothWheel', 'wheelMomentum', 'onFileDragOver', 'spellCheck'];
 const titleBar = ['自定义标题栏避让原生窗控并保留拖动区域', '自绘标题栏保留系统按钮', 'NSH 标题栏按钮无法点击',
-  'NSH custom title bar', 'custom title bar with native window controls', 'titleBar.controls', 'win.titleBar()', 'windowDrag'];
+  'NSH custom title bar', 'custom title bar with native window controls', 'titleBar.controls', 'win.titleBar()', 'windowDrag', 'TitleBar'];
+const manifests = ['updater.replaces', 'nsh update-manifest', 'nsh update-manifest --channel'];
 const updates = ['升级', '应用升级', '升级逻辑', '强更'];
 const combined = ['TSX、NSHM 和升级逻辑', '验证升级、NSHM以及TSX的开发标准', 'TSX NSHM 升级逻辑',
   '从零创建一个NSH测试项目，验证升级、NSHM以及TSX的开发标准能否被正确检索、加载和执行'];
@@ -34,6 +36,13 @@ const qa = 'skills/bifang-qa/references/app-update-check.md';
 const runtime = ref + 'runtime-and-capabilities.md';
 const matrix = [
   ...ui.map(q => ['developer', q, [dev]]),
+  ...manifests.map(q => ['developer', q, [update]]),
+  ['developer', 'restartToPackage', [schedule]],
+  ['developer', '移动端 OTA 重启', [update, ota, qa, schedule]],
+  ['developer', 'Storage.setItem', [mixed]],
+  ...['AbortSignal.any', 'lifecycle()', 'wakeCount'].map(q => ['developer', q, [ref + 'async-consistency.md']]),
+  ...['onPrefetch', 'ReadonlyListSource'].map(q => ['developer', q, [ref + 'host-performance.md']]),
+  ...['系统通知', 'Notifications', 'fs/promises', 'OPFS'].map(q => ['developer', q, [ref + 'platform-capabilities.md']]),
   ...updates.map(q => ['developer', q, [update, qa]]),
   ...framework.map(q => ['developer', q, [runtime]]),
   ...platform.map(q => ['developer', q, [ref + 'platform-capabilities.md']]),
@@ -61,7 +70,8 @@ const matrix = [
   ['developer', 'Mixed OTA', [mixed, update, ota, qa]],
   ['operations', 'OTA 打包', [update, ota, qa]],
   ['operations', 'nshpkg --previous-package', [update, ota]],
-  ...['asset:/', 'nsh symbolicate'].map(q => ['operations', q, ['skills/bifang-package-nsh/SKILL.md']]),
+  ...['asset:/', 'nsh symbolicate', 'NSH 运行时裁剪'].map(q => ['operations', q, ['skills/bifang-package-nsh/SKILL.md']]),
+  ['operations', 'iOS 透明图标', ['skills/bifang-package-nsh/SKILL.md', 'skills/bifang-ui-foundation/references/icons-and-imagery.md']],
   ['project-manager', 'NSH Mixed', [mixed]],
   ...mixedQueries.map(q => ['developer', q, [mixed]]),
   ...tsxQueries.map(q => ['developer', q, [dev, mixed]]),
@@ -85,10 +95,10 @@ const matrix = [
   ...['开发新功能', '无关问题', '升级依赖', '升级 Harness'].map(q => ['developer', q, []]),
 ];
 
-const appTopics = [...updates,
+const appTopics = [...updates, ...manifests, 'restartToPackage', '移动端 OTA 重启',
   'OTA 构建号占用', 'OTA 共享资源', 'OTA 暂存后检查整包', '强更缓存到期', '应用更新', 'OTA', '宿主能力', 'Extensions.install', 'Extensions.uninstall', 'nshpkg --previous-package',
   'NSH OTA 按需下载', 'OTA 宿主版本门槛', '暂存包能否作为增量基线', '补丁还原后摘要不同', '待重启更新撤回与替换', '按需安装签名扩展'];
 const variants = ['ｎｓｈｍ开发', 'TSX / NSHM'];
-const queries = [...ui, ...mixedQueries, ...tsxQueries, ...framework, ...platform, ...testing, ...gui, ...appTopics, ...combined, ...variants];
+const queries = [...ui, ...mixedQueries, ...tsxQueries, ...framework, ...platform, ...testing, ...gui, 'Storage.setItem', 'AbortSignal.any', 'lifecycle()', 'wakeCount', 'onPrefetch', 'ReadonlyListSource', ...appTopics, ...combined, ...variants];
 const exclusions = ['TSX9开发', 'NSHM Axum', 'TSX、NSHM，未知词'];
 export { appTopics, combined, exclusions, matrix, queries, runtime, update, variants };

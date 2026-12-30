@@ -115,6 +115,9 @@ export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedL
   const files = renderNshAdapterFiles(options, core.version, {
     installRuntime: !managedRuntime, approvedLogo, backend,
   });
+  if (['.cargo/config', '.cargo/config.toml'].some(file => fs.existsSync(path.join(root, file)))) {
+    files.delete('.cargo/config.toml');
+  }
   if (!managedRuntime) {
     const skill = rustCore ?? path.join(root, '.harness/bifang/skills/bifang-rust-core/SKILL.md');
     const helper = path.join(path.dirname(skill), 'scripts/cargo_device_config.mjs');
