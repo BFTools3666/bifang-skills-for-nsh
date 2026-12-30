@@ -15,13 +15,21 @@ const framework = ['NSH 从零验证', 'NSH 从零回归', 'NSH 本地回归', '
 const platform = ['MediaSession', 'UrlScheme'];
 const testing = ['nsh test --changed', 'nsh-unknown-key', 'nsh-invalid-value'];
 const gui = ['AlertDialog.show', 'RichEditor', 'DataTable', 'ShortcutInput', 'sharedScope', 'sharedResize', 'onColumnMove'];
+const titleBar = ['自定义标题栏避让原生窗控并保留拖动区域', '自绘标题栏保留系统按钮', 'NSH 标题栏按钮无法点击',
+  'NSH custom title bar', 'custom title bar with native window controls', 'titleBar.controls', 'win.titleBar()', 'windowDrag'];
 const updates = ['升级', '应用升级', '升级逻辑', '强更'];
 const combined = ['TSX、NSHM 和升级逻辑', '验证升级、NSHM以及TSX的开发标准', 'TSX NSHM 升级逻辑',
   '从零创建一个NSH测试项目，验证升级、NSHM以及TSX的开发标准能否被正确检索、加载和执行'];
 const ref = 'skills/desktop-add-nsh-adapter/references/';
 const dev = ref + 'tsx-and-nshm.md';
+const mixed = ref + 'mixed-tsx-first.md';
+const mixedQueries = ['Mixed', 'NSH Mixed', 'Mixed 项目'];
+const tsxQueries = ['TSX 优先开发', 'TSX 业务逻辑', 'TSX-first', 'Rust 逻辑迁到 TSX'];
 const update = 'skills/bifang-nsh-app-update/SKILL.md';
 const ota = 'skills/bifang-nsh-app-update/references/ota-packaging-and-keys.md';
+const schedule = 'skills/bifang-nsh-app-update/references/ota-scheduling.md';
+const delta = 'skills/bifang-nsh-app-update/references/ota-delta.md';
+const extension = 'skills/bifang-nsh-app-update/references/extension-activation.md';
 const qa = 'skills/bifang-qa/references/app-update-check.md';
 const runtime = ref + 'runtime-and-capabilities.md';
 const matrix = [
@@ -31,6 +39,9 @@ const matrix = [
   ...platform.map(q => ['developer', q, [ref + 'platform-capabilities.md']]),
   ...testing.map(q => ['developer', q, [ref + 'testing.md']]),
   ...[...gui, 'FileDialog.openFolder', 'FileDialog.saveFile'].map(q => ['developer', q, [ref + 'nsh-gui.md']]),
+  ...titleBar.map(q => ['developer', q, ['skills/bifang-nsh-desktop/SKILL.md']]),
+  ['tester', '验证标题栏拖动区域与按钮点击', ['skills/bifang-nsh-desktop/SKILL.md']],
+  ...['网页标题栏拖动区域', '移动端标题栏按钮无法点击', 'windowDraggable', 'document.title'].map(q => ['developer', q, []]),
   ['developer', 'Extensions.install', [update]],
   ['developer', 'Extensions.uninstall', [update]],
   ...combined.map(q => ['developer', q, [dev, update, qa]]),
@@ -46,15 +57,38 @@ const matrix = [
   ['project-manager', 'TSX 与 NSHM', [dev]],
   ['tester', '强更', [update, qa]],
   ['tester', '升级逻辑', [update, qa]],
-  ['tester', 'NSHM TSX OTA', [dev, update, ota, qa]],
+  ['tester', 'NSHM TSX OTA', [dev, mixed, update, ota, qa]],
+  ['developer', 'Mixed OTA', [mixed, update, ota, qa]],
   ['operations', 'OTA 打包', [update, ota, qa]],
   ['operations', 'nshpkg --previous-package', [update, ota]],
   ...['asset:/', 'nsh symbolicate'].map(q => ['operations', q, ['skills/bifang-package-nsh/SKILL.md']]),
+  ['project-manager', 'NSH Mixed', [mixed]],
+  ...mixedQueries.map(q => ['developer', q, [mixed]]),
+  ...tsxQueries.map(q => ['developer', q, [dev, mixed]]),
+  ['developer', 'Mixed 项目 TSX 优先、OTA 暂存后检查整包', [mixed, dev, schedule, update, ota, qa]],
+  ['tester', '强更缓存到期', [schedule, update, qa]],
+  ['operations', 'OTA 构建号占用', [update, ota, qa]],
+  ['operations', 'OTA 共享资源', [update, ota, qa]],
+  ['developer', 'OTA 暂存后检查整包', [schedule, update, ota, qa]],
+  ...['mixed content', 'TSX9 优先', '旧页面兼容', '宿主进程退出'].map(q => ['developer', q, []]),
+  ['developer', '客户端 NSH OTA 按需更新', [update, ota, qa, schedule]],
+  ['developer', 'NSH OTA 按需下载', [update, ota, qa, schedule]],
+  ['tester', 'OTA 宿主版本门槛', [update, ota, qa, schedule]],
+  ['developer', '暂存包能否作为增量基线', [delta]],
+  ['operations', '补丁还原后摘要不同', [delta]],
+  ['tester', '待重启更新撤回与替换', [schedule]],
+  ['developer', '按需安装签名扩展', [extension]],
+  ['tester', 'extension activation failure', [extension]],
+  ['developer', '扩展激活失败', [extension]],
+  ['developer', '浏览器扩展激活失败', []],
+  ...['下载普通文件', '更新窗口标题', '浏览器扩展快捷键'].map(q => ['developer', q, []]),
   ...['开发新功能', '无关问题', '升级依赖', '升级 Harness'].map(q => ['developer', q, []]),
 ];
 
-const appTopics = [...updates, '应用更新', 'OTA', '宿主能力', 'Extensions.install', 'Extensions.uninstall', 'nshpkg --previous-package'];
+const appTopics = [...updates,
+  'OTA 构建号占用', 'OTA 共享资源', 'OTA 暂存后检查整包', '强更缓存到期', '应用更新', 'OTA', '宿主能力', 'Extensions.install', 'Extensions.uninstall', 'nshpkg --previous-package',
+  'NSH OTA 按需下载', 'OTA 宿主版本门槛', '暂存包能否作为增量基线', '补丁还原后摘要不同', '待重启更新撤回与替换', '按需安装签名扩展'];
 const variants = ['ｎｓｈｍ开发', 'TSX / NSHM'];
-const queries = [...ui, ...framework, ...platform, ...testing, ...gui, ...appTopics, ...combined, ...variants];
+const queries = [...ui, ...mixedQueries, ...tsxQueries, ...framework, ...platform, ...testing, ...gui, ...appTopics, ...combined, ...variants];
 const exclusions = ['TSX9开发', 'NSHM Axum', 'TSX、NSHM，未知词'];
 export { appTopics, combined, exclusions, matrix, queries, runtime, update, variants };

@@ -4,7 +4,7 @@
 
 `standard_id = nsh-gui-common-v1`，适用于根 Cargo `interfaces = ["nsh"]`。目标从 `nsh-targets` 读取。[受管运行时与目标](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)
 
-desktop、mobile、Web 图形目标先应用 `ui.foundation` 共用基座。三类目标均使用 Mixed 模式：TSX 组件、NSH `nsh/base` 语义控件、reactive signal 和 Rust native module；共享业务规则留在 Rust core。颜色、字号、间距和断点集中在 TSX Token。TSX 是 NSH 自有运行时，不套用 Tauri CSS、Mantine、React hooks 合同。
+desktop、mobile、Web 图形目标先应用 `ui.foundation` 共用基座。三类目标均使用 Mixed 模式，采用 TSX 组件、NSH `nsh/base` 语义控件、reactive signal 和 Rust native module。按 [TSX 优先开发](mixed-tsx-first.md) 组织端内业务逻辑，跨成员规则按实际消费者选择语言，权威校验留在可信层。颜色、字号、间距和断点集中在 TSX Token。TSX 是 NSH 自有运行时，不套用 Tauri CSS、Mantine、React hooks 合同。
 
 项目的可复用 UI 控件应包装对应的 `nsh/base` 元素，以其公开部件和状态应用项目 Token，保留原生焦点、键盘和可访问语义。自定义按钮内的可见文案用 `<Text>` 包裹，有 `label` 属性的控件用其公开属性。[官方设计指南](https://github.com/longbridge/nsh/blob/v0.11.1/skills/nsh-design-guides/references/design-guides.md) · [TSX 文本规则](https://github.com/longbridge/nsh/blob/v0.11.1/skills/nsh/references/tsx.md#text)
 

@@ -1,6 +1,6 @@
 ---
 name: bifang-nsh-app-update
-description: 为新建 NSH 应用制定首发整包、普通升级、强更和签名 OTA 的交付与验收标准。
+description: 为 NSH 应用制定首发整包、普通升级、强更、按需下载签名 OTA、增量校验和扩展激活的交付与验收标准。
 ---
 
 # NSH 应用更新、整包与 OTA
@@ -15,16 +15,21 @@ description: 为新建 NSH 应用制定首发整包、普通升级、强更和�
 
 ## 交付选择
 
+先按 [Mixed 项目 TSX 优先开发](../desktop-add-nsh-adapter/references/mixed-tsx-first.md) 核对端内业务逻辑，再按当前宿主标准核对签名包所需的运行时、原生模块、组件和权限；超出当前宿主合同的变更通过整包交付，不做历史兼容。
+
 | 变更 | 交付与检查 |
 | --- | --- |
 | 只改 TSX、TSX NSHM 或随包资源 | 核对依赖和权限后，用 `checkForPackage` 检查签名 OTA。构建号须高于宿主内置构建和当前运行构建，已暂存的相同制品不重复下载。 |
 | Rust NSHM、其他原生代码、运行时、宿主权限、信任锚或安装机制变化 | 构建整包，用 `checkForUpdate` 检查更新。替换 OTA 的整包内置构建号应高于要取代的包。新原生能力先随整包交付，再投放依赖它的 OTA。 |
 
-TSX 负责请求时机、进度、更新说明和交互。由宿主报告真实能力并执行验签、暂存和系统安装。启动、前台恢复与手动检查复用同一任务。下载前核对返回清单与选中制品的身份、版本、构建号和可用的完整性信息。下载成功只记暂存，完整退出后冷启动并核对实际运行构建。覆盖试运行失败回退、撤回、重复检查和中断重试。
+TSX 负责请求时机、进度、更新说明和交互。由宿主报告真实能力并执行验签、暂存和系统安装。启动、到期、网络与前台恢复、手动检查共用调度入口。下载前核对返回清单与选中制品的身份、版本、构建号和可用的完整性信息。下载成功只记暂存，完整退出后冷启动并核对实际运行构建。覆盖试运行失败回退、撤回、重复检查和中断重试。
+
+- [按需下载、宿主版本门槛与暂存撤回](references/ota-scheduling.md) 说明如何串行复查同一候选，区分原生宿主、运行包和暂存包，避免旧操作影响替换后的候选。
+- [增量基线与补丁校验](references/ota-delta.md) 说明如何复用待生效包，分别核对传输文件与还原结果，区分失败回退和取消。
 
 按 `canInstall` 选择整包安装路径。桌面需可写安装位置。Android 直发 APK 在应用声明 `REQUEST_INSTALL_PACKAGES` 且清单提供匹配 ABI 和 `sha256` 的 APK 时，可用 `downloadUpdate` 和 `installAndRestart` 交给系统安装器，复核签名连续性、授权、取消和重试。`installOnQuit` 仅供桌面使用。iOS、Android 商店 AAB 及 `--link` 条目按 `url` 打开已核准的外部入口。若项目提供独立安装桥，显式声明其能力，按接收端上限计算编码后的传输大小，验证完整长度、摘要、应用身份与签名，再交给系统。测试授权返回、取消和重试，系统确认后复查实际版本。[平台更新能力](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/app-updates.md#use-it)
 
-NSH 0.11 的桌面内置 `promptForUpdate` 由框架显示，无需为提示窗增加 `capabilities.windows`。自定义整包进度可调用 `downloadUpdate(onProgress, { signal })`。主动取消会以 `AbortError` 结束并清除残片，下次从头下载。网络中断保留可续传残片。OTA 的 `downloadPackage` 接收进度回调。未暂存就调用 `restartToPackage()` 会报 `ERR_NSH_UPDATE_NOT_DOWNLOADED`。iOS 和 Android 在下次启动生效。启用整包退出时安装的项目应覆盖暂存刷新失败后按原暂存版本安装的场景。 [提示窗口](https://github.com/longbridge/nsh/blob/v0.11.1/website/modules/nsh-updater.md#promptforupdate) · [下载与取消](https://github.com/longbridge/nsh/blob/v0.11.1/website/modules/nsh-updater.md#downloadupdate) · [暂存刷新](https://github.com/longbridge/nsh/pull/4049)
+NSH 0.11 的桌面内置 `promptForUpdate` 由框架显示，无需为提示窗增加 `capabilities.windows`。自定义整包进度可调用 `downloadUpdate(onProgress, { signal })`。主动取消会以 `AbortError` 结束并清除残片，下次从头下载。网络中断保留可续传残片。OTA 的 `downloadPackage` 接收进度回调。桌面未暂存就调用 `restartToPackage()` 会报 `ERR_NSH_UPDATE_NOT_DOWNLOADED`。iOS 和 Android 的标准入口在下次冷启动生效。启用整包退出时安装的项目应覆盖暂存刷新失败后按原暂存版本安装的场景。 [提示窗口](https://github.com/longbridge/nsh/blob/v0.11.1/website/modules/nsh-updater.md#promptforupdate) · [下载与取消](https://github.com/longbridge/nsh/blob/v0.11.1/website/modules/nsh-updater.md#downloadupdate) · [暂存刷新](https://github.com/longbridge/nsh/pull/4049)
 
 清单使用 `//主机/路径` 时，下载地址沿用清单的协议。核对解析后的协议、主机和端口。项目显式允许 HTTP 更新源时，验证跨源的明文 HTTP 下载会被拒绝。[地址解析](https://github.com/longbridge/nsh/blob/v0.11.1/crates/nsh-updater/src/lib.rs#L1122) · [同源检查](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/app-updates.md#a-feed-chosen-at-run-time)
 
@@ -40,6 +45,6 @@ Rust 入口 `nsh_updater::Config::check_package`、`check_extension`、`nsh_engi
 
 独立交付的附加功能可用 `nsh/extensions`，与宿主程序一起运行。宿主在 `nsh.json` 中声明 `extensions.api` 和 `extensions.roots`。扩展 API 的主版本必须一致，宿主次版本须满足扩展最低要求。扩展与宿主共享 VM、权限和存储，只接入受信任的代码。启用前核对扩展 ID、宿主 ID、接口类型和签名根。应用 OTA 使用自己的 `updater.packages.roots`。
 
-扩展通过 `nsh publish --extension --host <应用ID> --api <主版本.次版本>` 和项目签发入口生成单独的 `.nshpkg`，在扩展目录绑定自己的清单和递增构建号。按运行时选择更新源时设 `extensions.source` 为 `"runtime"`，以 `updater.publicKey` 验证清单。用 `checkForExtension(id, { url })` 检查，有更新才调用 `downloadExtension(available)`。只下载时在下次启动调用 `Extensions.activate(api)`。需要立即生效时，宿主先用 `Extensions.activate(api)` 提供 API，再调用 `Extensions.install(id)` 激活已下载扩展，或用 `Extensions.install(bytes)` 安装已签名的包，检查 `result.ok`。扩展的 `activate` 返回清理函数，在升级或 `Extensions.uninstall(id)` 时释放注册项、订阅和定时器。验证激活失败后旧版仍可用、卸载后仍保留防回滚记录。[扩展包](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/extensions.md) · [扩展更新](https://github.com/longbridge/nsh/blob/v0.11.1/website/modules/nsh-updater.md#extensions)
+扩展通过 `nsh publish --extension --host <应用ID> --api <主版本.次版本>` 和项目签发入口生成单独的 `.nshpkg`，在扩展目录绑定自己的清单和递增构建号。按运行时选择更新源时设 `extensions.source` 为 `"runtime"`，以 `updater.publicKey` 验证清单。用 `checkForExtension(id, { url })` 检查，有更新才调用 `downloadExtension(available)`。只下载时在下次启动调用 `Extensions.activate(api)`。需要立即生效时，宿主先用 `Extensions.activate(api)` 提供 API，再调用 `Extensions.install(id)` 激活已下载扩展，或用 `Extensions.install(bytes)` 安装已签名的包，检查 `result.ok`。扩展的 `activate` 返回清理函数，在升级或 `Extensions.uninstall(id)` 时释放注册项、订阅和定时器。按[签名扩展按需安装与激活恢复](references/extension-activation.md)处理调用拒绝和失败结果，复核旧实例是否恢复、卸载后是否保留防回滚记录。[扩展包](https://github.com/longbridge/nsh/blob/v0.11.1/website/docs/extensions.md) · [扩展更新](https://github.com/longbridge/nsh/blob/v0.11.1/website/modules/nsh-updater.md#extensions)
 
 构建 OTA 或管理密钥时读取 [OTA 打包与密钥管理](references/ota-packaging-and-keys.md)，使用项目锁定的 CLI 和目标整包。整包构建与归档另见 [NSH 打包 Skill](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-package-nsh/SKILL.md)。

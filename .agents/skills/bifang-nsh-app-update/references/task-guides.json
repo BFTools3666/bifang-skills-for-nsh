@@ -6,6 +6,19 @@
   },
   {
     "file": "references/ota-packaging-and-keys.md",
-    "triggers": ["OTA", "OTA打包", "应用更新", "nshpkg", "nsh publish", "previous-package", "密钥管理", "Key 管理", "Key管理", "签发密钥", "密钥轮换", "发行证书", "吊销"]
+    "triggers": ["OTA", "OTA打包", "应用更新", "nshpkg", "nsh publish", "previous-package", "密钥管理", "Key 管理", "Key管理", "签发密钥", "密钥轮换", "发行证书", "吊销", "OTA 共享资源", "OTA 构建号占用", "OTA shared assets"]
+  },
+  {
+    "file": "references/ota-scheduling.md",
+    "triggers": ["NSH OTA 按需下载", "NSH 按需更新", "NSH 按需下载", "OTA 按需下载", "OTA 按需更新", "按需更新 NSH", "on-demand OTA download", "OTA 宿主版本门槛", "宿主版本门槛", "最低宿主版本", "minimum shell version", "待重启更新撤回与替换", "待重启更新撤回", "OTA 候选替换", "OTA 暂存撤回", "staged update withdrawal", "checkForPackage", "downloadPackage", "shellInfo", "runningPackage", "restartToPackage", "OTA 暂存后检查整包", "强更缓存到期", "mandatory update expiry"]
+  },
+  {
+    "file": "references/ota-delta.md",
+    "triggers": ["暂存包能否作为增量基线", "OTA 补丁基线", "staged patch base", "补丁还原后摘要不同", "OTA 补丁还原", "增量补丁校验", "delta result verification", "package.deltas"]
+  },
+  {
+    "file": "references/extension-activation.md",
+    "topics": ["扩展激活失败"],
+    "triggers": ["按需安装签名扩展", "签名扩展按需安装", "签名扩展激活失败", "NSH 扩展激活失败", "extension activation failure", "checkForExtension", "downloadExtension", "Extensions.activate"]
   }
 ]
