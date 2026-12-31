@@ -15,9 +15,6 @@
       "title": "NSH Rust 工作区与核心 crate",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-nsh-rust-core/SKILL.md",
-      "conflicts": [
-        "tauri.rust-core"
-      ],
       "hooks": {
         "initialize": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs",
         "version": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs",
@@ -89,9 +86,6 @@
       "includes": [
         "nsh.package",
         "nsh.app-update"
-      ],
-      "conflicts": [
-        "tauri.adapter"
       ],
       "supersedes": [
         "react-web.adapter",
