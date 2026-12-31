@@ -19,17 +19,17 @@ Harness 入口 `load --select nsh.adapter`。从 Harness 的创建详情表单�
 
 新建受管项目用 Harness 的 `form create --workspace-members` 和 `create --workspace-members`。创建后在成员目录运行生成的 `npm run nsh:check`、`npm run nsh:build` 和定向测试。版本门禁与共用 Rust Skill 随工程安装，通过生成的项目入口执行。
 
-先读 [受管运行时](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)。改已有 NSH 工程时从当前 Cargo metadata、`nsh.json` 和实际应用入口取事实，按官方 `nsh` Skill 和命中的目标维护。以下生成工具用于具有中性 core 的工作区。
+先读 [受管运行时](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)。改已有 NSH 工程时从当前 Cargo metadata、`nsh.json` 和实际应用入口取事实，按官方 `nsh` Skill 和命中的目标维护。新建项目默认直接在 `<id>_nsh` 和 TSX/NSHM 中实现，不再预先生成 `_core`；以下工具同时支持空目录直接创建和向已有中性 `_core` 工作区追加适配器。
 
-1. 用 [NSH Rust 工作区](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-rust-core/SKILL.md) 建立或确认目标项目根。生成器要求真实工作区根、无接口的同名 core member，以及公开异步 `scaffold_status()`。Cargo 的 `project-id` 和 `target-platforms` 必须与已确认参数一致。
+1. 新建独立工程或确认工作区根时，Cargo 的 `project-id` 和 `target-platforms` 必须与已确认参数一致。若要向已有独立 Core 追加 NSH，先确认其具有无接口的同名 core member 和公开异步 `scaffold_status()`。
 2. 从 Harness 取得完整能力计划，其中至少选择一个 `nsh.desktop`、`nsh.mobile`、`nsh.web`、`nsh.tui`。适配器使用 Harness 为 NSH 成员保存的 `adapterOptions.nsh` 配置侧栏和后端。Harness 派发已选 Logo，并为关于页或赞助页默认直接使用内置毕方品牌资料预设，NSH 将它们放入运行时资源。接入同批创建的服务时，各目标（含移动端）开发地址默认直接使用 `http://127.0.0.1:8080`。如需真机转发地址可在后续开发中调整。各发布阶段的地址按目标部署环境配置，通过 PR 合入后发布。
-3. 在需要单独向已有 Core 增加适配器时，可直接调用下列工具。身份 JSON 包含 `projectId`、`nameZh`、`nameEn`、`owner`、`targetPlatforms` 和适用的 `sidebarMode`。资源由调用方以 `logo`（已获批准的方形 PNG 绝对路径）和 `brandSupportRoot`（已获批准的品牌资料绝对路径）传入。按计划推导 `nshTargets` 和桌面九字段 profile，并读取计划中 `rust.core` 的 Cargo 工具。省略 Plan 时，在身份 JSON 提供 `nshTargets` 和适用的 `profile`，从 `load --select rust.core` 取得 `skill` 路径并通过 `--rust-core` 传入。
+3. 在需要直接初始化 NSH 或向已有 Core 增加适配器时，可调用下列工具。身份 JSON 包含 `projectId`、`nameZh`、`nameEn`、`owner`、`targetPlatforms` 和适用的 `sidebarMode`。资源由调用方以 `logo`（已获批准的方形 PNG 绝对路径）和 `brandSupportRoot`（已获批准的品牌资料绝对路径）传入。按计划推导 `nshTargets` 和桌面九字段 profile，并读取计划中 `rust.core` 的 Cargo 工具。省略 Plan 时，在身份 JSON 提供 `nshTargets` 和适用的 `profile`，从 `load --select rust.core` 取得 `skill` 路径并通过 `--rust-core` 传入。
 
    ```text
    node <本-Skill-目录>/scripts/add_nsh_adapter.mjs --root <项目根> --options <身份.json> --plan <能力计划.json>
    ```
 
-   工具会合入 Cargo 和项目脚本，生成所选目标的 Mixed `App.tsx`、窄 native module 和配置。写入前检查已有文件和冲突，保留 core。项目本地获得运行脚本；官方 `nsh` 与 `nsh-design-guides` Skill 按受管运行时说明安装。
+   工具会写入或合入 Cargo 和项目脚本，生成所选目标的 Mixed `App.tsx`、原生模块入口和配置。写入前检查已有文件和冲突（若存在已有 core 则保留 core）。项目本地获得运行脚本；官方 `nsh` 与 `nsh-design-guides` Skill 按受管运行时说明安装。
 4. 图形目标读取 [NSH 图形标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/nsh-gui.md)。按本次目标和 `nsh.verify` 验证真实应用；独立打包进入 `nsh.package`。
 
 接入后端时，NSH 应用目录会生成 `backend.ts`，并在 `nsh.json` 声明对应的 HTTP 协议、主机、端口和 API 路径。业务可通过 `requestBackend` 调用相对 API 路径。NSH Web 仍需由服务端允许浏览器来源，接入同批创建的服务时使用 `http://127.0.0.1:8790` 开发来源。发布前按部署环境一起调整应用地址和网络权限。

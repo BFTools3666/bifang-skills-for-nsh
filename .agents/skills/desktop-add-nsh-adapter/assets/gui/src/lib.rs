@@ -1,17 +1,19 @@
-//! NSH Mixed 模式的薄模块；领域状态仍由共享 core 判定。
+//! NSH Mixed 模式的原生模块入口；默认端内实现，按需接入本地 NSHM 或跨程序共享库。
 use nsh_core::prelude::*;
 
-/// TSX 使用此模块读取中性 core 的初始化状态。
+__DESKTOP_EXTENSION_MODULES__
+
+__SCAFFOLD_STATUS_DEF__
+
+/// 提供应用级原生宿主能力入口。
 #[module]
 pub struct Scaffold;
 
 #[module]
 impl Scaffold {
-    /// 返回共享 core 对工程是否已初始化的判定。
+    /// 返回应用工程状态；当显式接入了共享 Core 时委托给共享 Core。
     pub async fn status() -> bool {
-        __PROJECT_ID___core::scaffold_status()
-            .await
-            .initialized
+        __SCAFFOLD_STATUS_BODY__
     }
 
     __BACKEND_STAGE_METHOD__
@@ -19,8 +21,11 @@ impl Scaffold {
     __RELEASE_NOTES_METHOD__
 }
 
-/// 只导出明确的 core 映射，不在 UI 模块复制业务规则。
+__DESKTOP_DISPATCH_IMPL__
+
+/// 导出明确的原生模块映射，不在 UI 桥接层复制跨端共享业务规则。
 #[native_module("__PROJECT_ID__/native")]
 fn native(registry: &mut Registry) {
+    __DESKTOP_DISPATCH_CALL__
     registry.module::<Scaffold>();
 }

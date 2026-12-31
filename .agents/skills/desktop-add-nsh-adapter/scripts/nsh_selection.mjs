@@ -30,5 +30,12 @@ export function optionsFromPlan(input, plan) {
     field === 'sidebar_mode' ? (sidebarMode ?? 'detailed')
       : active.has(desktopCapabilities[field]) ? 'enabled' : 'disabled',
   ]));
-  return { ...identity, nshTargets, profile };
+  const desktopExtensions = {
+    ...(active.has('nsh.cli') ? { cli: true } : {}),
+    ...(active.has('nsh.mcp') ? { mcp: true } : {}),
+  };
+  return {
+    ...identity, nshTargets, profile,
+    ...(Object.keys(desktopExtensions).length ? { desktopExtensions } : {}),
+  };
 }

@@ -134,6 +134,14 @@
         {
           "value": "nsh.sponsor",
           "label": "本地赞助页"
+        },
+        {
+          "value": "nsh.cli",
+          "label": "同进程命令行扩展（CLI）"
+        },
+        {
+          "value": "nsh.mcp",
+          "label": "同进程 stdio MCP 服务"
         }
       ]
     }

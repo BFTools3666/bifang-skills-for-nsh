@@ -39,12 +39,19 @@ export function validateOptions({ options = {}, backend, plan, identity }) {
   return { backend: wiring, input };
 }
 
-export function initialize({ root, identity, options, backend, plan, identityResources = {} }) {
+export function initialize({ root, identity, options, backend, plan, identityResources = {}, skillResource }) {
   const { backend: wiring, input } = validateOptions({ options, backend, plan, identity });
   if (input.profile?.about_page === 'enabled' || input.profile?.sponsor_page === 'enabled') {
     input.brandSupportRoot = identityResources.brandSupportRoot;
   }
-  const result = addNshAdapter(root, input, { managedRuntime, approvedLogo: identityResources.logo, backend: wiring });
+  let gitignore;
+  if (skillResource) {
+    const file = new URL('assets/core-workspace/.gitignore', skillResource('rust.core', 'SKILL.md'));
+    if (fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) gitignore = fs.readFileSync(file);
+  }
+  const result = addNshAdapter(root, input, {
+    managedRuntime, approvedLogo: identityResources.logo, backend: wiring, gitignore,
+  });
   return { member: identity.projectId + '_nsh', targets: result.nshTargets, corePreserved: result.corePreserved,
     serverMode: wiring.serverMode };
 }
@@ -129,6 +136,10 @@ export async function check({ root, plan, skillResource }) {
   for (const [option, configured] of mapped) {
     if (configured !== active.has(option)) throw new Error('选择与现有 NSH 设置不同：' + option);
   }
+  const hasCli = member.dependencies.some(dep => dep.name === 'clap');
+  const hasMcp = member.dependencies.some(dep => dep.name === 'rmcp' && dep.features?.includes('transport-io'));
+  if (hasCli !== active.has('nsh.cli')) throw new Error('选择与现有 NSH 设置不同：nsh.cli');
+  if (hasMcp !== active.has('nsh.mcp')) throw new Error('选择与现有 NSH 设置不同：nsh.mcp');
   if (!desktop && (config.window || config.application || config.singleInstance || config.schemes?.length)) {
     throw new Error('NSH 非桌面项目有桌面生命周期配置');
   }
@@ -141,9 +152,19 @@ export async function check({ root, plan, skillResource }) {
   if (!development.length && typeof scripts?.dev === 'string' && scripts.dev.trim()) {
     development.push({ id: 'nsh', cwd: '.', command: 'pnpm', args: ['run', 'dev'] });
   }
+  const core = metadata.packages.find(pkg => pkg.name === facts['project-id'] + '_core' &&
+    metadata.workspace_members.includes(pkg.id));
   return { status: 'structure-verified', member: member.name, targets: selected, platforms: facts['target-platforms'],
-    rustCore: facts['project-id'] + '_core',
+    ...(core ? { rustCore: core.name } : {}),
     ...(development.length ? { workspace: { technologies: ['NSH', 'Rust', 'TSX'], development } } : {}),
-    unit: { cwd: '.', command: 'cargo', args: ['test', '-p', facts['project-id'] + '_core', '--lib'], reporter: 'cargo' },
+    unit: { cwd: '.', command: 'cargo', args: ['test', '-p', core ? core.name : member.name, '--lib'], reporter: 'cargo' },
   };
+}
+
+export async function version(context) {
+  return (await import(context.skillResource('rust.core', 'scripts/workspace.mjs').href)).version(context);
+}
+
+export async function renderVersion(context) {
+  return (await import(context.skillResource('rust.core', 'scripts/workspace.mjs').href)).renderVersion(context);
 }

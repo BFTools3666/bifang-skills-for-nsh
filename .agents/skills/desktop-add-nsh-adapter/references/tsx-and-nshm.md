@@ -7,7 +7,7 @@
 | 需要解决的问题 | 归属与约束 |
 | --- | --- |
 | 如何展示、何时请求、如何组合结果 | TSX 负责交互与导航。把查询编排、筛选、排序、格式化和临时缓存放在端内的 TS 模块。用已有快照派生显示结果，避免按行跨桥调用或把整份数据传回原生层。 |
-| 多个调用方必须得到一致结果 | 先列出实际调用方。跨页面的视图计算先复用端内函数。跨成员复用的纯规则放在 Workspace 的 `framework/`，按消费者选择语言。权威校验、精确计算和高负载处理由 Rust Core 承担，核心不依赖 NSH、窗口或存储驱动。 |
+| 多个调用方必须得到一致结果 | 先列出实际调用方。跨页面的视图计算先复用端内函数。需要 Rust 实现且会被多个程序或入口复用的业务规则，提取到 Workspace 的 `framework/` 并由各端引用；单端使用的 Rust 能力保留在端内 NSHM，不强拆 `_core`。 |
 | 谁持有系统资源和长期状态 | 宿主装配运行时，集中管理凭据、持久化、后台任务、进程生命周期和系统操作。每项状态只有一个写入方，向界面提供受限命令、只读快照或事件。 |
 | 如何让 TSX 使用原生能力 | 单个宿主专用的绑定可放在现有入口。需要独立封装的原生能力按职责拆成 Rust NSHM。注册层负责类型、参数、错误和事件映射，复用核心或运行时，避免重复创建连接池、调度器和会话。 |
 
@@ -15,7 +15,7 @@
 
 - **先选交付方式。** TSX NSHM 随代码打包。Rust NSHM 由宿主编译链接。运行时签名扩展 `nsh/extensions` 另有激活协议，不能引入新的原生代码。只有使用现有宿主能力的 TSX 和资源改动才可走应用 OTA。[官方 NSHM 指南](https://github.com/longbridge/nsh/blob/v0.12.0/website/docs/nshm.md)
 - **自动接入。** 在 NSH 成员目录运行 `npm run nsh:add -- --path ext/<模块名> --init` 新建本地 Rust NSHM。接入现有模块时省略 `--init`。受管入口调用官方 `nsh add`，将模块登记到根 `members`。空模块只依赖 `nsh-core`。NSH 根据 `nsh.json` 和 `nsh.lock` 单独链接模块。仅在应用 Rust 代码直接使用模块时给 `nsh:add` 加 `--host-dependency`。出现 Rust 消费者时，工具自动登记根 `[workspace.dependencies]` 和相应的 `workspace = true` 引用。无需手改 Cargo 清单。
-- **控制依赖。** 路径相对于含 `nsh.json` 的 Mixed 应用目录，使用 `ext/` 的直接子目录。模块实现确实要调用项目 Core 时，执行 `npm run nsh:update -- <包名> --dependency <项目ID>_core`。测试专用依赖用 `--dev-dependency <crate>`。新建时也可在 `--init` 后指定这些依赖，按需重复传入。可选已登记的工作区依赖、已接入的本地模块或当前发行版中的官方运行时包。官方包沿用根清单中 `nsh-core` 的精确版本。独立发布 Rust NSHM 时，在模块目录用 `nsh compat record` 生成随 crate 提交的 `nsh-api/`，用 `nsh compat check` 对照同一兼容版本线的已发布 API。[模块兼容性](https://github.com/longbridge/nsh/blob/v0.12.0/website/docs/cli.md#nsh-compat-check)
+- **控制依赖。** 路径相对于含 `nsh.json` 的 Mixed 应用目录，使用 `ext/` 的直接子目录。模块实现确实要调用工作区共享库或已有 Core 时，执行 `npm run nsh:update -- <包名> --dependency <共享库名>`。测试专用依赖用 `--dev-dependency <crate>`。新建时也可在 `--init` 后指定这些依赖，按需重复传入。可选已登记的工作区依赖、已接入的本地模块或当前发行版中的官方运行时包。官方包沿用根清单中 `nsh-core` 的精确版本。独立发布 Rust NSHM 时，在模块目录用 `nsh compat record` 生成随 crate 提交的 `nsh-api/`，用 `nsh compat check` 对照同一兼容版本线的已发布 API。[模块兼容性](https://github.com/longbridge/nsh/blob/v0.12.0/website/docs/cli.md#nsh-compat-check)
 - **排查未使用依赖。** 用 `npm run nsh:check -- -v` 查看模块与应用的原始诊断，并在根目录运行 `cargo check --workspace`。出现 `cargo::unused_dependencies` 或 `cargo::unused_workspace_dependencies` 时，核对 `members`、实际调用方、锁文件、生成的类型与链接结果。仅由 NSH 链接的模块无需应用 crate 直接依赖，根依赖表只保留有继承者的自动登记项。禁止用占位导入、虚假调用、降低 lint 级别或过滤输出消除警告。
 - **更新模块。** 在成员目录用 `npm run nsh:update -- <包名>` 重新解析本地 Rust NSHM。支持多个包名，省略包名时只更新应用直接接入的本地 Rust 模块。单个模块可追加 `--version x.y.z`。移除普通依赖用 `--remove-dependency <crate>`，移除测试依赖用 `--remove-dev-dependency <crate>`。仅移除标准继承声明，保留自定义选项。核对模块版本、注册名和 `nsh.lock`。
 - **移除模块。** 先清理调用方，再用 `npm run nsh:remove -- <包名>` 解除接入，可列出多个包名。保留 `ext/` 下的源码。重接时运行 `nsh:add` 并省略 `--init`。

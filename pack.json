@@ -12,14 +12,9 @@
     {
       "id": "nsh.rust-core",
       "keywords": ["NSH Rust", "Cargo 工作区", "Core crate"],
-      "title": "NSH Rust 工作区与核心 crate",
+      "title": "NSH Rust 工作区与按需共享核心",
       "phase": "prepare",
       "skill": ".agents/skills/bifang-nsh-rust-core/SKILL.md",
-      "hooks": {
-        "initialize": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs",
-        "version": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs",
-        "renderVersion": ".agents/skills/bifang-nsh-rust-core/scripts/workspace.mjs"
-      },
       "omitFromDownstream": [
         "scripts/workspace.mjs"
       ],
@@ -98,6 +93,8 @@
         "initialize": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs",
         "check": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs",
         "detect": ".agents/skills/desktop-add-nsh-adapter/scripts/detect-adoption.mjs",
+        "version": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs",
+        "renderVersion": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs",
         "inspectBackend": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs",
         "renderBackend": ".agents/skills/desktop-add-nsh-adapter/scripts/workspace.mjs"
       },
@@ -209,6 +206,32 @@
       "skill": ".agents/skills/bifang-nsh-sponsor/SKILL.md",
       "requires": [
         "ui.brand-support"
+      ],
+      "requiresSelection": [
+        "nsh.desktop"
+      ]
+    },
+    {
+      "id": "nsh.cli",
+      "keywords": ["NSH CLI", "客户端内置命令行", "同进程命令行", "clap", "JSON 信封", "退出码"],
+      "title": "NSH 桌面同进程命令行扩展",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-cli/SKILL.md",
+      "requires": [
+        "nsh.dependency-review"
+      ],
+      "requiresSelection": [
+        "nsh.desktop"
+      ]
+    },
+    {
+      "id": "nsh.mcp",
+      "keywords": ["NSH MCP", "NSH stdio 工具服务", "客户端内置 MCP", "同进程工具服务", "rmcp"],
+      "title": "NSH 桌面同进程 stdio MCP 服务",
+      "phase": "implement",
+      "skill": ".agents/skills/bifang-nsh-mcp/SKILL.md",
+      "requires": [
+        "nsh.dependency-review"
       ],
       "requiresSelection": [
         "nsh.desktop"

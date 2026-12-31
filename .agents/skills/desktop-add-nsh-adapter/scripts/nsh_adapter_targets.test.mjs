@@ -197,9 +197,14 @@ test('official_i18n_locales_and_resource_replace_manual_state_machines', () => {
   assert.match(app, /LayoutAnimation\.configureNext\(/u);
   assert.doesNotMatch(app, /reduced?Motion/u);
   const shared = files.get('sample_tool_nsh/App.shared.tsx');
-  assert.match(shared, /resource\(\(\) => Scaffold\.status\(\)\)/u);
+  assert.match(shared, /t\("neutral", \{ locale: props\.language \}\)/u);
   assert.match(shared, /import \{ isAvailable \} from "nsh\/desktop"/u);
-  assert.doesNotMatch(shared, /let live|coreStatus\.set|palette\(/u);
+  assert.doesNotMatch(shared, /let live|coreStatus\.set|palette\(|Scaffold\.status/u);
+  assert.doesNotMatch(files.get('sample_tool_nsh/Cargo.toml'), /sample_tool_core/u);
+  assert.match(files.get('sample_tool_nsh/src/lib.rs'), /pub async fn status\(\) -> bool \{\s*true\s*\}/u);
+  const withCore = renderNshAdapterFiles({ ...base, targetPlatforms: ['macos'], nshTargets: ['desktop'], profile }, '0.1.0', { includeCore: true });
+  assert.match(withCore.get('sample_tool_nsh/Cargo.toml'), /sample_tool_core\.workspace = true/u);
+  assert.match(withCore.get('sample_tool_nsh/src/lib.rs'), /sample_tool_core::scaffold_status\(\)\.await\.initialized/u);
 });
 
 /** 未选择 TUI 的工程不暴露终端入口。 */
@@ -318,4 +323,29 @@ test('renderer preserves literal dollar replacements and token-shaped names', ()
   const files = renderNshAdapterFiles(options);
   assert.equal(JSON.parse(files.get('sample_tool_nsh/nsh.json')).name, options.nameZh);
   assert.ok(files.get('sample_tool_nsh/App.tsx').includes(JSON.stringify(options.nameZh)));
+});
+
+test('desktop extensions render target-gated CLI and MCP entrypoints only when selected', async () => {
+  const { optionsFromPlan } = await import('./nsh_selection.mjs');
+  const plain = optionsFromPlan({ ...base, targetPlatforms: ['macos'] }, { schemaVersion: 1, steps: [{ id: 'nsh.adapter' }, { id: 'nsh.desktop' }] });
+  assert.equal(Object.hasOwn(plain, 'desktopExtensions'), false);
+  const plainFiles = renderNshAdapterFiles(plain);
+  assert.equal(plainFiles.has('sample_tool_nsh/src/cli.rs'), false);
+  assert.equal(plainFiles.has('sample_tool_nsh/src/mcp.rs'), false);
+  assert.doesNotMatch(plainFiles.get('sample_tool_nsh/Cargo.toml'), /\b(?:clap|rmcp)\b/u);
+
+  const extended = optionsFromPlan({ ...base, targetPlatforms: ['macos'] }, {
+    schemaVersion: 1,
+    steps: [{ id: 'nsh.adapter' }, { id: 'nsh.desktop' }, { id: 'nsh.cli' }, { id: 'nsh.mcp' }],
+  });
+  assert.deepEqual(extended.desktopExtensions, { cli: true, mcp: true });
+  const files = renderNshAdapterFiles(extended);
+  assert.ok(files.has('sample_tool_nsh/src/cli.rs'));
+  assert.ok(files.has('sample_tool_nsh/src/mcp.rs'));
+  assert.match(files.get('sample_tool_nsh/Cargo.toml'), /cfg\(any\(target_os = "macos", target_os = "windows", target_os = "linux"\)\)/u);
+  assert.match(files.get('sample_tool_nsh/Cargo.toml'), /clap\.workspace = true/u);
+  assert.match(files.get('sample_tool_nsh/Cargo.toml'), /rmcp\.workspace = true/u);
+  assert.match(files.get('sample_tool_nsh/src/lib.rs'), /dispatch_desktop_entrypoint\(\);/u);
+  assert.throws(() => normalizeNshOptions({ ...base, nshTargets: ['web'], targetPlatforms: ['web'], desktopExtensions: { cli: true } }),
+    /desktopExtensions requires desktop target/u);
 });

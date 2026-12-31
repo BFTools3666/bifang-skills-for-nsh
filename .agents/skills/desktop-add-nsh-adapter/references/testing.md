@@ -4,7 +4,7 @@
 
 NSH 0.12.0 在 macOS 的调试 runner 可能触发链接警告 `__eh_frame section too large`。选了 macOS 的新成员用 `.cargo/config.toml` 将 `nsh-core`、`nsh-base`、`nsh-platform-macos` 的 `profile.dev.package` 优化级别设为 1。它也适用于该成员其他目标的开发构建及继承 dev 的测试，首次编译可能稍慢，release 不变。已有 Cargo 配置会保留。遇到警告时在原配置中逐包核对，用默认 `nsh test` 和 `--target macos --headless` 复测，保留链接警告检查。
 
-受管测试入口在启动前拒绝无选择器、无效或零命中选择器。Rust 传成员范围内的包和精确用例，NSH 传具体文件及必要 filter。共享 Rust 业务库的测试在 Workspace 根用 `cargo test -p <id>_domain --lib <精确用例名> -- --exact` 运行，核对命中数。
+受管测试入口在启动前拒绝无选择器、无效或零命中选择器。Rust 传成员范围内的包和精确用例，NSH 传具体文件及必要 filter。若项目按需提取了共享 Rust 业务库，可在 Workspace 根用 `cargo test -p <共享库包名> --lib <精确用例名> -- --exact` 运行，核对命中数。
 
 共享 TS 规则先用项目声明的定向入口验证边界值，再在每个受影响成员的实际 TSX 入口核对导入、生成资源和交互。按 [TSX 优先开发](mixed-tsx-first.md) 复用迁移前的输入输出，验证当前宿主合同下的行为。
 

@@ -12,6 +12,10 @@ export function detect({ directory, technologies, configPaths, cargoFacts, files
   if (selection.includes('nsh.desktop')) {
     const options = nshDesktopOptions(config, cargoFacts.projectId, page => files.mark(path.posix.join(directory, page)));
     selection.push(...options.filter(([, enabled]) => enabled).map(([id]) => id));
+    const native = files.readText(path.posix.join(directory, 'Cargo.toml')) ?? '';
+    const dispatch = files.readText(path.posix.join(directory, 'src/lib.rs')) ?? '';
+    if (/^\s*clap(?:\s*=|\.workspace\s*=)/mu.test(native) && /\bcli\b/u.test(dispatch)) selection.push('nsh.cli');
+    if (/^\s*rmcp(?:\s*=|\.workspace\s*=)/mu.test(native) && /\bmcp\b/u.test(dispatch)) selection.push('nsh.mcp');
   }
   const ready = configPath && selection.length && cargoFacts.interfaces.includes('nsh');
   return { selection, targets: cargoFacts.platforms, ...(ready ? {} : {

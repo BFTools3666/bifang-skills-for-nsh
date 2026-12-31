@@ -63,12 +63,12 @@ export function exerciseBlank({ id, root, app, ui, run, managed, check, verify, 
     { failure: /missing-crate/u });
   assert.deepEqual(snapshot(), updated);
 
-  const core = id.replace(/_nsh$/u, '_core');
-  managed('control-add', 'update', name, '--dependency', core);
+  const extraDep = 'nsh-engine';
+  managed('control-add', 'update', name, '--dependency', extraDep);
   run('warning-control', app, 'npm', ['run', 'nsh:check', '--', '-v'], {
-    control: new RegExp('warning: unused dependency .?' + core, 'u'),
+    control: new RegExp('warning: unused dependency .?' + extraDep, 'u'),
   });
-  managed('control-remove', 'update', name, '--remove-dependency', core);
+  managed('control-remove', 'update', name, '--remove-dependency', extraDep);
   assert.deepEqual(state('restored', '0.2.0'), updated);
   managed('remove', 'remove', name);
   state('removed');

@@ -21,7 +21,7 @@ const NEUTRAL_PROFILE = Object.freeze(Object.fromEntries(PROFILE_FIELDS.map(key 
 
 /** Reject unknown fields and unsupported host requests before any output is written. */
 export function normalizeNshOptions(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !['projectId','nameZh','nameEn','owner','targetPlatforms','nshTargets','profile','logo','brandSupportRoot'].includes(key))) throw new Error('unknown NSH initialization fields');
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !['projectId','nameZh','nameEn','owner','targetPlatforms','nshTargets','profile','desktopExtensions','logo','brandSupportRoot'].includes(key))) throw new Error('unknown NSH initialization fields');
   for (const key of ['projectId', 'nameZh', 'nameEn', 'owner']) {
     if (!validNshIdentity(key, input[key])) throw new Error('invalid ' + key);
   }
@@ -32,7 +32,17 @@ export function normalizeNshOptions(input) {
     for (const key of PROFILE_FIELDS) if (!(key === 'sidebar_mode' ? ['compact','detailed'] : ['enabled','disabled']).includes(input.profile[key])) throw new Error('invalid ' + key);
     for (const key of FIXED_DISABLED_PROFILE_FIELDS) if (input.profile[key] !== 'disabled') throw new Error('NSH desktop capability unavailable: ' + key);
     if (input.profile.deep_link === 'enabled' && input.profile.single_instance !== 'enabled') throw new Error('NSH deep_link requires single_instance');
-  } else if (input.profile !== undefined) throw new Error('NSH desktop profile requires desktop target');
+    if (input.desktopExtensions !== undefined) {
+      if (!input.desktopExtensions || Array.isArray(input.desktopExtensions) || typeof input.desktopExtensions !== 'object' ||
+          Object.keys(input.desktopExtensions).some(key => !['cli', 'mcp'].includes(key)) ||
+          Object.values(input.desktopExtensions).some(value => typeof value !== 'boolean')) {
+        throw new Error('invalid NSH desktopExtensions');
+      }
+    }
+  } else {
+    if (input.profile !== undefined) throw new Error('NSH desktop profile requires desktop target');
+    if (input.desktopExtensions !== undefined) throw new Error('NSH desktopExtensions requires desktop target');
+  }
   const usesBrand = input.profile?.about_page === 'enabled' || input.profile?.sponsor_page === 'enabled';
   if (usesBrand && (typeof input.brandSupportRoot !== 'string' || !path.isAbsolute(input.brandSupportRoot) ||
       !fs.statSync(input.brandSupportRoot, { throwIfNoEntry: false })?.isDirectory())) {
@@ -60,7 +70,7 @@ function fill(source, replacements) {
 
 /** Conditional TSX, native-module, and host assets for one selected interface. */
 export function renderNshAdapterFiles(input, version = '0.1.0', {
-  installRuntime = true, approvedLogo, backend,
+  installRuntime = true, approvedLogo, backend, includeCore = false,
 } = {}) {
   const options = normalizeNshOptions(input);
   const { projectId: id, nameZh, nameEn, owner } = options;
@@ -72,6 +82,9 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
   const sponsor = desktop && profile.sponsor_page === 'enabled';
   const tray = desktop && profile.system_tray === 'enabled';
   const deepLink = desktop && profile.deep_link === 'enabled';
+  const embeddedCli = desktop && Boolean(options.desktopExtensions?.cli);
+  const embeddedMcp = desktop && Boolean(options.desktopExtensions?.mcp);
+  const hasDesktopExtension = embeddedCli || embeddedMcp;
   const member = id + '_nsh';
   const files = new Map();
   const shared = options.brandSupportRoot;
@@ -88,8 +101,111 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     '    else { include_str!(concat!(env!("OUT_DIR"), "/harness_release_notes_en.txt")) }.to_owned()',
     '}',
   ].join('\n') : '';
+  const desktopCfg = '#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]';
+  const extensionModules = [
+    ...(embeddedCli ? [desktopCfg, 'mod cli;'] : []),
+    ...(embeddedMcp ? [desktopCfg, 'mod mcp;'] : []),
+  ].join('\n');
+  const scaffoldStatusDef = hasDesktopExtension ? [
+    '/// 应用共享脚手架初始化状态快照。',
+    '#[derive(Debug, Clone, Copy, PartialEq, Eq)]',
+    'pub(crate) struct ScaffoldStatus {',
+    '    pub(crate) initialized: bool,',
+    '    pub(crate) product_definition_required: bool,',
+    '}',
+    '',
+    'pub(crate) async fn scaffold_status() -> ScaffoldStatus {',
+    includeCore
+      ? `    let status = ${id}_core::scaffold_status().await;\n    ScaffoldStatus { initialized: status.initialized, product_definition_required: status.product_definition_required }`
+      : '    ScaffoldStatus {\n        initialized: true,\n        product_definition_required: true,\n    }',
+    '}',
+  ].join('\n') : '';
+  const dispatchRoutes = [
+    ...(embeddedCli ? [
+      '    if matches!(first, Some("cli" | "--cli")) {',
+      '        return Some(cli::run(program, &tail[1..]));',
+      '    }',
+      '    if stem.ends_with("-cli") || stem.ends_with("_cli") {',
+      '        return Some(cli::run(program, tail));',
+      '    }',
+    ] : []),
+    ...(embeddedMcp ? [
+      '    if matches!(first, Some("mcp" | "--mcp")) {',
+      '        return Some(mcp::run(program, &tail[1..]));',
+      '    }',
+      '    if stem.ends_with("-mcp") || stem.ends_with("_mcp") {',
+      '        return Some(mcp::run(program, tail));',
+      '    }',
+    ] : []),
+  ];
+  const dispatchImpl = hasDesktopExtension ? [
+    desktopCfg,
+    'fn dispatch_desktop_entrypoint() {',
+    '    let mut args = std::env::args_os();',
+    '    let program = args',
+    '        .next()',
+    '        .map(|value| value.to_string_lossy().into_owned())',
+    '        .unwrap_or_else(|| env!("CARGO_PKG_NAME").to_owned());',
+    '    let tail: Vec<String> = args',
+    '        .map(|value| value.to_string_lossy().into_owned())',
+    '        .collect();',
+    '    if let Some(code) = route_desktop_args(&program, &tail) {',
+    '        std::process::exit(code);',
+    '    }',
+    '}',
+    '',
+    desktopCfg,
+    'fn route_desktop_args(program: &str, tail: &[String]) -> Option<i32> {',
+    '    let stem = std::path::Path::new(program)',
+    '        .file_stem()',
+    '        .and_then(|value| value.to_str())',
+    '        .unwrap_or(program);',
+    '    let first = tail.first().map(String::as_str);',
+    ...dispatchRoutes,
+    '    None',
+    '}',
+    '',
+    '#[cfg(all(test, any(target_os = "macos", target_os = "windows", target_os = "linux")))]',
+    'mod dispatch_tests {',
+    '    use super::route_desktop_args;',
+    '',
+    '    #[test]',
+    '    fn ignores_gui_and_host_launch_arguments() {',
+    '        assert_eq!(route_desktop_args("probe", &[]), None);',
+    '        assert_eq!(route_desktop_args("probe", &["-psn_0_12345".into()]), None);',
+    '        assert_eq!(route_desktop_args("probe", &["--fps".into()]), None);',
+    '        assert_eq!(route_desktop_args("probe", &["--dev-server".into(), "ws://127.0.0.1:8790".into()]), None);',
+    '    }',
+    ...(embeddedCli ? [
+      '',
+      '    #[test]',
+      '    fn routes_explicit_and_aliased_cli_invocations() {',
+      '        assert_eq!(route_desktop_args("probe", &["cli".into(), "scaffold".into(), "status".into(), "--json".into()]), Some(0));',
+      '        assert_eq!(route_desktop_args("probe", &["--cli".into(), "unknown".into()]), Some(2));',
+      '        assert_eq!(route_desktop_args("/usr/local/bin/probe-cli", &["scaffold".into(), "status".into()]), Some(0));',
+      '    }',
+    ] : []),
+    ...(embeddedMcp ? [
+      '',
+      '    #[test]',
+      '    fn routes_explicit_and_aliased_mcp_invocations() {',
+      '        assert_eq!(route_desktop_args("probe", &["mcp".into(), "--version".into()]), Some(0));',
+      '        assert_eq!(route_desktop_args("probe", &["--mcp".into(), "--bad".into()]), Some(2));',
+      '        assert_eq!(route_desktop_args("/usr/local/bin/probe-mcp", &["--version".into()]), Some(0));',
+      '    }',
+    ] : []),
+    '}',
+  ].join('\n') : '';
+  const desktopDispatchCall = hasDesktopExtension ? 'dispatch_desktop_entrypoint();' : '';
+  if (embeddedCli) files.set(member + '/src/cli.rs', readAsset('src/cli.rs'));
+  if (embeddedMcp) files.set(member + '/src/mcp.rs', readAsset('src/mcp.rs'));
   files.set(member + '/src/lib.rs', fill(readAsset('src/lib.rs'), {
     '__PROJECT_ID__': id, '__RELEASE_NOTES_METHOD__': releaseMethod,
+    '__DESKTOP_EXTENSION_MODULES__': extensionModules,
+    '__SCAFFOLD_STATUS_DEF__': scaffoldStatusDef,
+    '__DESKTOP_DISPATCH_IMPL__': dispatchImpl,
+    '__DESKTOP_DISPATCH_CALL__': desktopDispatchCall,
+    '__SCAFFOLD_STATUS_BODY__': hasDesktopExtension ? 'scaffold_status().await.initialized' : (includeCore ? id + '_core::scaffold_status().await.initialized' : 'true'),
     '__BACKEND_STAGE_METHOD__': backend?.httpGrants?.length ? [
       '/// Bind the configured backend to the stage used to compile this application.',
       'pub fn backend_stage() -> String {',
@@ -298,11 +414,22 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     files.set(member + '/locales/' + language + '.json', JSON.stringify(messages, null, 2) + '\n');
   }
 
+  const desktopExtensionDeps = hasDesktopExtension ? [
+    '',
+    '[target.\'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))\'.dependencies]',
+    ...(embeddedCli ? ['clap.workspace = true'] : []),
+    ...(embeddedMcp ? ['rmcp.workspace = true'] : []),
+    'serde.workspace = true',
+    'serde_json.workspace = true',
+    'tokio.workspace = true',
+  ] : [];
   const manifest = [
     '[package]', 'name = "' + member + '"', 'version.workspace = true', 'edition.workspace = true',
     'rust-version.workspace = true', 'publish = false',
-    '', '[lib]', 'crate-type = ["rlib"]', '', '[dependencies]', id + '_core.workspace = true',
+    '', '[lib]', 'crate-type = ["rlib"]', '', '[dependencies]',
+    ...(includeCore ? [id + '_core.workspace = true'] : []),
     'nsh-core.workspace = true',
+    ...desktopExtensionDeps,
     '',
   ].join('\n');
   files.set(member + '/Cargo.toml', manifest);
