@@ -8,6 +8,8 @@
 
 在 effect 中读取 `nsh` 的 [lifecycle()](https://github.com/longbridge/nsh/blob/v0.12.0/website/modules/nsh.md#lifecycle)，进入 `background` 时暂停，`inactive` 仅表示失焦，内容仍可见。桌面多窗口还要结合对应窗口的 [win.state()?.visible](https://github.com/longbridge/nsh/blob/v0.12.0/website/modules/nsh-desktop.md#the-windows-state-and-the-displays) 驱动读取槽。电脑从睡眠中唤醒时前后台状态可能没变，可观察 [wakeCount()](https://github.com/longbridge/nsh/blob/v0.12.0/website/modules/nsh.md#wakecount) 的变化来检查连接。
 
-可取消的原生任务另传取消句柄，清理时通知 Rust，仍要忽略过期返回。不可取消的桥接依靠请求身份。长任务回报进度，结束前核对最新版本。同一范围刷新可保留数据，切换范围禁用旧显示。事件只影响订阅范围，计时器仅补充缺少通知的来源。订阅、定时器和原生资源各自有明确释放点。
+观察者独占且可取消的原生任务另传取消句柄，清理时通知 Rust，仍要忽略过期返回。不可取消的桥接依靠请求身份。长任务回报进度，结束前核对最新版本。同一范围刷新可保留数据，切换范围禁用旧显示。事件只影响订阅范围，计时器仅补充缺少通知的来源。订阅、定时器和原生资源各自有明确释放点。
+
+重新挂载时按[订阅与首读](headless-services.md#订阅与首读)消除事件空窗。已有写命令时按[写入回执](write-receipts.md)使写前读取失效，避免旧结果覆盖新状态。
 
 以受控 Promise 验证并行订阅、A 晚于 B 成功或失败、隐藏与恢复、全部卸载。另在真实宿主检查计时器、窗口关闭和事件解绑。

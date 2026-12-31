@@ -7,6 +7,8 @@ description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web
 
 新建或维护 Mixed 项目时，按 [TSX 优先开发](references/mixed-tsx-first.md) 安排客户端业务逻辑。现有数据与权限足够时，优先在 TS 处理流程、读取和派生计算。按 [TSX 与 NSHM 开发标准](references/tsx-and-nshm.md) 核对原生接口、状态归属和交付方式。
 
+跨页面编排由[无界面 TS 服务](references/headless-services.md)负责，Store 绑定状态，TSX 处理交互。按[写入回执与回读](references/write-receipts.md)区分命令结果与数据同步状态。
+
 数据量增加或内存上涨时查[宿主负载与预取](references/host-performance.md)。
 
 异步读取、事件风暴或可见性变化时查[读取调度与释放](references/async-consistency.md)。

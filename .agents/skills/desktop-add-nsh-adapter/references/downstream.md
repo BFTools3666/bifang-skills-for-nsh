@@ -5,6 +5,8 @@ description: 维护当前 NSH Mixed 项目、运行时 pin、目标和应用接�
 
 # NSH Mixed 适配器
 
+跨页面编排由[无界面 TS 服务](headless-services.md)负责，Store 绑定状态，TSX 处理交互。按[写入回执与回读](write-receipts.md)区分命令结果与数据同步状态。
+
 数据量增加或内存上涨时查[宿主负载与预取](host-performance.md)。
 
 异步读取、事件风暴或可见性变化时查[读取调度与释放](async-consistency.md)。
