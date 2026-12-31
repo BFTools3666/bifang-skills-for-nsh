@@ -6,6 +6,8 @@ NSH 0.12.0 在 macOS 的调试 runner 可能触发链接警告 `__eh_frame secti
 
 受管测试入口在启动前拒绝无选择器、无效或零命中选择器。Rust 传成员范围内的包和精确用例，NSH 传具体文件及必要 filter。若项目按需提取了共享 Rust 业务库，可在 Workspace 根用 `cargo test -p <共享库包名> --lib <精确用例名> -- --exact` 运行，核对命中数。
 
+跨页面操作先按[无界面 TS 服务](headless-services.md)检查依赖、替身和真实入口。按[写入回执](write-receipts.md)模拟权威空快照、仅受理、同步通知引发的新读及回读失败，断言写入次数和已发布的内容。
+
 共享 TS 规则先用项目声明的定向入口验证边界值，再在每个受影响成员的实际 TSX 入口核对导入、生成资源和交互。按 [TSX 优先开发](mixed-tsx-first.md) 复用迁移前的输入输出，验证当前宿主合同下的行为。
 
 ```text

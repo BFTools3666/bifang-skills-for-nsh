@@ -69,10 +69,10 @@ function desktopExtensionWorkspaceDeps(options) {
   if (!cli && !mcp) return [];
   return [
     ...(cli ? [['clap', 'clap = { version = "4.6.10", features = ["derive"] }']] : []),
-    ...(mcp ? [['rmcp', 'rmcp = { version = "3.17.0", default-features = false, features = ["macros", "server", "transport-io"] }']] : []),
+    ...(mcp ? [['rmcp', 'rmcp = { version = "3.17.1", default-features = false, features = ["macros", "server", "transport-io"] }']] : []),
     ['serde', 'serde = { version = "1.0.230", features = ["derive"] }'],
-    ['serde_json', 'serde_json = "1.0.157"'],
-    ['tokio', 'tokio = { version = "1.55.0", default-features = false, features = ["macros", "rt"] }'],
+    ['serde_json', 'serde_json = "1.0.158"'],
+    ['tokio', 'tokio = { version = "1.55.1", default-features = false, features = ["macros", "rt"] }'],
   ];
 }
 
@@ -209,7 +209,7 @@ export function addNshAdapter(root, input, { managedRuntime, rustCore, approvedL
     }
   }
   const originalPackage = readManifest(packagePath);
-  const packageJson = originalPackage === null ? {private:true,type:'module',engines:{node:'^24.22.3 || >=26.0.0',pnpm:'>=12.23.0'}} : JSON.parse(originalPackage);
+  const packageJson = originalPackage === null ? {private:true,type:'module',engines:{node:'^24.22.3 || >=26.0.0',pnpm:'>=12.31.0'}} : JSON.parse(originalPackage);
   if (!packageJson || typeof packageJson !== 'object' || Array.isArray(packageJson) ||
       (Object.hasOwn(packageJson, 'scripts') && (!packageJson.scripts || typeof packageJson.scripts !== 'object' || Array.isArray(packageJson.scripts)))) {
     throw new Error('package.json and its scripts must be objects');
