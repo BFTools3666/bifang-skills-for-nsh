@@ -1,6 +1,6 @@
 import { expect, open, test } from "nsh/test";
 
-test("mixed UI reads the shared Rust core and saves language and theme", async () => {
+test("mixed UI initializes and saves language and theme", async () => {
   const app = await open(".", { locale: "en-US" });
   await app.waitFor("Neutral workspace initialized. Define the product in this downstream project.");
   await app.press("Settings");

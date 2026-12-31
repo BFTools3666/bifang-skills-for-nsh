@@ -9,7 +9,7 @@ description: 维护当前 NSH Mixed 项目、运行时 pin、目标和应用接�
 
 异步读取、事件风暴或可见性变化时查[读取调度与释放](async-consistency.md)。
 
-从 Cargo 和应用的 `nsh.json` 确认运行时及目标。按 [TSX 与 NSHM 开发标准](tsx-and-nshm.md) 划分职责。按 [Mixed 项目 TSX 优先开发](mixed-tsx-first.md) 将现有合同内的客户端业务逻辑放在 TS，随 TSX 交付。Rust 负责权威规则、高负载计算与系统资源。按需用 NSHM 暴露原生能力。桌面 profile 约束可选的窗口生命周期、单实例、托盘和恢复 URL。
+从 Cargo 和应用的 `nsh.json` 确认运行时及目标。按 [TSX 与 NSHM 开发标准](tsx-and-nshm.md) 划分职责。按 [Mixed 项目 TSX 优先开发](mixed-tsx-first.md) 将现有合同内的客户端业务逻辑放在 TS，随 TSX 交付；仅当需要 Rust 实现时再按需用 `ext/` NSHM 暴露原生能力，仅当会被多程序复用时才提取共享 Rust Core 到 `framework/`。桌面 profile 约束可选的窗口生命周期、单实例、托盘和恢复 URL。
 
 Rust 工作区与核心的实现、Cargo 输出及测试遵循 [共用 Rust 标准](https://github.com/BFTools3666/bifang-skills-for-rust/blob/main/.agents/skills/bifang-rust-core/SKILL.md)。界面使用项目能力地图所载的 NSH 开发与设计指南。
 

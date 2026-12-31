@@ -41,7 +41,7 @@ Rust 组件或 effect 的 `cleanup` 执行时仍可读取其创建的信号与�
 
 ## Mixed 与官方扩展
 
-所有模板目标共用 TSX UI、窄 Rust native module 和共享 Rust core。`<project-id>_nsh/nsh.json` 的 `rust: "."` 指向自身 Cargo 清单，`App.tsx` 为 Mixed 模式入口。桥接 crate 只直接依赖共享 core 和 `nsh-core`。官方 runner 提供 `nsh/base`、其他运行时模块及所需平台宿主。[官方 Mixed 指南](https://github.com/longbridge/nsh/blob/v0.12.0/skills/nsh/references/mixed.md)
+模板目标使用 TSX UI 与原生宿主模块 `<project-id>_nsh`（按需搭配 `ext/` 本地 NSHM；仅在跨程序复用时提取共享 Rust Core 到 `framework/`）。`<project-id>_nsh/nsh.json` 的 `rust: "."` 指向自身 Cargo 清单，`App.tsx` 为 Mixed 模式入口，应用 crate 只直接依赖 `nsh-core` 及显式引入的本地/共享库。官方 runner 提供 `nsh/base`、其他运行时模块及所需平台宿主。[官方 Mixed 指南](https://github.com/longbridge/nsh/blob/v0.12.0/skills/nsh/references/mixed.md)
 
 新项目按 [TSX 与 NSHM 开发标准](tsx-and-nshm.md) 确定原生边界，用其中的 `nsh:add`、`nsh:update`、`nsh:remove` 接入和维护本地 NSHM。复核模块锁、注册名与所选目标的链接结果。 [nshm](https://github.com/longbridge/nsh/blob/v0.12.0/website/docs/nshm.md)
 
@@ -74,7 +74,7 @@ Rust 组件或 effect 的 `cleanup` 执行时仍可读取其创建的信号与�
 | 主题与样式 | `theme.json`（shadcn `cssVars` 格式，含 `radius` 与 `light`/`dark` 语义色板）由 `nsh.json` `"theme"` 加载；组件使用原生 Tailwind 语义类，零 JS 色板重算。`tokens.ts` 仅保留响应式断点与动态尺寸常数。 |
 | 控制流与安全区 | `<If when={...} else={...}>` 与 `<Each of={...} key={...}>` 避免重建丢状态；移动安全区优先用原生 CSS `env(safe-area-inset-*)`，动态几何计算时再用 `safeArea()`。 |
 | 语言与格式化 | `locales/zh.json`、`locales/en.json` 提供离线文案和官方翻译类型。`t` 查找与回退，`setLocale` 同步当前 surface 的语言和 Intl。NSH Storage 持久化选择，各窗口订阅共享偏好。 |
-| 异步 core 状态 | `resource(() => Scaffold.status())` 管理 loading/value/error、owner 释放与过期结果，不手工维护 Promise 的存活标记。 |
+| 异步状态 | 仅在需要读取异步原生或远端数据源时用 `resource(...)` 管理 loading/value/error、owner 释放与过期结果，不手工维护 Promise 的存活标记；纯端内初始化提示直接由 TSX 渲染。 |
 | 主题偏好与动效 | 用 `setColorScheme` 设置外观，等待 Storage 写入并显示失败。折叠侧栏前调用 `LayoutAnimation.configureNext`，框架按系统的减少动态效果设置跳过普通布局动画。页面临时状态由 TSX signal 持有，不移入业务 core。 |
 | 桌面能力探测与窗口 | `nsh/desktop` 的 `isAvailable` 探测桌面原生能力，`Window`、`WindowRef`、`Menu`、`Application` 管理多窗口与菜单；声明 `capabilities.application` 与受限的 windows 权限。 |
 | 托盘、单实例、链接 | 选中才使用 Tray、singleInstance、schemes 与 UrlScheme；深链接只接受固定恢复 URL，并恢复聚焦。 |

@@ -5,7 +5,7 @@ description: 按已选平台验证 NSH Mixed 工程，执行非空 Rust 和 NSH 
 
 # NSH 目标验证
 
-从 Cargo、实际应用和 [运行时合同](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md) 确认项目版本、目标和可执行入口。先确认 Rust 用例所在的包。新建 Workspace 的示例用例在 `framework/<id>_domain`，从 Workspace 根运行 `cargo test -p <id>_domain --lib tests::reports_that_product_definition_is_required -- --exact`，核对命中一条。独立工程若用例在 `<id>_core`，从项目根运行 `npm test -- --rust-package <id>_core --rust-test tests::reports_that_product_definition_is_required`。
+从 Cargo、实际应用和 [运行时合同](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md) 确认项目版本、目标和可执行入口。若项目包含按需提取的共享 Rust 用例（如 `framework/<id>_domain`）或旧版 `<id>_core`，先从 Cargo 确认所在包并运行对应单元测试；默认新建的无 `_core` 工程直接验证成员 crate（`<id>_nsh`）及本地 NSHM 的 Rust 测试。
 
 从 NSH 成员或独立项目根执行以下检查。
 
