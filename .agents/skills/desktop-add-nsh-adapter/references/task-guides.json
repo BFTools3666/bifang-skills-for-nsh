@@ -5,9 +5,13 @@
     "triggers": ["NSH Mixed", "Mixed 项目", "TSX 优先", "TSX 业务逻辑", "TSX 作为业务逻辑优先开发", "业务逻辑放在 TSX", "Rust 逻辑迁到 TSX", "TSX 与 Rust 分工", "TSX 端内业务", "TSX 快照截断", "TSX 匿名直连", "Storage.setItem", "TSX-first", "TSX business logic", "Mixed TSX", "Mixed 开发", "Mixed 业务逻辑", "Mixed OTA", "TSX OTA", "TSX 优先开发", "TSX 业务逻辑优先", "业务逻辑迁到 TSX", "TSX-first development"]
   },
   {
+    "file": "references/cross-language-rules.md",
+    "triggers": ["跨语言规则表", "规则表差分验证", "cross-language rule table"]
+  },
+  {
     "file": "references/headless-services.md",
     "topics": ["TS 服务", "TS服务", "TS Service", "TypeScript 服务", "TypeScript服务", "TypeScript service", "无界面服务"],
-    "triggers": ["无界面 TS 服务", "TS 服务分层", "NSH 服务层", "NSH 架构设计", "TS Service 分层", "跨页面编排", "Service 与 Store", "订阅与首读", "会话代次隔离", "headless TypeScript service", "service and store"]
+    "triggers": ["无宿主导入验证", "服务依赖边界检查", "host-free import check", "无界面 TS 服务", "TS 服务分层", "NSH 服务层", "NSH 架构设计", "TS Service 分层", "跨页面编排", "Service 与 Store", "订阅与首读", "会话代次隔离", "headless TypeScript service", "service and store"]
   },
   {
     "file": "references/write-receipts.md",

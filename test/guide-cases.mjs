@@ -27,9 +27,11 @@ const dev = ref + 'tsx-and-nshm.md';
 const mixed = ref + 'mixed-tsx-first.md';
 const layering = 'skills/bifang-workflow-stages/references/application-boundaries.md';
 const protocol = 'skills/bifang-rust-core/references/client-protocol.md';
+const rules = ref + 'cross-language-rules.md';
+const ruleQueries = ['跨语言规则表生成与差分验证', '跨语言规则表', '规则表差分验证', 'cross-language rule table'];
 const services = ref + 'headless-services.md';
 const receipts = ref + 'write-receipts.md';
-const serviceQueries = ['无界面TS服务', 'TS Service', 'TS 服务分层', 'Service 与 Store', '会话代次隔离', 'headless TypeScript service'];
+const serviceQueries = ['无界面 TS 服务', '无宿主导入验证', '服务依赖边界检查', 'host-free import check', '无界面TS服务', 'TS Service', 'TS 服务分层', 'Service 与 Store', '会话代次隔离', 'headless TypeScript service'];
 const receiptQueries = ['写入回执', '权威快照', '本地投影', 'write receipt', 'read after write'];
 const mixedQueries = ['Mixed', 'NSH Mixed', 'Mixed 项目'];
 const tsxQueries = ['TSX 优先开发', 'TSX 业务逻辑', 'TSX-first', 'Rust 逻辑迁到 TSX'];
@@ -76,10 +78,14 @@ const matrix = [
   ['developer', 'Mixed OTA', [mixed, update, ota, qa]],
   ['operations', 'OTA 打包', [update, ota, qa]],
   ['operations', 'nshpkg --previous-package', [update, ota]],
-  ...['asset:/', 'nsh symbolicate', 'NSH 运行时裁剪'].map(q => ['operations', q, ['skills/bifang-package-nsh/SKILL.md']]),
+  ...['NSH 构建输入清单', 'asset:/', 'nsh symbolicate', 'NSH 运行时裁剪'].map(q => ['operations', q, ['skills/bifang-package-nsh/SKILL.md']]),
   ['operations', 'iOS 透明图标', ['skills/bifang-package-nsh/SKILL.md', 'skills/bifang-ui-foundation/references/icons-and-imagery.md']],
   ['project-manager', 'NSH Mixed', [mixed]],
   ['project-manager', '应用分层、无界面 TS 服务、共享客户端协议', [layering, services, protocol]],
+  ...ruleQueries.map(q => ['developer', q, [rules]]),
+  ['tester', '跨语言规则表生成与差分验证、无宿主导入验证', [rules, services]],
+  ['developer', '翻译规则', []],
+  ['tester', '导入数据', []],
   ...serviceQueries.map(q => ['developer', q, [services]]),
   ...receiptQueries.map(q => ['developer', q, [receipts]]),
   ['developer', '无界面 TS 服务、写入回执、共享客户端协议', [services, receipts, protocol]],
@@ -114,6 +120,6 @@ const appTopics = [...updates, ...manifests, 'restartToPackage', '移动端 OTA 
   'OTA 构建号占用', 'OTA 共享资源', 'OTA 暂存后检查整包', '强更缓存到期', '应用更新', 'OTA', '宿主能力', 'Extensions.install', 'Extensions.uninstall', 'nshpkg --previous-package',
   'NSH OTA 按需下载', 'OTA 宿主版本门槛', '暂存包能否作为增量基线', '补丁还原后摘要不同', '待重启更新撤回与替换', '按需安装签名扩展'];
 const variants = ['ｎｓｈｍ开发', 'TSX / NSHM'];
-const queries = [...ui, ...mixedQueries, ...tsxQueries, ...serviceQueries, ...receiptQueries, ...framework, ...platform, ...testing, ...gui, 'Storage.setItem', 'AbortSignal.any', 'lifecycle()', 'wakeCount', 'onPrefetch', 'ReadonlyListSource', ...appTopics, ...combined, ...variants];
+const queries = [...ui, ...mixedQueries, ...tsxQueries, ...ruleQueries, ...serviceQueries, ...receiptQueries, ...framework, ...platform, ...testing, ...gui, 'Storage.setItem', 'AbortSignal.any', 'lifecycle()', 'wakeCount', 'onPrefetch', 'ReadonlyListSource', ...appTopics, ...combined, ...variants];
 const exclusions = ['TSX9开发', 'NSHM Axum', 'TSX、NSHM，未知词'];
 export { appTopics, combined, exclusions, matrix, queries, runtime, update, variants };

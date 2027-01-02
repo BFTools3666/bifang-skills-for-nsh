@@ -330,7 +330,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
       '  const app = await open(".", { locale: "en-US", platform: ' + JSON.stringify(fixturePlatform) + ' });',
       '  await app.press("About");',
       '  expect(app.texts().some((value) => value.includes(' + JSON.stringify(owner) + '))).toBe(true);',
-      '  const releaseNotes = "role:button[Release notes]";',
+      '  const releaseNotes = ' + JSON.stringify('role:button[' + translations['en-US'].about.release_notes + ']') + ';',
       '  expect(app.texts()).not.toContain("No published release notes");',
       '  await app.press(releaseNotes);',
       '  await app.waitFor("No published release notes");',
@@ -347,7 +347,7 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
       'test("sponsor page renders bundled local support content", async () => {',
       '  const app = await open(".", { locale: "en-US", platform: ' + JSON.stringify(fixturePlatform) + ' });',
       '  await app.press("Sponsor");',
-      '  expect(app.texts().some((value) => value.startsWith("CNY "))).toBe(true);',
+      '  expect(app.texts().some((value) => value.startsWith(' + JSON.stringify(brand.sponsor.tiers[0].currencyCode + ' ') + '))).toBe(true);',
       '  await app.press("Settings");',
       '  await app.press("中文");',
       '  await app.press("赞助");',
@@ -374,12 +374,14 @@ export function renderNshAdapterFiles(input, version = '0.1.0', {
     'import { expect, open, test } from "nsh/test";\n\n' + platformTests.join('\n\n') + '\n');
 
   if (about) {
+    const disclaimerKeys = Object.keys(translations['zh-CN'].about).filter(key => /^disclaimer_\d+$/u.test(key))
+      .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
     const content = locale => ({
       contact: translations[locale].about.contact_author_title,
       contactDetail: translations[locale].about.contact_label.replaceAll('{{contact}}', brand.contacts.support.value),
       thanks: translations[locale].about.support_thanks,
       disclaimer: translations[locale].about.disclaimer_title,
-      disclaimerItems: [1, 2, 3].map(index => translations[locale].about['disclaimer_' + index]),
+      disclaimerItems: disclaimerKeys.map(key => translations[locale].about[key]),
       releaseNotes: translations[locale].about.release_notes,
     });
     for (const [language, locale] of [['zh', 'zh-CN'], ['en', 'en-US']]) {
