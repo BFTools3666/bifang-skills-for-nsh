@@ -29,6 +29,10 @@ const layering = 'skills/bifang-workflow-stages/references/application-boundarie
 const protocol = 'skills/bifang-rust-core/references/client-protocol.md';
 const rules = ref + 'cross-language-rules.md';
 const ruleQueries = ['跨语言规则表生成与差分验证', '跨语言规则表', '规则表差分验证', 'cross-language rule table'];
+const npm = ref + 'nsh-npm-dependencies.md';
+const reuse = 'skills/bifang-workflow-stages/references/npm-library-reuse.md';
+const reuseQueries = ['复用 npm 库', '利用NPM现有库', 'npm 库选型', '复用已有 npm 库', 'npm library reuse'];
+const npmQueries = ['NSH npm 兼容性', 'NSH 独立安装', 'NSH npm dependencies'];
 const services = ref + 'headless-services.md';
 const receipts = ref + 'write-receipts.md';
 const serviceQueries = ['无界面 TS 服务', '无宿主导入验证', '服务依赖边界检查', 'host-free import check', '无界面TS服务', 'TS Service', 'TS 服务分层', 'Service 与 Store', '会话代次隔离', 'headless TypeScript service'];
@@ -82,6 +86,11 @@ const matrix = [
   ['operations', 'iOS 透明图标', ['skills/bifang-package-nsh/SKILL.md', 'skills/bifang-ui-foundation/references/icons-and-imagery.md']],
   ['project-manager', 'NSH Mixed', [mixed]],
   ['project-manager', '应用分层、无界面 TS 服务、共享客户端协议', [layering, services, protocol]],
+  ...reuseQueries.map(q => ['developer', q, [reuse, npm]]),
+  ...npmQueries.map(q => ['developer', q, [npm]]),
+  ['developer', '检查 TSX 中哪些可以使用NPM库而非自己实现', [dev, reuse, npm]],
+  ['tester', 'NSH 独立安装、npm 依赖回归', [npm, 'skills/bifang-qa/references/npm-regression.md']],
+  ...['npm run build', '升级 npm 依赖', 'pnpm 库复用'].map(q => ['developer', q, []]),
   ...ruleQueries.map(q => ['developer', q, [rules]]),
   ['tester', '跨语言规则表生成与差分验证、无宿主导入验证', [rules, services]],
   ['developer', '翻译规则', []],
@@ -120,6 +129,6 @@ const appTopics = [...updates, ...manifests, 'restartToPackage', '移动端 OTA 
   'OTA 构建号占用', 'OTA 共享资源', 'OTA 暂存后检查整包', '强更缓存到期', '应用更新', 'OTA', '宿主能力', 'Extensions.install', 'Extensions.uninstall', 'nshpkg --previous-package',
   'NSH OTA 按需下载', 'OTA 宿主版本门槛', '暂存包能否作为增量基线', '补丁还原后摘要不同', '待重启更新撤回与替换', '按需安装签名扩展'];
 const variants = ['ｎｓｈｍ开发', 'TSX / NSHM'];
-const queries = [...ui, ...mixedQueries, ...tsxQueries, ...ruleQueries, ...serviceQueries, ...receiptQueries, ...framework, ...platform, ...testing, ...gui, 'Storage.setItem', 'AbortSignal.any', 'lifecycle()', 'wakeCount', 'onPrefetch', 'ReadonlyListSource', ...appTopics, ...combined, ...variants];
+const queries = [...ui, ...mixedQueries, ...tsxQueries, ...reuseQueries, ...npmQueries, ...ruleQueries, ...serviceQueries, ...receiptQueries, ...framework, ...platform, ...testing, ...gui, 'Storage.setItem', 'AbortSignal.any', 'lifecycle()', 'wakeCount', 'onPrefetch', 'ReadonlyListSource', ...appTopics, ...combined, ...variants];
 const exclusions = ['TSX9开发', 'NSHM Axum', 'TSX、NSHM，未知词'];
 export { appTopics, combined, exclusions, matrix, queries, runtime, update, variants };
