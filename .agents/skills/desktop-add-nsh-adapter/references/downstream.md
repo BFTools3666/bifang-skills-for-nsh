@@ -5,7 +5,9 @@ description: 维护当前 NSH Mixed 项目、运行时 pin、目标和应用接�
 
 # NSH Mixed 适配器
 
-跨页面编排由[无界面 TS 服务](headless-services.md)负责，Store 绑定状态，TSX 处理交互。按[写入回执与回读](write-receipts.md)区分命令结果与数据同步状态。
+Rust 与 TS 都需离线计算时，用[跨语言规则表生成与差分验证](cross-language-rules.md)核对源表、精度与拒绝行为。
+
+跨页面编排由[无界面 TS 服务](headless-services.md)负责，Store 绑定状态，TSX 处理交互。用[无宿主导入验证](headless-services.md#无宿主导入验证)检查服务的直接依赖和传递路径。按[写入回执与回读](write-receipts.md)区分命令结果与数据同步状态。
 
 数据量增加或内存上涨时查[宿主负载与预取](host-performance.md)。
 

@@ -4,6 +4,8 @@ Mixed 项目优先用 TS 实现当前宿主能力范围内的客户端业务逻�
 
 跨页面操作见[无界面 TS 服务](.agents/skills/desktop-add-nsh-adapter/references/headless-services.md)和[写入回执与回读](.agents/skills/desktop-add-nsh-adapter/references/write-receipts.md)。用 `load --select nsh.adapter --task "无界面 TS 服务、写入回执、共享客户端协议"` 同时核对原生依赖范围。
 
+Rust 与 TS 共用离线规则时，参考[跨语言规则表生成与差分验证](.agents/skills/desktop-add-nsh-adapter/references/cross-language-rules.md)。用 `load --select nsh.adapter --task "跨语言规则表生成与差分验证、无宿主导入验证"` 同时加载[服务依赖检查](.agents/skills/desktop-add-nsh-adapter/references/headless-services.md#无宿主导入验证)。
+
 新项目按 [TSX 与 NSHM 开发标准](.agents/skills/desktop-add-nsh-adapter/references/tsx-and-nshm.md) 划分请求编排、状态归属和原生模块。用 `load --select nsh.adapter --task "TSX NSHM"` 加载。
 
 应用更新、整包升级与 OTA 使用随适配器安装的 [`nsh.app-update`](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-app-update/SKILL.md)。签名 OTA 的构建、验签和轮换见 [OTA 打包与密钥管理](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/bifang-nsh-app-update/references/ota-packaging-and-keys.md)。

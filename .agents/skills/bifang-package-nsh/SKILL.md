@@ -17,6 +17,8 @@ description: 在已确认的 NSH 宿主针对桌面、移动或 Web 构建本地
 
 对发布候选，解析所选成员的标签到完整提交，使用该提交的文件树。先从该版本的 Workspace 登记、Cargo 清单和项目构建脚本确定输入。完整检出或暂存指定路径时，保持成员与外部 Cargo `path` 依赖的相对位置，一并恢复用到的共享资源、资源生成脚本、Workspace Cargo 配置及受管状态。集中布局的状态位于 `.harness/projects/<成员 ID>/`。构建脚本若比较历史标签，还需保留它读取的标签与提交历史。在还原目录运行 `cargo metadata --format-version 1`，核对应用及本地依赖的 `manifest_path`，再从该目录运行项目构建入口。锁文件按项目声明处理。
 
+核对 NSH 构建输入清单时，把共享规则表和生成器纳入构建与回归范围，分别核对宿主、配置镜像与同版运行时。构建、回归和升版三份范围按[工作区暂存范围与同步升版范围](https://github.com/BFTools3666/bifang-harness/blob/main/.agents/skills/bifang-workflow-stages/references/workspace-scopes.md)划分。
+
 有本地 NSHM 时，按 [TSX 与 NSHM 开发标准](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/tsx-and-nshm.md) 同时核对 `nsh.json` 和 `nsh.lock`。从构建副本确认路径模块及其传递依赖齐全，用目标产物核对实际注册的模块和运行时组件。
 
 ## NSH 运行时裁剪

@@ -7,7 +7,9 @@ description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web
 
 新建或维护 Mixed 项目时，按 [TSX 优先开发](references/mixed-tsx-first.md) 安排客户端业务逻辑。现有数据与权限足够时，优先在 TS 处理流程、读取和派生计算。按 [TSX 与 NSHM 开发标准](references/tsx-and-nshm.md) 核对原生接口、状态归属和交付方式。
 
-跨页面编排由[无界面 TS 服务](references/headless-services.md)负责，Store 绑定状态，TSX 处理交互。按[写入回执与回读](references/write-receipts.md)区分命令结果与数据同步状态。
+Rust 与 TS 都需离线计算时，用[跨语言规则表生成与差分验证](references/cross-language-rules.md)核对源表、精度与拒绝行为。
+
+跨页面编排由[无界面 TS 服务](references/headless-services.md)负责，Store 绑定状态，TSX 处理交互。服务分层改动可用[无宿主导入验证](references/headless-services.md#无宿主导入验证)检查直接依赖和传递路径。按[写入回执与回读](references/write-receipts.md)区分命令结果与数据同步状态。
 
 数据量增加或内存上涨时查[宿主负载与预取](references/host-performance.md)。
 
@@ -24,7 +26,7 @@ Harness 入口 `load --select nsh.adapter`。从 Harness 的创建详情表单�
 先读 [受管运行时](https://github.com/BFTools3666/bifang-skills-for-nsh/blob/main/.agents/skills/desktop-add-nsh-adapter/references/runtime-and-capabilities.md)。改已有 NSH 工程时从当前 Cargo metadata、`nsh.json` 和实际应用入口取事实，按官方 `nsh` Skill 和命中的目标维护。新建项目默认直接在 `<id>_nsh` 和 TSX/NSHM 中实现，不再预先生成 `_core`；以下工具同时支持空目录直接创建和向已有中性 `_core` 工作区追加适配器。
 
 1. 新建独立工程或确认工作区根时，Cargo 的 `project-id` 和 `target-platforms` 必须与已确认参数一致。若要向已有独立 Core 追加 NSH，先确认其具有无接口的同名 core member 和公开异步 `scaffold_status()`。
-2. 从 Harness 取得完整能力计划，其中至少选择一个 `nsh.desktop`、`nsh.mobile`、`nsh.web`、`nsh.tui`。适配器使用 Harness 为 NSH 成员保存的 `adapterOptions.nsh` 配置侧栏和后端。Harness 派发已选 Logo，并为关于页或赞助页默认直接使用内置毕方品牌资料预设，NSH 将它们放入运行时资源。接入同批创建的服务时，各目标（含移动端）开发地址默认直接使用 `http://127.0.0.1:8080`。如需真机转发地址可在后续开发中调整。各发布阶段的地址按目标部署环境配置，通过 PR 合入后发布。
+2. 从 Harness 取得完整能力计划，其中至少选择一个 `nsh.desktop`、`nsh.mobile`、`nsh.web`、`nsh.tui`。适配器使用 Harness 为 NSH 成员保存的 `adapterOptions.nsh` 配置侧栏和后端。Harness 派发已选 Logo，并为关于页或赞助页提供品牌资料（省略时使用 `ui.brand-support` 的默认资料），NSH 将它们放入运行时资源。接入同批创建的服务时，各目标（含移动端）开发地址默认直接使用 `http://127.0.0.1:8080`。如需真机转发地址可在后续开发中调整。各发布阶段的地址按目标部署环境配置，通过 PR 合入后发布。
 3. 在需要直接初始化 NSH 或向已有 Core 增加适配器时，可调用下列工具。身份 JSON 包含 `projectId`、`nameZh`、`nameEn`、`owner`、`targetPlatforms` 和适用的 `sidebarMode`。资源由调用方以 `logo`（已获批准的方形 PNG 绝对路径）和 `brandSupportRoot`（已获批准的品牌资料绝对路径）传入。按计划推导 `nshTargets` 和桌面九字段 profile，并读取计划中 `rust.core` 的 Cargo 工具。省略 Plan 时，在身份 JSON 提供 `nshTargets` 和适用的 `profile`，从 `load --select rust.core` 取得 `skill` 路径并通过 `--rust-core` 传入。
 
    ```text
