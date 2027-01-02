@@ -9,6 +9,8 @@ description: 为 NSH Native Shell Mixed 工程接入桌面、Android、iOS、Web
 
 Rust 与 TS 都需离线计算时，用[跨语言规则表生成与差分验证](references/cross-language-rules.md)核对源表、精度与拒绝行为。
 
+复用 npm 库时按[目标兼容性与独立安装](references/nsh-npm-dependencies.md)核对导入入口、候选测试与宿主运行。
+
 跨页面编排由[无界面 TS 服务](references/headless-services.md)负责，Store 绑定状态，TSX 处理交互。服务分层改动可用[无宿主导入验证](references/headless-services.md#无宿主导入验证)检查直接依赖和传递路径。按[写入回执与回读](references/write-receipts.md)区分命令结果与数据同步状态。
 
 数据量增加或内存上涨时查[宿主负载与预取](references/host-performance.md)。

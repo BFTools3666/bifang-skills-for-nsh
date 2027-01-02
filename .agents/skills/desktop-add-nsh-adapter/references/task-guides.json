@@ -1,5 +1,10 @@
 [
   {
+    "file": "references/nsh-npm-dependencies.md",
+    "topics": ["npm 库", "npm库"],
+    "triggers": ["复用 npm 库", "npm 库复用", "npm 现有库", "npm 库替换手写逻辑", "npm library reuse", "现有 npm 库", "npm 库选型", "使用 npm 库", "NSH npm 兼容性", "NSH 独立安装", "NSH npm dependencies", "已有 npm 库", "npm 依赖复用", "npm 选型", "npm 包复用"]
+  },
+  {
     "file": "references/mixed-tsx-first.md",
     "topics": ["Mixed"],
     "triggers": ["NSH Mixed", "Mixed 项目", "TSX 优先", "TSX 业务逻辑", "TSX 作为业务逻辑优先开发", "业务逻辑放在 TSX", "Rust 逻辑迁到 TSX", "TSX 与 Rust 分工", "TSX 端内业务", "TSX 快照截断", "TSX 匿名直连", "Storage.setItem", "TSX-first", "TSX business logic", "Mixed TSX", "Mixed 开发", "Mixed 业务逻辑", "Mixed OTA", "TSX OTA", "TSX 优先开发", "TSX 业务逻辑优先", "业务逻辑迁到 TSX", "TSX-first development"]
